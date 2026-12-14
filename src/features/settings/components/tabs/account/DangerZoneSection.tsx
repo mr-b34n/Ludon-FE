@@ -1,7 +1,6 @@
-import { Warning as AlertTriangle, UserMinus, Trash as Trash2, ShieldWarning as ShieldAlert, CircleNotch as Loader2 } from "@phosphor-icons/react";
+import { Warning as AlertTriangle, UserMinus, Trash as Trash2, ShieldWarning as ShieldAlert } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { Button } from "@/shared/components/ui/button";
-import { AppModal } from "@/shared/components/ui/AppModal";
+import { Button, ConfirmDialog, SectionHeader } from "@/shared/components/ui";
 import { isDangerConfirmationValid, getExpectedConfirmationPhrase } from "../../../utils/danger-modal-utils";
 
 export interface DangerModalState {
@@ -37,12 +36,11 @@ export function DangerZoneSection({
     return (
         <>
             <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
-                <div className="flex items-center gap-2">
-                    <AlertTriangle className="size-4 text-rose-500" />
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-rose-500">
-                        {t("settings.danger.title", { defaultValue: "Vùng nguy hiểm" })}
-                    </span>
-                </div>
+                <SectionHeader
+                    tone="danger"
+                    icon={<AlertTriangle className="size-4 text-rose-500" />}
+                    title={t("settings.danger.title", { defaultValue: "Vùng nguy hiểm" })}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 rounded-xl bg-surface flex flex-col justify-between space-y-3 shadow-xs">
@@ -92,9 +90,11 @@ export function DangerZoneSection({
                 </div>
             </div>
 
-            <AppModal
+            <ConfirmDialog
                 isOpen={dangerModal.open}
                 onClose={onCloseDangerModal}
+                onConfirm={onConfirmDangerAction}
+                variant="danger"
                 title={
                     isDeactivate
                         ? t("settings.danger.deactivateModalTitle", { defaultValue: "Xác nhận Tạm ngưng tài khoản" })
@@ -105,50 +105,10 @@ export function DangerZoneSection({
                         ? t("settings.account.dangerDeactivateSub", { defaultValue: "Hành động tạm ngưng hoạt động của tài khoản" })
                         : t("settings.account.dangerDeleteSub", { defaultValue: "CẢNH BÁO: Hành động này KHÔNG THỂ KHÔI PHỤC" })
                 }
-                variant="danger"
-                maxWidth="md"
-                footer={
-                    <div className="flex items-center justify-end gap-2.5 w-full">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            disabled={dangerLoading}
-                            onClick={onCloseDangerModal}
-                            className="bg-surface-inner hover:bg-surface-hover text-text font-bold"
-                        >
-                            {t("common.cancel", { defaultValue: "Hủy bỏ" })}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            disabled={!isPhraseValid || dangerLoading}
-                            onClick={onConfirmDangerAction}
-                            className="bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-md shadow-rose-600/30"
-                        >
-                            {dangerLoading && <Loader2 className="size-3.5 animate-spin" />}
-                            <span>
-                                {isDeactivate
-                                    ? t("settings.danger.deactivateBtn", { defaultValue: "Tạm ngưng tài khoản" })
-                                    : t("settings.danger.deleteBtn", { defaultValue: "Xóa vĩnh viễn" })}
-                            </span>
-                        </Button>
-                    </div>
-                }
-            >
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        if (isPhraseValid && !dangerLoading) {
-                            onConfirmDangerAction();
-                        }
-                    }}
-                    className="space-y-4 py-1"
-                >
-                    <div className="p-4 rounded-xl bg-rose-500/10 flex items-start gap-3">
-                        <ShieldAlert className="size-5 text-rose-400 shrink-0 mt-0.5" />
-                        <div className="text-xs text-rose-200 leading-relaxed font-medium">
+                warning={
+                    <div className="flex items-start gap-2.5">
+                        <ShieldAlert className="size-4 text-rose-400 shrink-0 mt-0.5" />
+                        <span>
                             {isDeactivate
                                 ? t("settings.account.dangerDeactivateWarning", {
                                       defaultValue:
@@ -158,9 +118,27 @@ export function DangerZoneSection({
                                       defaultValue:
                                           "Toàn bộ dữ liệu của bạn sẽ bị xóa vĩnh viễn khỏi máy chủ. Bạn sẽ mất toàn bộ tiến trình game, bạn bè và bài viết.",
                                   })}
-                        </div>
+                        </span>
                     </div>
-
+                }
+                cancelLabel={t("common.cancel", { defaultValue: "Hủy bỏ" })}
+                confirmLabel={
+                    isDeactivate
+                        ? t("settings.danger.deactivateBtn", { defaultValue: "Tạm ngưng tài khoản" })
+                        : t("settings.danger.deleteBtn", { defaultValue: "Xóa vĩnh viễn" })
+                }
+                isLoading={dangerLoading}
+                confirmDisabled={!isPhraseValid}
+            >
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        if (isPhraseValid && !dangerLoading) {
+                            onConfirmDangerAction();
+                        }
+                    }}
+                    className="space-y-3"
+                >
                     {dangerAlertMsg && (
                         <div className="p-3 rounded-lg bg-rose-500/15 text-rose-400 text-xs font-bold">
                             {dangerAlertMsg}
@@ -198,7 +176,7 @@ export function DangerZoneSection({
                         )}
                     </div>
                 </form>
-            </AppModal>
+            </ConfirmDialog>
         </>
     );
 }

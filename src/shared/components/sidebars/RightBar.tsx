@@ -6,13 +6,13 @@ import { useTrendingPostsQuery, useFriendsQuery } from "@/shared/api/useQueries"
 import { messagesApi } from "@/shared/api";
 import { useAuthStore } from "@/features/auth";
 import { useMessagesStore } from "@/features/messages/store/useMessagesStore";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { ErrorState, Skeleton, UserAvatar } from "@/shared/components/ui";
 import { FEATURE_FLAGS } from "@/shared/config/featureFlags";
 import type { PostDto } from "@/shared/api/types";
 
 const SectionTitle = ({ label }: { label: string }) => (
     <div className="pb-1.5 mb-2">
-        <span className="text-[10px] font-black uppercase tracking-wider text-text-faint/90">
+        <span className="text-xs font-semibold text-text-muted">
             {label}
         </span>
     </div>
@@ -63,38 +63,12 @@ export interface RightBarProps {
 const FRIEND_LIST: FriendOnlineItem[] = [];
 const EVENTS: UpcomingEventItem[] = [];
 
-const MinimalLoadingState = () => (
-    <div className="flex flex-col gap-1.5 py-1 animate-pulse">
-        <div className="h-3 w-4/5 rounded bg-surface-hover/80" />
-        <div className="h-2.5 w-1/2 rounded bg-surface-hover/60" />
+const RightBarSkeleton = () => (
+    <div className="flex flex-col gap-1.5 py-1">
+        <Skeleton className="h-3 w-4/5 rounded" />
+        <Skeleton className="h-2.5 w-1/2 rounded" />
     </div>
 );
-
-const MinimalErrorState = ({
-    message,
-    onRetry,
-}: {
-    message?: string;
-    onRetry?: () => void;
-}) => {
-    const { t } = useTranslation();
-    return (
-        <div className="flex items-center justify-between py-1 text-xs text-text-muted">
-            <span className="text-text-muted/90">
-                {message || t('common.failedToLoad', { defaultValue: 'Unable to load.' })}
-            </span>
-            {onRetry && (
-                <button
-                    type="button"
-                    onClick={onRetry}
-                    className="text-[11px] font-medium text-text-muted hover:text-primary transition-colors cursor-pointer underline underline-offset-2"
-                >
-                    {t('common.retry', { defaultValue: 'Retry' })}
-                </button>
-            )}
-        </div>
-    );
-};
 
 export const RightBar = ({
     friends = FRIEND_LIST,
@@ -180,7 +154,7 @@ export const RightBar = ({
 
             const username = profile?.username;
             const name = profile?.name || profile?.username || "Gamer";
-            const avatar = profile?.avatarUrl || profile?.avatar || "";
+            const avatar = profile?.customAvatar || profile?.avatarUrl || profile?.avatar || "";
             const status: "online" | "in-game" =
                 profile?.status === "in-game" ? "in-game" : "online";
             items.push({
@@ -247,11 +221,13 @@ export const RightBar = ({
                     <SectionTitle label={t('common.onlineLabel', { defaultValue: 'Friends Online' })} />
 
                     {finalIsLoadingFriends ? (
-                        <MinimalLoadingState />
+                        <RightBarSkeleton />
                     ) : finalErrorFriends ? (
-                        <MinimalErrorState
-                            message={typeof finalErrorFriends === 'string' ? finalErrorFriends : undefined}
+                        <ErrorState
+                            variant="compact"
+                            message={typeof finalErrorFriends === 'string' ? finalErrorFriends : t('common.failedToLoad', { defaultValue: 'Unable to load.' })}
                             onRetry={finalOnRetryFriends}
+                            retryLabel={t('common.retry', { defaultValue: 'Retry' })}
                         />
                     ) : displayFriends.length === 0 ? (
                         <p className="text-xs text-text-muted leading-relaxed py-0.5">
@@ -270,23 +246,14 @@ export const RightBar = ({
                                         className="flex items-center gap-2.5 min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                         title={t('common.viewProfileOf', { name: m.name, defaultValue: `Xem trang cá nhân của ${m.name}` })}
                                     >
-                                        <div className="relative shrink-0">
-                                            <UserAvatar
-                                                src={m.avatar}
-                                                name={m.name}
-                                                className="w-7 h-7 ring-1 ring-border/80"
-                                                textClassName="text-[11px]"
-                                            />
-                                            <span
-                                                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-surface shrink-0 ${
-                                                    m.status === "offline"
-                                                        ? "bg-text-faint/40"
-                                                        : m.status === "in-game"
-                                                        ? "bg-sky-400"
-                                                        : "bg-emerald-500"
-                                                }`}
-                                            />
-                                        </div>
+                                        <UserAvatar
+                                            src={m.avatar}
+                                            name={m.name}
+                                            status={m.status === "offline" ? "offline" : "online"}
+                                            statusClassName={m.status === "in-game" ? "bg-sky-400 -bottom-0.5 -right-0.5" : "-bottom-0.5 -right-0.5"}
+                                            className="w-7 h-7 ring-1 ring-border/80"
+                                            textClassName="text-[11px]"
+                                        />
 
                                         <div className="flex flex-col min-w-0 flex-1 leading-tight">
                                             <p className="text-xs font-bold text-text truncate group-hover:text-primary transition-colors">
@@ -307,7 +274,7 @@ export const RightBar = ({
                                             onClick={() => navigate({ to: "/messages", search: { userId: m.id } as Record<string, unknown> })}
                                             title={t("common.messageUser", { name: m.name })}
                                             aria-label={t("common.messageUser", { name: m.name })}
-                                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary/10 transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary/10 transition-[opacity,color,background-color] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                         >
                                             <ChatCircleDots className="size-3.5" />
                                         </button>
@@ -324,11 +291,13 @@ export const RightBar = ({
                 <SectionTitle label={t('common.trending', { defaultValue: 'Trending' })} />
 
                 {finalIsLoadingTrending ? (
-                    <MinimalLoadingState />
+                    <RightBarSkeleton />
                 ) : finalErrorTrending ? (
-                    <MinimalErrorState
-                        message={typeof finalErrorTrending === 'string' ? finalErrorTrending : undefined}
+                    <ErrorState
+                        variant="compact"
+                        message={typeof finalErrorTrending === 'string' ? finalErrorTrending : t('common.failedToLoad', { defaultValue: 'Unable to load.' })}
                         onRetry={finalOnRetryTrending}
+                        retryLabel={t('common.retry', { defaultValue: 'Retry' })}
                     />
                 ) : displayTrending.length === 0 ? (
                     <div className="flex flex-col gap-1 py-0.5">
@@ -354,9 +323,7 @@ export const RightBar = ({
                                 params={{ postId: post.postId }}
                                 className="flex items-start gap-2.5 px-2 py-1.5 rounded-lg hover:bg-surface-hover/70 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
-                                <span className="text-xs font-black text-primary/80 pt-0.5 shrink-0 font-mono">
-                                    {post.number}
-                                </span>
+                                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-primary/70 mt-1.5 shrink-0" />
 
                                 <div className="flex flex-col min-w-0 flex-1">
                                     <p className="text-xs font-bold text-text group-hover:text-primary transition-colors leading-snug line-clamp-2">
@@ -367,7 +334,7 @@ export const RightBar = ({
                                             {post.game}
                                         </span>
                                         <span className="text-text-faint">·</span>
-                                        <span className="text-text-faint shrink-0">
+                                        <span className="text-text-faint shrink-0 tabular-nums">
                                             {post.replies} {t('common.replies', { defaultValue: 'phản hồi' })}
                                         </span>
                                     </p>
@@ -384,11 +351,13 @@ export const RightBar = ({
                     <SectionTitle label={t('common.upcoming', { defaultValue: 'Upcoming' })} />
 
                     {isLoadingEvents ? (
-                        <MinimalLoadingState />
+                        <RightBarSkeleton />
                     ) : errorEvents ? (
-                        <MinimalErrorState
-                            message={typeof errorEvents === 'string' ? errorEvents : undefined}
+                        <ErrorState
+                            variant="compact"
+                            message={typeof errorEvents === 'string' ? errorEvents : t('common.failedToLoad', { defaultValue: 'Unable to load.' })}
                             onRetry={onRetryEvents}
+                            retryLabel={t('common.retry', { defaultValue: 'Retry' })}
                         />
                     ) : (
                         <div className="flex flex-col pl-2 border-l-2 border-border/60 gap-3.5 my-1 ml-1.5">

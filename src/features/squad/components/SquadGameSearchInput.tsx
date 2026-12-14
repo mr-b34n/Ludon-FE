@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import { resolveSquadGameVisual, type GameCatalogEntry } from "../utils/squadHelpers";
@@ -38,21 +39,16 @@ export const SquadGameSearchInput: React.FC<SquadGameSearchInputProps> = ({
             .slice(0, 6);
     }, [catalogGames, gameSearchQuery]);
 
-    useEffect(() => {
-        if (!isOpen) return;
-        const handleOutside = (e: MouseEvent) => {
-            if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-                setHighlightedIndex(-1);
-                onOpenChange(false);
-            }
-        };
-        document.addEventListener("mousedown", handleOutside);
-        return () => document.removeEventListener("mousedown", handleOutside);
-    }, [isOpen, onOpenChange]);
+    const handleOutside = useCallback(() => {
+        setHighlightedIndex(-1);
+        onOpenChange(false);
+    }, [onOpenChange]);
+
+    useClickOutside(wrapRef, handleOutside, isOpen);
 
     return (
         <div ref={wrapRef} className="relative">
-            <MagnifyingGlass className="size-4 text-text-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <MagnifyingGlass weight="bold" className="size-4 text-text-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
                 id="squad-game-search"
                 type="text"
@@ -69,6 +65,12 @@ export const SquadGameSearchInput: React.FC<SquadGameSearchInputProps> = ({
                     setHighlightedIndex(-1);
                 }}
                 onKeyDown={(e) => {
+                    if (e.key === "Escape" && isOpen) {
+                        e.preventDefault();
+                        setHighlightedIndex(-1);
+                        onOpenChange(false);
+                        return;
+                    }
                     if (!isOpen || searchMatches.length === 0) return;
                     if (e.key === "ArrowDown") {
                         e.preventDefault();
@@ -110,7 +112,7 @@ export const SquadGameSearchInput: React.FC<SquadGameSearchInputProps> = ({
                     aria-label={t("squad.createModal.clearGameAria")}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 size-6 rounded-full hover:bg-surface-hover text-text-faint hover:text-text flex items-center justify-center cursor-pointer"
                 >
-                    <X className="size-3.5" />
+                    <X weight="bold" className="size-3.5" />
                 </button>
             )}
 

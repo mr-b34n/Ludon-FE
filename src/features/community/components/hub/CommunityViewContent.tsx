@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
+import { EmptyState } from "@/shared/components/ui";
 import { PushPin as faThumbtack, Shield as faShieldHalved, Lock as faLock } from "@phosphor-icons/react";
 import type { CommunityData } from "@/features/community/types";
 import { CreatePostBox } from "@/features/feed/components/CreatePostBox";
@@ -74,24 +75,21 @@ export function CommunityViewContent({
 
     if (activeNav.startsWith("manage-") && !isStaff) {
         return (
-            <div className="w-full p-8 rounded-[6px] border border-divider-primary/50 bg-surface-inner flex flex-col items-center justify-center text-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-surface-hover flex items-center justify-center text-text-faint text-lg">
-                    <FontAwesomeIcon icon={faShieldHalved} />
-                </div>
-                <h3 className="text-sm font-bold text-text">
-                    {t("hub.communitymanagemembers_51")}
-                </h3>
-                <p className="text-xs text-text-muted max-w-md">
-                    {t("hub.communitymanagemembers_52")}
-                </p>
-                <button
-                    type="button"
-                    onClick={() => onNavigateNav("home")}
-                    className="mt-1 px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
-                >
-                    {t("hub.navHome")}
-                </button>
-            </div>
+            <EmptyState
+                variant="inner"
+                icon={<FontAwesomeIcon icon={faShieldHalved} />}
+                title={t("hub.communitymanagemembers_51")}
+                description={t("hub.communitymanagemembers_52")}
+                action={
+                    <button
+                        type="button"
+                        onClick={() => onNavigateNav("home")}
+                        className="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                        {t("hub.navHome")}
+                    </button>
+                }
+            />
         );
     }
 
@@ -155,21 +153,20 @@ export function CommunityViewContent({
     if (activeNav === "manage-settings") {
         if (!isOwnerOrAdmin) {
             return (
-                <div className="w-full p-8 rounded-[6px] border border-divider-primary/50 bg-surface-inner flex flex-col items-center justify-center text-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-surface-hover flex items-center justify-center text-text-faint text-lg">
-                        <FontAwesomeIcon icon={faShieldHalved} />
-                    </div>
-                    <h3 className="text-sm font-bold text-text">
-                        {t("hub.ownerOnlyTitle", { defaultValue: "Chỉ chủ sở hữu cộng đồng mới có quyền cài đặt" })}
-                    </h3>
-                    <button
-                        type="button"
-                        onClick={() => onNavigateNav("manage-overview")}
-                        className="mt-1 px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
-                    >
-                        {t("hub.communitymanageoverview_131")}
-                    </button>
-                </div>
+                <EmptyState
+                    variant="inner"
+                    icon={<FontAwesomeIcon icon={faShieldHalved} />}
+                    title={t("hub.ownerOnlyTitle", { defaultValue: "Chỉ chủ sở hữu cộng đồng mới có quyền cài đặt" })}
+                    action={
+                        <button
+                            type="button"
+                            onClick={() => onNavigateNav("manage-overview")}
+                            className="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
+                        >
+                            {t("hub.communitymanageoverview_131")}
+                        </button>
+                    }
+                />
             );
         }
         return (
@@ -225,15 +222,12 @@ export function CommunityViewContent({
                 {pinnedFeedPosts.length > 0 ? (
                     <CommunityHubPinned pinnedThreads={pinnedThreadsData} onThreadClick={onOpenPost} />
                 ) : (
-                    <div className="py-14 text-center text-xs text-text-muted font-mono bg-surface-inner/30 rounded-[6px] border border-dashed border-divider-primary/50 flex flex-col items-center justify-center gap-2">
-                        <FontAwesomeIcon icon={faThumbtack} className="text-2xl text-text-faint rotate-45 mb-1" />
-                        <p className="font-semibold text-text">
-                            {t("hub.noPinnedPostsTitle")}
-                        </p>
-                        <p className="text-[11px] text-text-faint">
-                            {t("hub.noPinnedPostsDesc")}
-                        </p>
-                    </div>
+                    <EmptyState
+                        variant="dashed"
+                        icon={<FontAwesomeIcon icon={faThumbtack} className="text-xl rotate-45" />}
+                        title={t("hub.noPinnedPostsTitle")}
+                        description={t("hub.noPinnedPostsDesc")}
+                    />
                 )}
             </div>
         );

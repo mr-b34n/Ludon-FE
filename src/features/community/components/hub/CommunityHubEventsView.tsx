@@ -1,6 +1,7 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
+import { EmptyState } from "@/shared/components/ui";
 import { Clock as faClock, Users as faUsers, Check as faCheck, CalendarBlank as faCalendar } from "@phosphor-icons/react";
 import type { UpcomingEventTimelineItem } from "./CommunityHubRightRail";
 import { parseEventDateBadge } from "../../utils/communityHelpers";
@@ -38,12 +39,11 @@ export const CommunityHubEventsView = ({
             </div>
 
             {events.length === 0 ? (
-                <div className="py-14 text-center text-xs text-text-muted font-mono bg-surface-inner/30 rounded-[6px] border border-dashed border-divider-primary/50 flex flex-col items-center justify-center gap-2">
-                    <FontAwesomeIcon icon={faCalendar} className="text-2xl text-text-faint mb-1" />
-                    <p className="font-semibold text-text">
-                        {t("hub.noEventsTitle", { defaultValue: "Chưa có sự kiện nào sắp tới" })}
-                    </p>
-                </div>
+                <EmptyState
+                    variant="dashed"
+                    icon={<FontAwesomeIcon icon={faCalendar} className="text-xl" />}
+                    title={t("hub.noEventsTitle", { defaultValue: "Chưa có sự kiện nào sắp tới" })}
+                />
             ) : (
             <div className="flex flex-col gap-3">
                 {events.map((ev) => {

@@ -54,7 +54,7 @@ export function useUpdateGuestbookCommentMutation() {
 export function useBookmarksQuery(params?: GetBookmarksParams, enabled = true) {
     return useQuery({
         queryKey: QUERY_KEYS.bookmarks(params as Record<string, unknown>),
-        queryFn: () => bookmarksApi.getAll(),
+        queryFn: () => bookmarksApi.getAll(params),
         enabled,
     });
 }
@@ -72,7 +72,7 @@ export function useCreateBookmarkMutation() {
     return useMutation({
         mutationFn: (data: CreateBookmarkDto) => bookmarksApi.create(data),
         onSuccess: (_data, vars) => {
-            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.bookmarks() });
+            void queryClient.invalidateQueries({ queryKey: ["bookmarks"] });
             void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.bookmarkCheck(vars.targetType, vars.targetId) });
         },
     });
@@ -84,7 +84,7 @@ export function useDeleteBookmarkMutation() {
         mutationFn: ({ targetType, targetId }: { targetType: BookmarkTargetType; targetId: string }) =>
             bookmarksApi.delete(targetType, targetId),
         onSuccess: (_data, { targetType, targetId }) => {
-            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.bookmarks() });
+            void queryClient.invalidateQueries({ queryKey: ["bookmarks"] });
             void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.bookmarkCheck(targetType, targetId) });
         },
     });
@@ -95,7 +95,7 @@ export function useToggleBookmarkMutation() {
     return useMutation({
         mutationFn: (data?: { targetType?: string; targetId?: string }) => bookmarksApi.toggle(data),
         onSuccess: (_data, vars) => {
-            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.bookmarks() });
+            void queryClient.invalidateQueries({ queryKey: ["bookmarks"] });
             if (vars?.targetType && vars?.targetId) {
                 void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.bookmarkCheck(vars.targetType, vars.targetId) });
             }

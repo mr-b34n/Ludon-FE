@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSidebarStore } from "../../store/useSidebarStore";
@@ -8,19 +8,20 @@ import {
     useNotificationSocket,
 } from '@/features/notification';
 import { useTranslation } from '@/shared/hooks/useTranslate';
+import { useClickOutside } from '@/shared/hooks/useClickOutside';
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { Search } from '../search/Search';
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Bell as faBell, List as faBars, GameController as faGamepad, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark, Envelope as faEnvelope } from "@phosphor-icons/react";
+import { Bell as faBell, ChatCircleDots, List as faBars, GameController as faGamepad, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark, Envelope as faEnvelope } from "@phosphor-icons/react";
 import { Sun, Moon, Monitor, Palette } from "@phosphor-icons/react";
 import { useAuthStore } from '@/features/auth';
+import { useMessagesStore } from '@/features/messages/store/useMessagesStore';
 import { useThemeStore, type ThemeMode } from '@/shared/store/useThemeStore';
 import { getCurrentAuthor, useFeedNavigationStore } from "@/features/post";
 import { useReportsQuery, useUpdateUserSettingsMutation } from "@/shared/api/useQueries";
 import { extractReportList } from "@/shared/api";
-import { useMemo } from "react";
 import { LudonLogo } from "@/shared/components/logo/LudonLogo";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { TabBar, UserAvatar } from "@/shared/components/ui";
 
 export const Header = () => {
     const { t } = useTranslation();
@@ -65,6 +66,7 @@ export const Header = () => {
     const unreadCount = useNotificationStore((state) =>
         state.notifications.reduce((acc, n) => (!n.isRead ? acc + 1 : acc), 0)
     );
+    const unreadDmCount = useMessagesStore((state) => state.unreadCount);
 
     useRegisterOverlay({
         id: "header-notifications",
@@ -92,24 +94,16 @@ export const Header = () => {
 
     const isAdmin = user?.role === "admin";
 
-    const { data: reportsData } = useReportsQuery(undefined, { enabled: isAdmin });
+    const { data: reportsData } = useReportsQuery({ status: "pending", limit: 50 }, { enabled: isAdmin });
     const pendingReportsCount = useMemo(() => {
         if (!isAdmin) return 0;
         return extractReportList(reportsData).filter((r) => r.status === "pending").length;
     }, [isAdmin, reportsData]);
 
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
-                setShowUserMenu(false);
-            }
-            if (notificationRef.current && !notificationRef.current.contains(e.target as Node)) {
-                setNotificationOpen?.(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [setNotificationOpen]);
+    const closeUserMenu = useCallback(() => setShowUserMenu(false), []);
+    const closeNotifications = useCallback(() => setNotificationOpen?.(false), [setNotificationOpen]);
+    useClickOutside(userMenuRef, closeUserMenu, showUserMenu, { listenEscape: false });
+    useClickOutside(notificationRef, closeNotifications, isNotificationOpen, { listenEscape: false });
 
     const applyThemeMode = (nextMode: ThemeMode) => {
         setThemeMode(nextMode);
@@ -158,7 +152,7 @@ export const Header = () => {
     };
 
     return (
-        <header className="w-full h-16 sticky top-0 z-[60] flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 bg-surface/95 backdrop-blur-md select-none transition-colors border-b border-border">
+        <header className="w-full h-16 sticky top-0 z-[60] flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 bg-surface/95 backdrop-blur-md select-none transition-colors border-b border-border shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none">
 
             {/* MOBILE SEARCH OVERLAY MODE */}
             {isMobileSearchOpen ? (
@@ -218,7 +212,7 @@ export const Header = () => {
                             onClick={() => setIsMobileSearchOpen(true)}
                             title={t('search.placeholder', { defaultValue: 'Tìm kiếm...' })}
                             aria-label={t('common.search', { defaultValue: 'Tìm kiếm' })}
-                            className="sm:hidden w-9 h-9 flex items-center justify-center rounded-full bg-transparent text-text-muted hover:text-text hover:bg-surface-hover transition-all shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            className="sm:hidden w-9 h-9 flex items-center justify-center rounded-full bg-transparent text-text-muted hover:text-text hover:bg-surface-hover transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
                             <FontAwesomeIcon icon={faMagnifyingGlass} className="text-sm" />
                         </button>
@@ -249,7 +243,7 @@ export const Header = () => {
                                 <button
                                     type="button"
                                     onClick={() => navigate({ to: "/settings", search: { tab: "account" } as Record<string, unknown> })}
-                                    className="w-9 h-9 rounded-full flex items-center justify-center text-amber-400 bg-transparent hover:bg-amber-500/15 transition-all cursor-pointer relative outline-none"
+                                    className="w-9 h-9 rounded-full flex items-center justify-center text-amber-400 bg-transparent hover:bg-amber-500/15 transition-colors cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
                                     title={t("auth.emailNotVerifiedShort")}
                                     aria-label={t("auth.emailVerificationWarningAria")}
                                 >
@@ -257,7 +251,7 @@ export const Header = () => {
                                 </button>
 
                                 {/* Popover Tooltip on Hover / Focus */}
-                                <div className="absolute top-full right-0 mt-2.5 w-72 p-3.5 bg-surface rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 z-[80] pointer-events-auto">
+                                <div className="absolute top-full right-0 mt-2.5 w-72 p-3.5 bg-surface rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-[opacity,visibility] duration-200 z-[80] pointer-events-auto">
                                     <div className="flex items-start gap-2.5">
                                         <div className="w-7 h-7 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
                                             <FontAwesomeIcon icon={faEnvelope} className="text-xs" />
@@ -291,6 +285,22 @@ export const Header = () => {
                                 </div>
                             </div>
                         )}
+
+                        {/* Direct Messages shortcut + unread badge (visible on mobile & hideSidebars routes) */}
+                        <button
+                            type="button"
+                            onClick={() => navigate({ to: "/messages" })}
+                            title={t("nav.messages", { defaultValue: "Messages" })}
+                            aria-label={t("nav.messages", { defaultValue: "Messages" })}
+                            className="relative w-9 h-9 flex items-center justify-center rounded-full bg-transparent text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                        >
+                            <FontAwesomeIcon icon={ChatCircleDots} className="text-sm" />
+                            {unreadDmCount > 0 && (
+                                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                                    {unreadDmCount > 99 ? "99+" : unreadDmCount}
+                                </span>
+                            )}
+                        </button>
 
                         <div className="relative shrink-0" ref={notificationRef}>
                             <button
@@ -336,7 +346,7 @@ export const Header = () => {
                                     className="w-8 h-8"
                                     textClassName="text-xs"
                                 />
-                                <FontAwesomeIcon
+                                <FontAwesomeIcon weight="bold"
                                     icon={faChevronDown}
                                     className={`text-[10px] text-text-muted group-hover:text-text transition-transform duration-200 ${
                                         showUserMenu ? "rotate-180" : ""
@@ -418,56 +428,35 @@ export const Header = () => {
                                             </button>
 
                                             {/* Segmented Pill Switcher (Auto / Dark / Light) matching Auth Page */}
-                                            <div className="flex items-center p-0.5 rounded-full bg-surface-inner border border-border/60 shrink-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        applyThemeMode('auto');
-                                                    }}
-                                                    title={t("common.themeAuto")}
-                                                    aria-label={t("common.themeAuto")}
-                                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                                                        themeMode === 'auto'
-                                                            ? 'bg-surface text-primary shadow-xs font-bold'
-                                                            : 'text-text-muted hover:text-text hover:bg-surface-hover/50'
-                                                    }`}
-                                                >
-                                                    <Monitor className="w-3.5 h-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        applyThemeMode('dark');
-                                                    }}
-                                                    title={t("common.themeDark")}
-                                                    aria-label={t("common.themeDark")}
-                                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                                                        themeMode === 'dark'
-                                                            ? 'bg-surface text-primary shadow-xs font-bold'
-                                                            : 'text-text-muted hover:text-text hover:bg-surface-hover/50'
-                                                    }`}
-                                                >
-                                                    <Moon className="w-3.5 h-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        applyThemeMode('light');
-                                                    }}
-                                                    title={t("common.themeLight")}
-                                                    aria-label={t("common.themeLight")}
-                                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                                                        themeMode === 'light'
-                                                            ? 'bg-surface text-primary shadow-xs font-bold'
-                                                            : 'text-text-muted hover:text-text hover:bg-surface-hover/50'
-                                                    }`}
-                                                >
-                                                    <Sun className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
+                                            <TabBar<ThemeMode>
+                                                variant="pill"
+                                                size="sm"
+                                                value={themeMode}
+                                                onChange={applyThemeMode}
+                                                ariaLabel={t("settings.general.appearance")}
+                                                className="p-0.5 bg-surface-inner border border-border/60 shrink-0"
+                                                tabClassName="w-6 h-6 p-0"
+                                                items={[
+                                                    {
+                                                        id: "auto",
+                                                        label: t("common.themeAuto"),
+                                                        icon: <Monitor className="w-3.5 h-3.5" />,
+                                                        hideLabel: true,
+                                                    },
+                                                    {
+                                                        id: "dark",
+                                                        label: t("common.themeDark"),
+                                                        icon: <Moon className="w-3.5 h-3.5" />,
+                                                        hideLabel: true,
+                                                    },
+                                                    {
+                                                        id: "light",
+                                                        label: t("common.themeLight"),
+                                                        icon: <Sun className="w-3.5 h-3.5" />,
+                                                        hideLabel: true,
+                                                    },
+                                                ]}
+                                            />
                                         </div>
                                     </div>
 

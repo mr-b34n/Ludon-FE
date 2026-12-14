@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { type NotificationState, type NotificationItem } from "../types";
 import { INITIAL_NOTIFICATIONS } from "../constants";
 import { translate } from "@/shared/hooks/useTranslate";
+import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
 
 export * from "../types";
 
@@ -9,6 +10,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     notifications: INITIAL_NOTIFICATIONS,
 
     addNotification: (notificationData) => {
+        const createdAt = notificationData.createdAt || new Date().toISOString();
         const newNotif: NotificationItem = {
             id: notificationData.id || `notif-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
             userId: notificationData.userId || "user-current",
@@ -16,14 +18,17 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
             referenceId: notificationData.referenceId || "ref-unknown",
             message: notificationData.message,
             isRead: notificationData.isRead ?? false,
-            createdAt: notificationData.createdAt || new Date().toISOString(),
+            createdAt,
+            timestamp: notificationData.timestamp || formatTimeAgo(createdAt, translate),
             title: notificationData.title || getTitleForType(notificationData.type),
             avatarUrl: notificationData.avatarUrl,
             link: notificationData.link || getLinkForType(notificationData.type, notificationData.referenceId),
         };
 
         set((state) => ({
-            notifications: [newNotif, ...state.notifications],
+            notifications: state.notifications.some((n) => n.id === newNotif.id)
+                ? state.notifications.map((n) => (n.id === newNotif.id ? newNotif : n))
+                : [newNotif, ...state.notifications],
         }));
 
         return newNotif;
@@ -42,10 +47,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
             ),
         })),
 
-    markAllAsRead: (userId = "user-current") =>
+    markAllAsRead: (userId) =>
         set((state) => ({
             notifications: state.notifications.map((n) =>
-                (!userId || n.userId === userId || n.userId === "user-current")
+                (!userId || userId === "user-current" || n.userId === userId || n.userId === "user-current")
                     ? { ...n, isRead: true }
                     : n
             ),

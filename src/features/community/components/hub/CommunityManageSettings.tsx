@@ -7,10 +7,16 @@ import {
     useTransferCommunityOwnershipMutation,
     useUpdateCommunityMutation,
 } from "@/shared/api/useQueries";
-import { extractMemberList, validateImageFile } from "@/shared/api";
+import { communitiesApi, extractMemberList, validateImageFile } from "@/shared/api";
 import { uploadImageToR2 } from "@/shared/services/upload-service";
 import { useTimedToast } from "../../utils/communityHelpers";
-import { ImageCropperModal } from "@/shared/components/ui/ImageCropperModal";
+import {
+    ImageCropperModal,
+    TagsInput,
+    SectionHeader,
+    SettingRow,
+    ConfirmDialog,
+} from "@/shared/components/ui";
 import { DEFAULT_BG, DEFAULT_GAME_LOGO } from "@/shared/constants/images";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import {
@@ -69,15 +75,20 @@ export const CommunityManageSettings = ({
     const transferOwnershipMutation = useTransferCommunityOwnershipMutation();
 
     // 1. REAL PERSISTED SETTINGS STATE
+    const initialNormalizedTags = useMemo(
+        () => communityTags.map((tag) => tag.trim()).filter(Boolean),
+        [communityTags]
+    );
     const [name, setName] = useState(communityName);
     const [description, setDescription] = useState(communityDescription);
-    const [tagsInput, setTagsInput] = useState(communityTags.join(", "));
+    const [tags, setTags] = useState<string[]>(initialNormalizedTags);
     const [privacy, setPrivacy] = useState<BackendCommunityPrivacy>(
         normalizePrivacy(communityPrivacy)
     );
     const [logoPreview, setLogoPreview] = useState(communityLogo);
     const [backdropPreview, setBackdropPreview] = useState(communityBackdrop);
     const [nameError, setNameError] = useState(false);
+    const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false);
     const [cropTarget, setCropTarget] = useState<{
         kind: "logo" | "backdrop";
         rawSrc: string;
@@ -90,14 +101,14 @@ export const CommunityManageSettings = ({
     const { message: toastMessage, isError: toastIsError, showToast, clearToast } = useTimedToast(3500);
 
     // Sync local form state when switching communities or receiving fresh server props
-    const tagsKey = communityTags.join(", ");
+    const tagsKey = initialNormalizedTags.join(", ");
     const propsSyncKey = `${communityId ?? ""}\u0000${communityName}\u0000${communityDescription}\u0000${tagsKey}\u0000${communityPrivacy ?? ""}\u0000${communityLogo ?? ""}\u0000${communityBackdrop ?? ""}`;
     const [prevPropsSyncKey, setPrevPropsSyncKey] = useState(propsSyncKey);
     if (prevPropsSyncKey !== propsSyncKey) {
         setPrevPropsSyncKey(propsSyncKey);
         setName(communityName);
         setDescription(communityDescription);
-        setTagsInput(tagsKey);
+        setTags(initialNormalizedTags);
         setPrivacy(normalizePrivacy(communityPrivacy));
         setLogoPreview(communityLogo);
         setBackdropPreview(communityBackdrop);
@@ -107,7 +118,7 @@ export const CommunityManageSettings = ({
     const isDirty =
         name.trim() !== communityName.trim() ||
         description.trim() !== communityDescription.trim() ||
-        tagsInput.trim() !== tagsKey.trim() ||
+        tags.join(", ").trim() !== tagsKey.trim() ||
         privacy !== normalizePrivacy(communityPrivacy);
 
     const handleSelectMediaFile = (kind: "logo" | "backdrop", file?: File | null) => {
@@ -191,10 +202,7 @@ export const CommunityManageSettings = ({
             return;
         }
         setNameError(false);
-        const parsedTags = tagsInput
-            .split(",")
-            .map((tag) => tag.trim())
-            .filter(Boolean);
+        const parsedTags = tags.map((tag) => tag.trim()).filter(Boolean);
 
         try {
             await updateCommunityMutation.mutateAsync({
@@ -217,7 +225,6 @@ export const CommunityManageSettings = ({
     const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
     const [transferTargetId, setTransferTargetId] = useState("");
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-    const [deleteConfirmName, setDeleteConfirmName] = useState("");
 
     const handleConfirmTransfer = async () => {
         if (!communityId || !transferTargetId) {
@@ -240,15 +247,15 @@ export const CommunityManageSettings = ({
     };
 
     const handleConfirmDelete = async () => {
-        if (deleteConfirmName.trim().toLowerCase() !== communityName.trim().toLowerCase()) {
-            showToast(t("hub.toastDeleteNameMismatch", { name: communityName }), true);
-            return;
-        }
         if (!communityId) return;
         try {
+            try {
+                await communitiesApi.archive(communityId);
+            } catch {
+                // Ignore if already archived
+            }
             await deleteCommunityMutation.mutateAsync(communityId);
             setIsDeleteModalOpen(false);
-            setDeleteConfirmName("");
             showToast(t("hub.communitymanagesettings_202"));
             navigate({ to: "/community" });
         } catch (err: unknown) {
@@ -262,10 +269,10 @@ export const CommunityManageSettings = ({
             {/* Toast Feedback */}
             {toastMessage && (
                 <div
-                    className={`p-3 rounded-[6px] text-xs font-semibold flex items-center justify-between shadow-sm sticky top-0 z-40 border ${
+                    className={`p-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs sticky top-0 z-40 border ${
                         toastIsError
-                            ? "bg-rose-500/10 border-rose-500/40 text-rose-400"
-                            : "bg-primary/10 border-primary/40 text-primary"
+                            ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                            : "bg-primary/10 border-primary/30 text-primary"
                     }`}
                 >
                     <div className="flex items-center gap-2">
@@ -283,9 +290,9 @@ export const CommunityManageSettings = ({
             )}
 
             {/* HEADER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-divider-primary/40">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
                 <div>
-                    <h2 className="text-base sm:text-lg font-mono font-bold tracking-wider text-text uppercase">
+                    <h2 className="text-lg font-extrabold text-text">
                         {t("hub.manageSettingsTitle")}
                     </h2>
                     <p className="text-xs text-text-muted mt-0.5">
@@ -298,7 +305,7 @@ export const CommunityManageSettings = ({
                     disabled={updateCommunityMutation.isPending}
                     onClick={handleSaveGeneral}
                     title={t("hub.saveChangesTooltip")}
-                    className="px-3 py-1.5 rounded-[4px] bg-primary hover:bg-primary/90 disabled:opacity-50 text-xs font-bold text-white flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto shadow-sm"
+                    className="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto shadow-xs"
                 >
                     <FontAwesomeIcon icon={faCheck} className="text-xs" />
                     <span>
@@ -310,11 +317,11 @@ export const CommunityManageSettings = ({
             </div>
 
             {/* SECTION 1: GENERAL */}
-            <div className="p-4 rounded-[6px] bg-surface-inner/50 border border-divider-primary/50 flex flex-col gap-4">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-text flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    <span>{t("hub.settingsSectionGeneral")}</span>
-                </span>
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-4">
+                <SectionHeader
+                    title={t("hub.settingsSectionGeneral")}
+                    icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
+                />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Community Name */}
@@ -330,8 +337,8 @@ export const CommunityManageSettings = ({
                                 setName(e.target.value);
                                 if (nameError && e.target.value.trim()) setNameError(false);
                             }}
-                            className={`h-8 px-3 rounded-[4px] bg-surface border text-xs text-text focus:outline-none ${
-                                nameError ? "border-rose-500 focus:border-rose-400" : "border-divider-primary focus:border-primary"
+                            className={`h-9 px-3 rounded-xl bg-surface border text-xs text-text focus:outline-none transition-colors ${
+                                nameError ? "border-rose-500 focus:border-rose-400" : "border-border/70 focus:border-primary/70"
                             }`}
                         />
                     </div>
@@ -341,7 +348,7 @@ export const CommunityManageSettings = ({
                         <label className="text-xs font-semibold text-text-muted">
                             {t("hub.communitymanagesettings_205")}
                         </label>
-                        <div className="h-8 px-3 rounded-[4px] bg-surface/60 border border-divider-primary/60 text-xs text-text-muted flex items-center">
+                        <div className="h-9 px-3 rounded-xl bg-surface/60 border border-border/50 text-xs text-text-muted flex items-center">
                             {gameName || "—"}
                         </div>
                     </div>
@@ -351,7 +358,7 @@ export const CommunityManageSettings = ({
                         <label className="text-xs font-semibold text-text-muted">
                             {t("hub.communitymanagesettings_206")}
                         </label>
-                        <div className="h-8 px-3 rounded-[4px] bg-surface border border-divider-primary/60 text-xs font-mono text-text-muted flex items-center select-all">
+                        <div className="h-9 px-3 rounded-xl bg-surface border border-border/60 text-xs text-text-muted flex items-center select-all">
                             <span className="text-text-faint">/community/</span>
                             <span className="text-text font-semibold">{communitySlug || communityId}</span>
                         </div>
@@ -367,7 +374,7 @@ export const CommunityManageSettings = ({
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         rows={3}
-                        className="p-2.5 rounded-[4px] bg-surface border border-divider-primary text-xs text-text focus:outline-none focus:border-primary resize-none leading-relaxed"
+                        className="p-3 rounded-xl bg-surface border border-border/70 text-xs text-text focus:outline-none focus:border-primary/70 resize-none leading-relaxed transition-colors"
                     />
                 </div>
 
@@ -394,106 +401,115 @@ export const CommunityManageSettings = ({
                         }}
                     />
 
-                    <div className="flex items-center gap-3 p-2.5 rounded bg-surface border border-divider-primary/40">
-                        <img
-                            src={logoPreview || DEFAULT_GAME_LOGO}
-                            alt={t("hub.logoPreviewAlt")}
-                            className="w-10 h-10 rounded-[4px] object-cover bg-surface-inner shrink-0"
-                        />
-                        <div className="flex flex-col min-w-0 flex-1">
-                            <span className="text-xs font-bold text-text truncate">{t("hub.logoLabel")}</span>
-                            <span className="text-[10px] font-mono text-text-faint truncate">{t("hub.logoHint")}</span>
-                        </div>
-                        <button
-                            type="button"
-                            disabled={isUploadingMedia !== null}
-                            onClick={() => logoInputRef.current?.click()}
-                            className="px-2.5 py-1 rounded bg-surface-hover border border-divider-primary text-[11px] font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1"
-                        >
-                            <FontAwesomeIcon icon={faCamera} className="text-[11px]" />
-                            <span>
-                                {isUploadingMedia === "logo"
-                                    ? t("hub.uploading")
-                                    : t("hub.changeLogoBtn")}
-                            </span>
-                        </button>
-                    </div>
+                    <SettingRow
+                        variant="card"
+                        className="p-3 sm:p-3 rounded-xl bg-surface border border-border/50"
+                        icon={
+                            <img
+                                src={logoPreview || DEFAULT_GAME_LOGO}
+                                alt={t("hub.logoPreviewAlt")}
+                                className="w-10 h-10 rounded-xl object-cover bg-surface-inner"
+                            />
+                        }
+                        iconClassName="w-10 h-10 bg-transparent overflow-hidden"
+                        title={<span className="text-xs font-bold">{t("hub.logoLabel")}</span>}
+                        description={<span className="text-[11px] text-text-faint">{t("hub.logoHint")}</span>}
+                        control={
+                            <button
+                                type="button"
+                                disabled={isUploadingMedia !== null}
+                                onClick={() => logoInputRef.current?.click()}
+                                className="px-3 py-1.5 rounded-lg bg-surface-hover/80 hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1.5 transition-colors"
+                            >
+                                <FontAwesomeIcon icon={faCamera} className="text-xs" />
+                                <span>
+                                    {isUploadingMedia === "logo"
+                                        ? t("hub.uploading")
+                                        : t("hub.changeLogoBtn")}
+                                </span>
+                            </button>
+                        }
+                    />
 
-                    <div className="flex items-center gap-3 p-2.5 rounded bg-surface border border-divider-primary/40">
-                        <img
-                            src={backdropPreview || DEFAULT_BG}
-                            alt={t("hub.coverPreviewAlt")}
-                            className="w-16 h-10 rounded-[4px] object-cover bg-surface-inner shrink-0"
-                        />
-                        <div className="flex flex-col min-w-0 flex-1">
-                            <span className="text-xs font-bold text-text truncate">{t("hub.coverBannerLabel")}</span>
-                            <span className="text-[10px] font-mono text-text-faint truncate">{t("hub.coverBannerHint")}</span>
-                        </div>
-                        <button
-                            type="button"
-                            disabled={isUploadingMedia !== null}
-                            onClick={() => coverInputRef.current?.click()}
-                            className="px-2.5 py-1 rounded bg-surface-hover border border-divider-primary text-[11px] font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1"
-                        >
-                            <FontAwesomeIcon icon={faCamera} className="text-[11px]" />
-                            <span>
-                                {isUploadingMedia === "backdrop"
-                                    ? t("hub.uploading")
-                                    : t("hub.changeCoverBtn")}
-                            </span>
-                        </button>
-                    </div>
+                    <SettingRow
+                        variant="card"
+                        className="p-3 sm:p-3 rounded-xl bg-surface border border-border/50"
+                        icon={
+                            <img
+                                src={backdropPreview || DEFAULT_BG}
+                                alt={t("hub.coverPreviewAlt")}
+                                className="w-16 h-10 rounded-xl object-cover bg-surface-inner"
+                            />
+                        }
+                        iconClassName="w-16 h-10 bg-transparent overflow-hidden"
+                        title={<span className="text-xs font-bold">{t("hub.coverBannerLabel")}</span>}
+                        description={<span className="text-[11px] text-text-faint">{t("hub.coverBannerHint")}</span>}
+                        control={
+                            <button
+                                type="button"
+                                disabled={isUploadingMedia !== null}
+                                onClick={() => coverInputRef.current?.click()}
+                                className="px-3 py-1.5 rounded-lg bg-surface-hover/80 hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1.5 transition-colors"
+                            >
+                                <FontAwesomeIcon icon={faCamera} className="text-xs" />
+                                <span>
+                                    {isUploadingMedia === "backdrop"
+                                        ? t("hub.uploading")
+                                        : t("hub.changeCoverBtn")}
+                                </span>
+                            </button>
+                        }
+                    />
                 </div>
             </div>
 
             {/* SECTION 2: DISCOVERY TAGS */}
-            <div className="p-4 rounded-[6px] bg-surface-inner/50 border border-divider-primary/50 flex flex-col gap-3">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-text flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    <span>{t("hub.settingsSectionDiscovery")}</span>
-                </span>
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-3">
+                <SectionHeader
+                    title={t("hub.settingsSectionDiscovery")}
+                    icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
+                />
 
                 <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-semibold text-text-muted">
                         {t("hub.communitymanagesettings_212")}
                     </label>
-                    <input
-                        type="text"
-                        value={tagsInput}
-                        onChange={(e) => setTagsInput(e.target.value)}
+                    <TagsInput
+                        tags={tags}
+                        onChange={setTags}
                         placeholder={t("hub.tagsPlaceholder")}
-                        className="h-8 px-3 rounded-[4px] bg-surface border border-divider-primary text-xs text-text focus:outline-none focus:border-primary"
+                        className="min-h-9 px-3 py-1.5 rounded-xl bg-surface border border-border/70 focus-within:border-primary/70 transition-colors"
                     />
                 </div>
             </div>
 
             {/* SECTION 3: MEMBERSHIP & PRIVACY */}
-            <div className="p-4 rounded-[6px] bg-surface-inner/50 border border-divider-primary/50 flex flex-col gap-3">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-text flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    <span>{t("hub.settingsSectionPrivacy")}</span>
-                </span>
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-3">
+                <SectionHeader
+                    title={t("hub.settingsSectionPrivacy")}
+                    icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
+                />
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
                     {/* PUBLIC */}
                     <div
                         onClick={() => setPrivacy("public")}
-                        className={`p-3.5 rounded-[6px] border transition-all cursor-pointer flex flex-col gap-1.5 ${
+                        className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1.5 ${
                             privacy === "public"
-                                ? "bg-primary/10 border-primary shadow-sm"
-                                : "bg-surface border-divider-primary/50 hover:bg-surface-hover/50"
+                                ? "bg-primary/10 border-primary shadow-xs"
+                                : "bg-surface border-border/60 hover:bg-surface-hover/50"
                         }`}
                     >
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold uppercase tracking-wider text-text flex items-center gap-1.5">
-                                <FontAwesomeIcon icon={faUnlock} className="text-xs text-emerald-400" />
+                            <span className="text-xs font-bold text-text flex items-center gap-1.5">
+                                <FontAwesomeIcon icon={faUnlock} className="text-xs text-emerald-500" />
                                 <span>{t("hub.privacyOpen")}</span>
                             </span>
                             {privacy === "public" && (
                                 <FontAwesomeIcon icon={faCheck} className="text-primary text-xs" />
                             )}
                         </div>
-                        <p className="text-xs text-text-muted mt-1 leading-relaxed">
+                        <p className="text-xs text-text-muted mt-0.5 leading-relaxed">
                             {t("hub.communitymanagesettings_218")}
                         </p>
                     </div>
@@ -501,22 +517,22 @@ export const CommunityManageSettings = ({
                     {/* PRIVATE (APPROVAL REQUIRED) */}
                     <div
                         onClick={() => setPrivacy("private")}
-                        className={`p-3.5 rounded-[6px] border transition-all cursor-pointer flex flex-col gap-1.5 ${
+                        className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1.5 ${
                             privacy === "private"
-                                ? "bg-primary/10 border-primary shadow-sm"
-                                : "bg-surface border-divider-primary/50 hover:bg-surface-hover/50"
+                                ? "bg-primary/10 border-primary shadow-xs"
+                                : "bg-surface border-border/60 hover:bg-surface-hover/50"
                         }`}
                     >
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold uppercase tracking-wider text-text flex items-center gap-1.5">
-                                <FontAwesomeIcon icon={faUserCheck} className="text-xs text-amber-400" />
+                            <span className="text-xs font-bold text-text flex items-center gap-1.5">
+                                <FontAwesomeIcon icon={faUserCheck} className="text-xs text-amber-500" />
                                 <span>{t("hub.privacyApproval")}</span>
                             </span>
                             {privacy === "private" && (
                                 <FontAwesomeIcon icon={faCheck} className="text-primary text-xs" />
                             )}
                         </div>
-                        <p className="text-xs text-text-muted mt-1 leading-relaxed">
+                        <p className="text-xs text-text-muted mt-0.5 leading-relaxed">
                             {t("hub.communitymanagesettings_219")}
                         </p>
                     </div>
@@ -524,22 +540,22 @@ export const CommunityManageSettings = ({
                     {/* INVITE_ONLY (RESTRICTED) */}
                     <div
                         onClick={() => setPrivacy("invite_only")}
-                        className={`p-3.5 rounded-[6px] border transition-all cursor-pointer flex flex-col gap-1.5 ${
+                        className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1.5 ${
                             privacy === "invite_only"
-                                ? "bg-primary/10 border-primary shadow-sm"
-                                : "bg-surface border-divider-primary/50 hover:bg-surface-hover/50"
+                                ? "bg-primary/10 border-primary shadow-xs"
+                                : "bg-surface border-border/60 hover:bg-surface-hover/50"
                         }`}
                     >
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold uppercase tracking-wider text-text flex items-center gap-1.5">
-                                <FontAwesomeIcon icon={faLock} className="text-xs text-rose-400" />
+                            <span className="text-xs font-bold text-text flex items-center gap-1.5">
+                                <FontAwesomeIcon icon={faLock} className="text-xs text-rose-500" />
                                 <span>{t("hub.privacyRestricted")}</span>
                             </span>
                             {privacy === "invite_only" && (
                                 <FontAwesomeIcon icon={faCheck} className="text-primary text-xs" />
                             )}
                         </div>
-                        <p className="text-xs text-text-muted mt-1 leading-relaxed">
+                        <p className="text-xs text-text-muted mt-0.5 leading-relaxed">
                             {t("hub.communitymanagesettings_220")}
                         </p>
                     </div>
@@ -547,34 +563,33 @@ export const CommunityManageSettings = ({
             </div>
 
             {/* SECTION 4: COMMUNITY RULES */}
-            <div className="p-4 rounded-[6px] bg-surface-inner/50 border border-divider-primary/50 flex flex-col gap-4">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-text flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    <span>{t("hub.manageRulesTitle")}</span>
-                </span>
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-4">
+                <SectionHeader
+                    title={t("hub.manageRulesTitle")}
+                    icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
+                />
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3 rounded-[6px] bg-surface border border-divider-primary/60">
-                    <div className="flex flex-col gap-1 min-w-0">
-                        <span className="text-xs font-bold text-text">
-                            {t("hub.manageRulesCardTitle")}
-                        </span>
-                        <span className="text-[11px] text-text-muted">
-                            {t("hub.manageRulesCardDesc")}
-                        </span>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (isDirty && !window.confirm(t("hub.confirmDiscardUnsaved", { defaultValue: "Bạn có thay đổi chưa lưu. Rời khỏi trang cài đặt?" }))) {
-                                return;
-                            }
-                            onNavigateRules?.();
-                        }}
-                        className="px-4 py-1.5 rounded-[4px] bg-surface-inner hover:bg-surface-hover border border-divider-primary text-xs font-semibold text-text transition-colors cursor-pointer shrink-0"
-                    >
-                        {t("hub.editRulesBtn")}
-                    </button>
-                </div>
+                <SettingRow
+                    variant="card"
+                    className="p-3.5 sm:p-3.5 rounded-xl bg-surface border border-border/60"
+                    title={<span className="text-xs font-bold">{t("hub.manageRulesCardTitle")}</span>}
+                    description={t("hub.manageRulesCardDesc")}
+                    control={
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (isDirty) {
+                                    setIsDiscardConfirmOpen(true);
+                                    return;
+                                }
+                                onNavigateRules?.();
+                            }}
+                            className="px-4 py-1.5 rounded-xl bg-surface-inner hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text transition-colors cursor-pointer shrink-0"
+                        >
+                            {t("hub.editRulesBtn")}
+                        </button>
+                    }
+                />
             </div>
 
             {/* SECTION 5: DANGER ZONE & CONFIRMATION MODALS */}
@@ -594,15 +609,26 @@ export const CommunityManageSettings = ({
                 onTransferTargetChange={setTransferTargetId}
                 onConfirmTransfer={handleConfirmTransfer}
                 isDeleteModalOpen={isDeleteModalOpen}
-                deleteConfirmName={deleteConfirmName}
                 isDeleting={deleteCommunityMutation.isPending}
                 onOpenDeleteModal={() => setIsDeleteModalOpen(true)}
-                onCloseDeleteModal={() => {
-                    setIsDeleteModalOpen(false);
-                    setDeleteConfirmName("");
-                }}
-                onDeleteConfirmNameChange={setDeleteConfirmName}
+                onCloseDeleteModal={() => setIsDeleteModalOpen(false)}
                 onConfirmDelete={handleConfirmDelete}
+            />
+
+            <ConfirmDialog
+                isOpen={isDiscardConfirmOpen}
+                onClose={() => setIsDiscardConfirmOpen(false)}
+                onConfirm={() => {
+                    setIsDiscardConfirmOpen(false);
+                    onNavigateRules?.();
+                }}
+                title={t("hub.manageRulesTitle")}
+                description={t("hub.confirmDiscardUnsaved", {
+                    defaultValue: "Bạn có thay đổi chưa lưu. Rời khỏi trang cài đặt?",
+                })}
+                confirmLabel={t("common.confirm", { defaultValue: "Xác nhận" })}
+                cancelLabel={t("common.cancel", { defaultValue: "Hủy" })}
+                variant="security"
             />
             {/* IMAGE CROPPER MODAL */}
             {cropTarget && (

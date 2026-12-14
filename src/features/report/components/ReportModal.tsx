@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { X as faXmark, CheckCircle as faCheckCircle, Warning as faTriangleExclamation } from "@phosphor-icons/react";
+import { CheckCircle as faCheckCircle, Warning as faTriangleExclamation } from "@phosphor-icons/react";
+import { AppModal } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useAuthStore } from "@/features/auth";
 import { type ReportModalProps } from "../types";
 import { REPORT_REASONS } from "../constants";
 import { useCreateReportMutation } from "@/shared/api/useQueries";
-import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 
 const REPORT_DETAILS_MIN = 6;
 const REPORT_DETAILS_MAX = 2000;
@@ -24,16 +23,16 @@ export const ReportModal = ({ postId, targetType, targetId, author, onClose }: R
     const createReportMutation = useCreateReportMutation();
 
     const rawId = targetId !== undefined ? String(targetId) : String(postId ?? "");
-    const resolvedTargetType: "post" | "comment" =
+    const resolvedTargetType: "post" | "comment" | "user" =
         targetType ?? (rawId.startsWith("comment-") ? "comment" : "post");
-    const resolvedTargetId = rawId.replace(/^comment-/, "");
+    const resolvedTargetId = resolvedTargetType === "comment" ? rawId.replace(/^comment-/, "") : rawId;
 
-    useRegisterOverlay({
-        id: `report-modal-${resolvedTargetType}-${resolvedTargetId}`,
-        isOpen: true,
-        onClose,
-        priority: 120,
-    });
+    const modalTitle =
+        resolvedTargetType === "user"
+            ? t("report.reportUser")
+            : resolvedTargetType === "comment"
+            ? t("report.reportComment")
+            : t("report.reportPost");
 
     const trimmedDetails = details.trim();
     const isDetailsValid =
@@ -68,37 +67,49 @@ export const ReportModal = ({ postId, targetType, targetId, author, onClose }: R
         }
     };
 
-    return createPortal(
+    return (
         <div
-            className="fixed inset-0 z-200 flex items-center justify-center animate-fade-in px-4"
             onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
         >
-            <div
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onClose();
-                }}
-            />
-
-            <div className="relative w-full max-w-md bg-surface border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
-                <div className="flex flex-row items-center justify-between px-5 py-4 border-b border-border bg-surface-hover/30">
-                    <h3 className="font-bold text-lg text-text">
-                        {resolvedTargetType === "comment" ? t("report.reportComment") : t("report.reportPost")}
-                    </h3>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label={t("common.close")}
-                        className="w-8 h-8 flex items-center justify-center rounded-full text-text-muted hover:bg-surface-hover hover:text-text transition-colors cursor-pointer"
-                    >
-                        <FontAwesomeIcon icon={faXmark} />
-                    </button>
-                </div>
-
+            <AppModal
+                isOpen
+                onClose={onClose}
+                title={modalTitle}
+                maxWidth="md"
+                overlayId={`report-modal-${resolvedTargetType}-${resolvedTargetId}`}
+                overlayPriority={120}
+                bodyClassName={isSubmitted ? "p-8" : "flex flex-col p-5 gap-5 space-y-0"}
+                footer={
+                    !isSubmitted ? (
+                        <div className="flex flex-row gap-3 w-full">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                disabled={createReportMutation.isPending}
+                                className="flex-1 py-2.5 rounded-full font-semibold text-sm text-text bg-surface hover:bg-surface-hover transition-colors cursor-pointer"
+                            >
+                                {t("report.cancel")}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void handleSubmit()}
+                                disabled={!selectedReason || !isDetailsValid || createReportMutation.isPending}
+                                className={`flex-1 py-2.5 rounded-full font-semibold text-sm transition-colors ${selectedReason && isDetailsValid && !createReportMutation.isPending
+                                    ? "bg-accent-500 text-white hover:bg-accent-600 shadow-sm cursor-pointer"
+                                    : "bg-surface text-text-faint cursor-not-allowed"
+                                    }`}
+                            >
+                                {createReportMutation.isPending
+                                    ? t("report.submitting")
+                                    : t("report.submitReport")}
+                            </button>
+                        </div>
+                    ) : undefined
+                }
+            >
                 {isSubmitted ? (
-                    <div className="flex flex-col items-center justify-center p-8 gap-4">
+                    <div className="flex flex-col items-center justify-center gap-4">
                         <FontAwesomeIcon icon={faCheckCircle} className="text-5xl text-success-500" />
                         <h4 className="font-bold text-xl text-text">{t("report.reportSubmitted")}</h4>
                         <p className="text-center text-text-muted text-sm">
@@ -106,10 +117,12 @@ export const ReportModal = ({ postId, targetType, targetId, author, onClose }: R
                         </p>
                     </div>
                 ) : (
-                    <div className="flex flex-col p-5 gap-5">
+                    <>
                         <div>
                             <p className="text-sm text-text-muted mb-3">
-                                {resolvedTargetType === "comment"
+                                {resolvedTargetType === "user"
+                                    ? t("report.reportingUser", { author: displayAuthor })
+                                    : resolvedTargetType === "comment"
                                     ? t("report.reportingCommentBy", { author: displayAuthor })
                                     : t("report.reportingPostBy", { author: displayAuthor })}
                             </p>
@@ -159,34 +172,9 @@ export const ReportModal = ({ postId, targetType, targetId, author, onClose }: R
                                 <span>{submitError}</span>
                             </p>
                         )}
-
-                        <div className="flex flex-row gap-3 pt-2">
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                disabled={createReportMutation.isPending}
-                                className="flex-1 py-2.5 rounded-full font-semibold text-sm text-text bg-surface-hover hover:bg-border transition-colors cursor-pointer"
-                            >
-                                {t("report.cancel")}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void handleSubmit()}
-                                disabled={!selectedReason || !isDetailsValid || createReportMutation.isPending}
-                                className={`flex-1 py-2.5 rounded-full font-semibold text-sm transition-colors ${selectedReason && isDetailsValid && !createReportMutation.isPending
-                                    ? "bg-accent-500 text-white hover:bg-accent-600 shadow-sm cursor-pointer"
-                                    : "bg-surface-hover text-text-faint cursor-not-allowed"
-                                    }`}
-                            >
-                                {createReportMutation.isPending
-                                    ? t("report.submitting")
-                                    : t("report.submitReport")}
-                            </button>
-                        </div>
-                    </div>
+                    </>
                 )}
-            </div>
-        </div>,
-        document.body
+            </AppModal>
+        </div>
     );
 };

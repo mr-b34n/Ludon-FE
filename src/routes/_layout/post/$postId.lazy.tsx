@@ -1,8 +1,9 @@
 import { createLazyFileRoute, useCanGoBack, useNavigate, useRouter, Link } from '@tanstack/react-router';
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { CircleNotch as faSpinner, ArrowLeft as faArrowLeft } from "@phosphor-icons/react";
+import { ArrowLeft as faArrowLeft, WarningCircle } from "@phosphor-icons/react";
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
-import { CommentSection, Post, usePostsStore, useFeedNavigationStore } from '@/features/post';
+import { CommentSection, Post, PostSkeleton, usePostsStore, useFeedNavigationStore } from '@/features/post';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { usePostDetailQuery } from '@/shared/api/useQueries';
 import { mapPostDtoToPostData } from '@/shared/api';
 import { useCallback, useEffect, useMemo } from 'react';
@@ -23,7 +24,9 @@ function PostDetail() {
 
     const { data: postDto, isLoading: isQueryLoading, error: postError } = usePostDetailQuery(postId);
 
-    const localPost = usePostsStore((state) => state.getPostById(postId));
+    const storedPost = usePostsStore((state) =>
+        state.posts.find((p) => String(p.id) === String(postId))
+    );
     const postOverride = usePostsStore((state) => state.overrides[String(postId)]);
     const addPost = usePostsStore((state) => state.addPost);
 
@@ -38,8 +41,11 @@ function PostDetail() {
             const mapped = mapPostDtoToPostData(postDto);
             return postOverride ? { ...mapped, ...postOverride } : mapped;
         }
-        return localPost ?? null;
-    }, [postDto, postOverride, localPost]);
+        if (storedPost && postOverride) {
+            return { ...storedPost, ...postOverride };
+        }
+        return storedPost ?? null;
+    }, [postDto, postOverride, storedPost]);
 
     const postPageTitle = useMemo(() => {
         if (!post) return null;
@@ -89,11 +95,35 @@ function PostDetail() {
         navigate({ to: '/' });
     }, [navigate]);
 
+    const backHeader = (
+        <div className="w-full flex items-center gap-3">
+            <button
+                type="button"
+                onClick={handleGoBack}
+                className="
+                    w-9 h-9 flex items-center justify-center rounded-xl
+                    bg-surface hover:bg-surface-hover text-text-muted hover:text-text
+                    transition-colors cursor-pointer shadow-xs
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70
+                "
+                title={t('common.back', { defaultValue: 'Quay lại' })}
+                aria-label={t('common.back', { defaultValue: 'Quay lại' })}
+            >
+                <FontAwesomeIcon icon={faArrowLeft} className="text-sm" />
+            </button>
+            <span className="text-sm font-bold text-text-muted tracking-wide uppercase">
+                {t('post.post', { defaultValue: 'Bài viết' })}
+            </span>
+        </div>
+    );
+
     if (isQueryLoading && !post) {
         return (
-            <div className="flex flex-col items-center justify-center w-full min-h-[60vh] text-text">
-                <FontAwesomeIcon icon={faSpinner} spin className="text-3xl text-primary mb-3" />
-                <p className="text-text-muted text-sm">{t('post.loading', { defaultValue: 'Đang tải bài viết...' })}</p>
+            <div className="flex-1 min-w-0">
+                <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 pb-12 animate-fade-in">
+                    {backHeader}
+                    <PostSkeleton />
+                </div>
             </div>
         );
     }
@@ -101,38 +131,36 @@ function PostDetail() {
     if (!post) {
         const isForbidden = (postError as { status?: number } | null)?.status === 403;
         return (
-            <div className="flex flex-col items-center justify-center w-full min-h-[60vh] bg-bg text-text px-4 text-center">
-                <p className="text-lg font-semibold mb-2">
-                    {isForbidden ? t('post.privateDenied') : t('post.notFound', { defaultValue: 'Không tìm thấy bài viết' })}
-                </p>
-                <Link to="/" className="text-primary hover:underline text-sm font-medium">
-                    {t('common.home', { defaultValue: 'Trang chủ' })}
-                </Link>
+            <div className="flex-1 min-w-0">
+                <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 pb-12 animate-fade-in">
+                    {backHeader}
+                    <EmptyState
+                        className="py-16"
+                        iconClassName="bg-rose-500/10 text-rose-500"
+                        icon={<FontAwesomeIcon icon={WarningCircle} />}
+                        title={
+                            isForbidden
+                                ? t('post.privateDenied')
+                                : t('post.notFound', { defaultValue: 'Không tìm thấy bài viết' })
+                        }
+                        action={
+                            <Link
+                                to="/"
+                                className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-xs font-bold text-white hover:bg-primary-hover transition-colors"
+                            >
+                                {t('common.home', { defaultValue: 'Trang chủ' })}
+                            </Link>
+                        }
+                    />
+                </div>
             </div>
         );
     }
 
     return (
-        <main className="flex-1 min-w-0">
-            <div className="w-full max-w-4xl mx-auto flex flex-col gap-4 pb-12 animate-fade-in">
-                <div className="w-full flex items-center gap-3 mb-1 px-1">
-                    <button
-                        type="button"
-                        onClick={handleGoBack}
-                        className="
-                            w-9 h-9 flex items-center justify-center rounded-lg
-                            bg-surface hover:bg-surface-hover text-text-muted hover:text-text
-                            border border-border/60 transition-colors cursor-pointer shadow-xs
-                        "
-                        title={t('common.back', { defaultValue: 'Quay lại' })}
-                        aria-label={t('common.back', { defaultValue: 'Quay lại' })}
-                    >
-                        <FontAwesomeIcon icon={faArrowLeft} className="text-sm" />
-                    </button>
-                    <span className="text-sm font-bold text-text-muted tracking-wide uppercase">
-                        {t('post.post', { defaultValue: 'Bài viết' })}
-                    </span>
-                </div>
+        <div className="flex-1 min-w-0">
+            <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 pb-12 animate-fade-in">
+                {backHeader}
 
                 <div className="w-full">
                     <Post
@@ -144,6 +172,6 @@ function PostDetail() {
 
                 <CommentSection postId={postId} />
             </div>
-        </main>
+        </div>
     );
 }

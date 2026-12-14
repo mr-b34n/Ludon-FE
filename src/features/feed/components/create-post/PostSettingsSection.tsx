@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { CaretDown as faChevronDown } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { MiniToggle } from "./MiniToggle";
+import { Switch } from "@/shared/components/ui";
 
 export interface PostSettingsSectionProps {
     allowComments: boolean;
@@ -13,6 +13,7 @@ export interface PostSettingsSectionProps {
     onSpoilerChange: (v: boolean) => void;
     isNsfw: boolean;
     onNsfwChange: (v: boolean) => void;
+    canPin?: boolean;
 }
 
 export const PostSettingsSection: React.FC<PostSettingsSectionProps> = ({
@@ -24,10 +25,11 @@ export const PostSettingsSection: React.FC<PostSettingsSectionProps> = ({
     onSpoilerChange,
     isNsfw,
     onNsfwChange,
+    canPin = false,
 }) => {
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
-    const hasActiveModifiers = pinned || isSpoiler || isNsfw || !allowComments;
+    const hasActiveModifiers = (canPin && pinned) || isSpoiler || isNsfw || !allowComments;
 
     return (
         <div className="pt-3 border-t border-border/60 shrink-0">
@@ -38,7 +40,7 @@ export const PostSettingsSection: React.FC<PostSettingsSectionProps> = ({
                     onClick={() => setIsOpen((prev) => !prev)}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-text transition-colors select-none cursor-pointer py-1"
                 >
-                    <FontAwesomeIcon
+                    <FontAwesomeIcon weight="bold"
                         icon={faChevronDown}
                         className={`text-[9px] text-text-faint transition-transform duration-150 ${
                             isOpen ? "rotate-180 text-primary" : ""
@@ -85,10 +87,12 @@ export const PostSettingsSection: React.FC<PostSettingsSectionProps> = ({
                         <span className="text-xs font-medium text-text-muted hover:text-text transition-colors">
                             {t('feed.allowComments')}
                         </span>
-                        <MiniToggle
+                        <Switch
+                            size="xs"
                             checked={allowComments}
-                            onChange={onAllowCommentsChange}
-                            ariaLabel={t('feed.allowComments')}
+                            onCheckedChange={onAllowCommentsChange}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={t('feed.allowComments')}
                         />
                     </div>
 
@@ -100,10 +104,12 @@ export const PostSettingsSection: React.FC<PostSettingsSectionProps> = ({
                         <span className="text-xs font-medium text-text-muted hover:text-text transition-colors">
                             {t('feed.warningSpoiler')}
                         </span>
-                        <MiniToggle
+                        <Switch
+                            size="xs"
                             checked={isSpoiler}
-                            onChange={onSpoilerChange}
-                            ariaLabel={t('feed.warningSpoiler')}
+                            onCheckedChange={onSpoilerChange}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={t('feed.warningSpoiler')}
                         />
                     </div>
 
@@ -115,27 +121,33 @@ export const PostSettingsSection: React.FC<PostSettingsSectionProps> = ({
                         <span className="text-xs font-medium text-text-muted hover:text-text transition-colors">
                             {t('feed.warningNsfw')}
                         </span>
-                        <MiniToggle
+                        <Switch
+                            size="xs"
                             checked={isNsfw}
-                            onChange={onNsfwChange}
-                            ariaLabel={t('feed.warningNsfw')}
+                            onCheckedChange={onNsfwChange}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={t('feed.warningNsfw')}
                         />
                     </div>
 
-                    {/* 4. Pin post */}
-                    <div
-                        className="flex items-center gap-2.5 cursor-pointer select-none"
-                        onClick={() => onPinnedChange(!pinned)}
-                    >
-                        <span className="text-xs font-medium text-text-muted hover:text-text transition-colors">
-                            {t('feed.pinPost')}
-                        </span>
-                        <MiniToggle
-                            checked={pinned}
-                            onChange={onPinnedChange}
-                            ariaLabel={t('feed.pinPost')}
-                        />
-                    </div>
+                    {/* 4. Pin post (Admin / Community Staff only) */}
+                    {canPin && (
+                        <div
+                            className="flex items-center gap-2.5 cursor-pointer select-none"
+                            onClick={() => onPinnedChange(!pinned)}
+                        >
+                            <span className="text-xs font-medium text-text-muted hover:text-text transition-colors">
+                                {t('feed.pinPost')}
+                            </span>
+                            <Switch
+                                size="xs"
+                                checked={pinned}
+                                onCheckedChange={onPinnedChange}
+                                onClick={(e) => e.stopPropagation()}
+                                aria-label={t('feed.pinPost')}
+                            />
+                        </div>
+                    )}
                 </div>
             )}
         </div>

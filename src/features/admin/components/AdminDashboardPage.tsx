@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { TabBar } from "@/shared/components/ui/TabBar";
 import {
     ShieldCheck,
     Flag,
@@ -8,7 +7,6 @@ import {
     Users,
     Buildings,
     Megaphone,
-    CircleNotch,
     CheckCircle,
     XCircle,
     WarningCircle,
@@ -36,7 +34,16 @@ import { useAuthStore } from "@/features/auth";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
-import { AppModal } from "@/shared/components/ui/AppModal";
+import {
+    TabBar,
+    ConfirmDialog,
+    Spinner,
+    EmptyState,
+    ErrorState,
+    SearchInput,
+    SectionHeader,
+    Badge,
+} from "@/shared/components/ui";
 
 type AdminTab = "reports" | "feedback" | "users" | "communities" | "announcements";
 
@@ -67,9 +74,11 @@ export function AdminDashboardPage() {
             : "reports";
 
     const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
-    useEffect(() => {
+    const [prevInitialTab, setPrevInitialTab] = useState<AdminTab>(initialTab);
+    if (initialTab !== prevInitialTab) {
+        setPrevInitialTab(initialTab);
         setActiveTab(initialTab);
-    }, [initialTab]);
+    }
     const [globalMsg, setGlobalMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
     // 1. Reports
@@ -156,7 +165,10 @@ export function AdminDashboardPage() {
     const loadCommunities = useCallback(async () => {
         setLoadingComms(true);
         try {
-            const raw = await communitiesApi.getAll({ limit: 50 });
+            const raw = await communitiesApi.getAll({
+                limit: 50,
+                includeAll: true,
+            } as unknown as Parameters<typeof communitiesApi.getAll>[0]);
             setCommunities(extractCommunityList(raw));
         } catch (err: unknown) {
             setGlobalMsg({ type: "err", text: err instanceof Error ? err.message : t("admin.errors.loadCommunities") });
@@ -180,12 +192,23 @@ export function AdminDashboardPage() {
         };
     }, [isAdmin, activeTab, loadReports, loadFeedbacks, loadUsers, loadCommunities]);
 
-    const handleResolveReport = async (id: string, status: "resolved" | "dismissed") => {
+    const handleResolveReport = async (
+        id: string,
+        status: "resolved" | "dismissed",
+        moderationAction?: "content_removed" | "warning" | "no_action",
+    ) => {
         setResolvingId(id);
         setGlobalMsg(null);
         try {
-            await reportsApi.resolve(id, { status });
-            setReports((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+            await reportsApi.resolve(id, {
+                status,
+                ...(moderationAction ? { moderationAction } : {}),
+            });
+            setReports((prev) =>
+                reportFilter === "pending" || reportFilter === "in_review"
+                    ? prev.filter((r) => r.id !== id)
+                    : prev.map((r) => (r.id === id ? { ...r, status } : r))
+            );
             const statusLabel = t(`admin.reports.status.${status}`);
             setGlobalMsg({ type: "ok", text: t("admin.reports.statusUpdated", { status: statusLabel }) });
         } catch (err: unknown) {
@@ -255,22 +278,24 @@ export function AdminDashboardPage() {
         }
     };
 
-    if (!authLoading && !isAdmin) {
+    if (authLoading) {
         return (
-            <div className="max-w-lg mx-auto my-12 p-8 rounded-2xl bg-surface border border-border text-center space-y-4">
-                <WarningCircle className="size-10 text-rose-400 mx-auto" />
-                <h2 className="text-lg font-black text-text">{t("admin.forbidden.title")}</h2>
-                <p className="text-xs text-text-muted">
-                    {t("admin.forbidden.description")}
-                </p>
-                <button
-                    type="button"
-                    onClick={() => navigate({ to: "/" })}
-                    className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
-                >
-                    {t("admin.forbidden.backHome")}
-                </button>
+            <div className="max-w-lg mx-auto my-12 p-8 text-center">
+                <Spinner size="md" className="text-primary mx-auto" />
             </div>
+        );
+    }
+
+    if (!isAdmin) {
+        return (
+            <ErrorState
+                variant="rose"
+                title={t("admin.forbidden.title")}
+                message={t("admin.forbidden.description")}
+                onRetry={() => navigate({ to: "/" })}
+                retryLabel={t("admin.forbidden.backHome")}
+                className="max-w-lg mx-auto my-12"
+            />
         );
     }
 
@@ -340,54 +365,92 @@ export function AdminDashboardPage() {
                 {/* TAB 1: REPORTS */}
                 {activeTab === "reports" && (
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                            <h2 className="text-sm font-extrabold uppercase tracking-wider">
-                                {t("admin.reports.heading", { count: reports.length })}
-                            </h2>
-                            <select
-                                value={reportFilter}
-                                onChange={(e) => setReportFilter(e.target.value)}
-                                aria-label={t("admin.reports.filterAria")}
-                                className="bg-surface-inner rounded-xl px-3 py-1.5 text-xs font-semibold text-text"
-                            >
-                                <option value="pending">{t("admin.reports.filterPending")}</option>
-                                <option value="resolved">{t("admin.reports.filterResolved")}</option>
-                                <option value="dismissed">{t("admin.reports.filterDismissed")}</option>
-                                <option value="all">{t("admin.reports.filterAll")}</option>
-                            </select>
-                        </div>
+                        <SectionHeader
+                            title={t("admin.reports.heading", { count: reports.length })}
+                            className="flex-wrap"
+                            action={
+                                <TabBar
+                                    items={[
+                                        { id: "pending", label: t("admin.reports.filterPending") },
+                                        { id: "in_review", label: t("admin.reports.status.in_review", { defaultValue: "In review" }) },
+                                        { id: "resolved", label: t("admin.reports.filterResolved") },
+                                        { id: "dismissed", label: t("admin.reports.filterDismissed") },
+                                        { id: "all", label: t("admin.reports.filterAll") },
+                                    ]}
+                                    value={reportFilter}
+                                    onChange={setReportFilter}
+                                    ariaLabel={t("admin.reports.filterAria")}
+                                    variant="segmented"
+                                    layout="scroll"
+                                    size="sm"
+                                />
+                            }
+                        />
 
                         {loadingReports ? (
-                            <div className="py-10 text-center text-xs text-text-muted">
-                                <CircleNotch className="size-5 animate-spin text-primary mx-auto mb-2" />
-                                {t("admin.reports.loading")}
+                            <div className="py-10 text-center text-xs text-text-muted flex flex-col items-center gap-2">
+                                <Spinner size="md" className="text-primary" />
+                                <span>{t("admin.reports.loading")}</span>
                             </div>
                         ) : reports.length === 0 ? (
-                            <p className="py-10 text-center text-xs text-text-muted">{t("admin.reports.empty")}</p>
+                            <EmptyState
+                                variant="plain"
+                                className="py-10"
+                                icon={<Flag className="size-5" />}
+                                iconClassName="w-11 h-11 rounded-xl"
+                                title={t("admin.reports.empty")}
+                            />
                         ) : (
                             <div className="space-y-3">
                                 {reports.map((r) => (
                                     <div key={r.id} className="p-4 rounded-xl bg-surface-inner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div className="space-y-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[10px] font-extrabold uppercase">
+                                                <Badge variant="danger" size="xs" uppercase>
                                                     {r.targetType}
-                                                </span>
+                                                </Badge>
                                                 <span className="text-xs font-bold text-text truncate">
-                                                    {t("admin.reports.target", { id: r.targetId })}
+                                                    {r.post?.title ||
+                                                        (r.comment?.content
+                                                            ? `"${r.comment.content.slice(0, 80)}"`
+                                                            : r.targetUser
+                                                            ? `@${r.targetUser.username || r.targetUser.name || r.targetId}`
+                                                            : t("admin.reports.target", { id: r.targetId }))}
                                                 </span>
-                                                <span className="px-2 py-0.5 rounded-full bg-surface text-[10px] font-bold text-text-muted">
+                                                <Badge
+                                                    variant={
+                                                        r.status === "resolved"
+                                                            ? "success"
+                                                            : r.status === "in_review"
+                                                            ? "warning"
+                                                            : "neutral"
+                                                    }
+                                                    size="xs"
+                                                >
                                                     {t(`admin.reports.status.${r.status}`, { defaultValue: r.status })}
-                                                </span>
+                                                </Badge>
                                             </div>
-                                            <p className="text-xs text-text-muted">{r.reason}</p>
+                                            <p className="text-xs text-text-muted">
+                                                {r.reason}
+                                                {r.description ? ` — ${r.description}` : ""}
+                                            </p>
                                             {r.createdAt && (
                                                 <p className="text-[10px] text-text-faint">{formatTimeAgo(r.createdAt, t)}</p>
                                             )}
                                         </div>
 
-                                        {r.status === "pending" && (
-                                            <div className="flex items-center gap-2 shrink-0">
+                                        {(r.status === "pending" || r.status === "in_review") && (
+                                            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                                                {(r.targetType === "post" || r.targetType === "comment") && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={resolvingId === r.id}
+                                                        onClick={() => handleResolveReport(r.id, "resolved", "content_removed")}
+                                                        className="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                                                    >
+                                                        <span>{t("admin.reports.removeContent", { defaultValue: "Remove content" })}</span>
+                                                    </button>
+                                                )}
                                                 <button
                                                     type="button"
                                                     disabled={resolvingId === r.id}
@@ -418,50 +481,67 @@ export function AdminDashboardPage() {
                 {/* TAB 2: FEEDBACK */}
                 {activeTab === "feedback" && (
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                            <h2 className="text-sm font-extrabold uppercase tracking-wider">
-                                {t("admin.feedback.heading", { count: feedbacks.length })}
-                            </h2>
-                            <select
-                                value={feedbackStatusFilter}
-                                onChange={(e) => setFeedbackStatusFilter(e.target.value as "" | FeedbackStatus)}
-                                aria-label={t("admin.feedback.filterAria")}
-                                className="bg-surface-inner rounded-xl px-3 py-1.5 text-xs font-semibold text-text"
-                            >
-                                <option value="">{t("admin.feedback.filterAll")}</option>
-                                <option value="open">{t("admin.feedback.filterOpen")}</option>
-                                <option value="reviewed">{t("admin.feedback.filterReviewed")}</option>
-                                <option value="resolved">{t("admin.feedback.filterResolved")}</option>
-                            </select>
-                        </div>
+                        <SectionHeader
+                            title={t("admin.feedback.heading", { count: feedbacks.length })}
+                            className="flex-wrap"
+                            action={
+                                <TabBar<"all" | FeedbackStatus>
+                                    items={[
+                                        { id: "all", label: t("admin.feedback.filterAll") },
+                                        { id: "open", label: t("admin.feedback.filterOpen") },
+                                        { id: "reviewed", label: t("admin.feedback.filterReviewed") },
+                                        { id: "resolved", label: t("admin.feedback.filterResolved") },
+                                    ]}
+                                    value={feedbackStatusFilter || "all"}
+                                    onChange={(val) => setFeedbackStatusFilter(val === "all" ? "" : val)}
+                                    ariaLabel={t("admin.feedback.filterAria")}
+                                    variant="segmented"
+                                    layout="scroll"
+                                    size="sm"
+                                />
+                            }
+                        />
 
                         {loadingFeedback ? (
-                            <div className="py-10 text-center text-xs text-text-muted">
-                                <CircleNotch className="size-5 animate-spin text-primary mx-auto mb-2" />
-                                {t("admin.feedback.loading")}
+                            <div className="py-10 text-center text-xs text-text-muted flex flex-col items-center gap-2">
+                                <Spinner size="md" className="text-primary" />
+                                <span>{t("admin.feedback.loading")}</span>
                             </div>
                         ) : feedbacks.length === 0 ? (
-                            <p className="py-10 text-center text-xs text-text-muted">{t("admin.feedback.empty")}</p>
+                            <EmptyState
+                                variant="plain"
+                                className="py-10"
+                                icon={<Bug className="size-5" />}
+                                iconClassName="w-11 h-11 rounded-xl"
+                                title={t("admin.feedback.empty")}
+                            />
                         ) : (
                             <div className="space-y-3">
                                 {feedbacks.map((fb) => (
                                     <div key={fb.id} className="p-4 rounded-xl bg-surface-inner space-y-2.5">
                                         <div className="flex items-center justify-between gap-2 flex-wrap">
                                             <div className="flex items-center gap-2">
-                                                <span
-                                                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
-                                                        fb.type === "bug"
-                                                            ? "bg-rose-500/15 text-rose-400"
-                                                            : "bg-primary/15 text-primary"
-                                                    }`}
+                                                <Badge
+                                                    variant={fb.type === "bug" ? "danger" : "primary"}
+                                                    size="xs"
+                                                    uppercase
                                                 >
                                                     {fb.type}
-                                                </span>
+                                                </Badge>
                                                 <span className="text-xs font-bold text-text">{fb.title}</span>
                                             </div>
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface text-text-muted">
+                                            <Badge
+                                                variant={
+                                                    fb.status === "resolved"
+                                                        ? "success"
+                                                        : fb.status === "reviewed"
+                                                        ? "warning"
+                                                        : "neutral"
+                                                }
+                                                size="xs"
+                                            >
                                                 {t(`admin.feedback.status.${fb.status}`, { defaultValue: fb.status })}
-                                            </span>
+                                            </Badge>
                                         </div>
                                         <p className="text-xs text-text-muted whitespace-pre-wrap">{fb.description}</p>
                                         <div className="flex flex-col sm:flex-row gap-2 pt-1">
@@ -504,21 +584,21 @@ export function AdminDashboardPage() {
                 {activeTab === "users" && (
                     <div className="space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <h2 className="text-sm font-extrabold uppercase tracking-wider">
-                                {t("admin.users.heading", { count: users.length })}
-                            </h2>
-                            <input
-                                type="search"
+                            <SectionHeader
+                                title={t("admin.users.heading", { count: users.length })}
+                            />
+                            <SearchInput
                                 value={userSearch}
-                                onChange={(e) => setUserSearch(e.target.value)}
+                                onChange={setUserSearch}
                                 placeholder={t("search.placeholder")}
-                                className="w-full sm:w-64 px-3 py-1.5 rounded-xl bg-surface-inner border border-border/60 text-xs text-text placeholder:text-text-faint focus:outline-none focus:border-primary"
+                                className="w-full sm:w-64"
+                                inputClassName="text-xs py-1.5"
                             />
                         </div>
                         {loadingUsers ? (
-                            <div className="py-10 text-center text-xs text-text-muted">
-                                <CircleNotch className="size-5 animate-spin text-primary mx-auto mb-2" />
-                                {t("admin.users.loading")}
+                            <div className="py-10 text-center text-xs text-text-muted flex flex-col items-center gap-2">
+                                <Spinner size="md" className="text-primary" />
+                                <span>{t("admin.users.loading")}</span>
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
@@ -545,15 +625,13 @@ export function AdminDashboardPage() {
                                             <tr key={u.id} className="hover:bg-surface-inner/60">
                                                 <td className="py-2.5 pr-4 font-semibold text-text">{u.email}</td>
                                                 <td className="py-2.5 pr-4">
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                                            u.role === "admin"
-                                                                ? "bg-rose-500/15 text-rose-400"
-                                                                : "bg-surface-inner text-text-muted"
-                                                        }`}
+                                                    <Badge
+                                                        variant={u.role === "admin" ? "danger" : "neutral"}
+                                                        size="xs"
+                                                        uppercase
                                                     >
                                                         {u.role}
-                                                    </span>
+                                                    </Badge>
                                                 </td>
                                                 <td className="py-2.5 pr-4">
                                                     {u.emailVerifiedAt ? (
@@ -577,13 +655,13 @@ export function AdminDashboardPage() {
                 {/* TAB 4: COMMUNITIES */}
                 {activeTab === "communities" && (
                     <div className="space-y-4">
-                        <h2 className="text-sm font-extrabold uppercase tracking-wider">
-                            {t("admin.communities.heading", { count: communities.length })}
-                        </h2>
+                        <SectionHeader
+                            title={t("admin.communities.heading", { count: communities.length })}
+                        />
                         {loadingComms ? (
-                            <div className="py-10 text-center text-xs text-text-muted">
-                                <CircleNotch className="size-5 animate-spin text-primary mx-auto mb-2" />
-                                {t("admin.communities.loading")}
+                            <div className="py-10 text-center text-xs text-text-muted flex flex-col items-center gap-2">
+                                <Spinner size="md" className="text-primary" />
+                                <span>{t("admin.communities.loading")}</span>
                             </div>
                         ) : (
                             <div className="space-y-2.5">
@@ -594,17 +672,19 @@ export function AdminDashboardPage() {
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
                                                 <p className="text-xs font-bold text-text truncate">{c.name}</p>
-                                                <span
-                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                <Badge
+                                                    variant={
                                                         statusVal === "suspended"
-                                                            ? "bg-amber-500/15 text-amber-400"
+                                                            ? "warning"
                                                             : statusVal === "archived"
-                                                            ? "bg-surface text-text-muted"
-                                                            : "bg-emerald-500/15 text-emerald-400"
-                                                    }`}
+                                                            ? "neutral"
+                                                            : "success"
+                                                    }
+                                                    size="xs"
+                                                    uppercase
                                                 >
                                                     {statusVal}
-                                                </span>
+                                                </Badge>
                                             </div>
                                             <p className="text-[11px] text-text-muted truncate">{c.description || t("admin.communities.noDescription")}</p>
                                         </div>
@@ -645,48 +725,36 @@ export function AdminDashboardPage() {
                     </div>
                 )}
 
-                {pendingCommConfirm && (
-                    <AppModal
-                        isOpen={true}
-                        onClose={() => setPendingCommConfirm(null)}
-                        title={t(`admin.communities.${pendingCommConfirm.action}`)}
-                        maxWidth="sm"
-                    >
-                        <div className="space-y-4">
-                            <p className="text-xs text-text-muted">
-                                {t(`admin.communities.${pendingCommConfirm.action}`)}: <strong className="text-text">{pendingCommConfirm.name}</strong>
-                            </p>
-                            <div className="flex justify-end gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setPendingCommConfirm(null)}
-                                    className="px-3.5 py-1.5 rounded-lg bg-surface-inner text-xs font-bold text-text-muted hover:text-text cursor-pointer"
-                                >
-                                    {t("common.cancel")}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const target = pendingCommConfirm;
-                                        setPendingCommConfirm(null);
-                                        void handleCommunityAction(target.id, target.action);
-                                    }}
-                                    className="px-3.5 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 cursor-pointer"
-                                >
-                                    {t("common.confirm")}
-                                </button>
-                            </div>
-                        </div>
-                    </AppModal>
-                )}
+                <ConfirmDialog
+                    isOpen={Boolean(pendingCommConfirm)}
+                    onClose={() => setPendingCommConfirm(null)}
+                    onConfirm={() => {
+                        if (!pendingCommConfirm) return;
+                        const target = pendingCommConfirm;
+                        setPendingCommConfirm(null);
+                        void handleCommunityAction(target.id, target.action);
+                    }}
+                    title={pendingCommConfirm ? t(`admin.communities.${pendingCommConfirm.action}`) : ""}
+                    description={
+                        pendingCommConfirm ? (
+                            <>
+                                {t(`admin.communities.${pendingCommConfirm.action}`)}:{" "}
+                                <strong className="text-text">{pendingCommConfirm.name}</strong>
+                            </>
+                        ) : undefined
+                    }
+                    variant="security"
+                    cancelLabel={t("common.cancel")}
+                    confirmLabel={t("common.confirm")}
+                />
 
                 {/* TAB 5: SYSTEM ANNOUNCEMENTS */}
                 {activeTab === "announcements" && (
                     <form onSubmit={handleSendAnnouncement} className="space-y-4 max-w-2xl">
-                        <h2 className="text-sm font-extrabold uppercase tracking-wider">{t("admin.announcements.heading")}</h2>
-                        <p className="text-xs text-text-muted">
-                            {t("admin.announcements.description")}
-                        </p>
+                        <SectionHeader
+                            title={t("admin.announcements.heading")}
+                            subtitle={t("admin.announcements.description")}
+                        />
 
                         <div className="space-y-1">
                             <label className="text-xs font-bold block">{t("admin.announcements.titleLabel")}</label>
@@ -729,7 +797,7 @@ export function AdminDashboardPage() {
                             className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 cursor-pointer"
                         >
                             {sendingAnn ? (
-                                <CircleNotch className="size-4 animate-spin" />
+                                <Spinner size="sm" />
                             ) : (
                                 <PaperPlaneRight className="size-4" />
                             )}

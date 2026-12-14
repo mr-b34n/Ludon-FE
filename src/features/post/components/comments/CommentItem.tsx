@@ -1,10 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import {
     CaretUp as faCaretUp,
     CaretDown as faCaretDown,
     ArrowBendUpLeft as faReply,
-    DotsThree as faEllipsis,
     Trash as faTrash,
     Flag as faFlag,
     Copy as faCopy,
@@ -13,33 +12,34 @@ import {
     PushPin as faThumbtack,
     Warning as faTriangleExclamation,
     CaretUp as faChevronUp,
-    CircleNotch as faSpinner,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
-import { Lightbox } from "@/shared/components/ui/Lightbox";
+import { DropdownMenu, type DropdownMenuItem, Lightbox, Spinner, UserAvatar } from "@/shared/components/ui";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { toast } from "@/shared/store/useToastStore";
 import { useAuthStore } from "@/features/auth";
+import { useCommunitiesStore } from "@/features/community";
+import { usePostsStore } from "../../store/usePostsStore";
 import { ReportModal } from "@/features/report";
+import { DeletePostConfirmModal } from "../post/DeletePostConfirmModal";
 import { getCurrentAuthor } from "../../helpers/getCurrentAuthor";
 import {
     saveCommentDraft,
     loadCommentDraft,
     clearCommentDraft,
 } from "../../helpers/draftStorage";
-import { useReplyCommentsQuery } from "@/shared/api/useQueries";
+import { useInfiniteReplyCommentsQuery } from "@/shared/api/useQueries";
 import { votesApi } from "@/shared/api";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
 import type { CommentData, CommentItemProps } from "./types";
 import {
     applyCommentPatches,
+    canReplyToComment,
     DELETED_COMMENT_TOMBSTONE,
     extractCommentList,
     isDeletedCommentContent,
     mapCommentEntityToCommentData,
-    sortComments,
 } from "./commentHelpers";
 import { renderCommentContent } from "./CommentContentText";
 import {
@@ -79,12 +79,15 @@ export const CommentItem = ({
     const [isReplying, setIsReplying] = useState(false);
     const [replyText, setReplyText] = useState("");
     const [isSubmittingReply, setIsSubmittingReply] = useState(false);
-    const [showAllReplies, setShowAllReplies] = useState(depth > 0);
+    const [showAllReplies, setShowAllReplies] = useState(
+        depth > 0 && (comment.replies?.length ?? 0) > 0
+    );
     const replyImage = useCommentImageAttachment();
     const navigate = useNavigate();
     const { t } = useTranslation();
 
     const [showMenu, setShowMenu] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showReportModal, setShowReportModal] = useState(false);
     const [showImageLightbox, setShowImageLightbox] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -95,10 +98,12 @@ export const CommentItem = ({
     const isPendingComment =
         String(comment.id).startsWith("temp-root-") || String(comment.id).startsWith("sub-");
 
+    const closeMenu = useCallback(() => setShowMenu(false), []);
+
     useRegisterOverlay({
         id: `comment-menu-${overlayId}`,
         isOpen: showMenu,
-        onClose: () => setShowMenu(false),
+        onClose: closeMenu,
         priority: 40,
     });
 
@@ -109,29 +114,36 @@ export const CommentItem = ({
         priority: 40,
     });
 
-    // Reply comments query on demand
+    // Reply comments query on demand (cursor-based infinite pagination)
     const [shouldFetchReplies, setShouldFetchReplies] = useState(false);
-    const [replyLimit, setReplyLimit] = useState(5);
     const parentIdStr = String(comment.id ?? "").trim();
-    const { data: remoteRepliesData, isLoading: isRepliesLoading, isFetching: isRepliesFetching } = useReplyCommentsQuery(
-        parentIdStr,
-        undefined,
-        replyLimit,
-        shouldFetchReplies
-    );
+    const {
+        data: remoteRepliesData,
+        isLoading: isRepliesLoading,
+        isFetching: isRepliesFetching,
+        isFetchingNextPage: isFetchingNextReplyPage,
+        hasNextPage: hasNextReplyPage,
+        fetchNextPage: fetchNextReplyPage,
+    } = useInfiniteReplyCommentsQuery(parentIdStr, 5, shouldFetchReplies);
 
     const combinedReplies = useMemo(() => {
         const local = comment.replies || [];
-        if (!remoteRepliesData) {
+        const pages = remoteRepliesData?.pages;
+        if (!pages || pages.length === 0) {
             return applyCommentPatches(local, commentPatches);
         }
-        const remoteList = extractCommentList(remoteRepliesData).map((r) => mapCommentEntityToCommentData(r, depth));
         const merged = [...local];
-        remoteList.forEach((r) => {
-            if (!merged.some((m) => String(m.id) === String(r.id))) {
-                merged.push(r);
+        const seen = new Set(local.map((m) => String(m.id)));
+        for (const page of pages) {
+            for (const entity of extractCommentList(page)) {
+                const mapped = mapCommentEntityToCommentData(entity, depth);
+                const idKey = String(mapped.id);
+                if (!seen.has(idKey)) {
+                    seen.add(idKey);
+                    merged.push(mapped);
+                }
             }
-        });
+        }
         return applyCommentPatches(merged, commentPatches);
     }, [comment.replies, remoteRepliesData, depth, commentPatches]);
 
@@ -144,9 +156,16 @@ export const CommentItem = ({
         comment.author === "You" ||
         comment.author === t("comment.you")
     );
+    const postFromStore = usePostsStore((s) => s.posts.find((p) => String(p.id) === String(postId)));
+    const communityFromStore = useCommunitiesStore((s) =>
+        postFromStore?.communityId ? s.getCommunityById(postFromStore.communityId) : undefined
+    );
+    const commRole = (communityFromStore as { myRole?: string | null } | undefined)?.myRole?.toUpperCase();
+    const isCommunityStaff = commRole === "OWNER" || commRole === "MODERATOR";
     const isTombstone = isDeletedCommentContent(comment.content) && !comment.image;
-    const canEdit = isAuthor && !isTombstone;
-    const canDelete = (isAuthor || user?.role === "admin") && !isTombstone;
+    const canEdit = isAuthor && isCommentsAllowed && !isTombstone;
+    const canDelete = (isAuthor || user?.role === "admin" || isCommunityStaff) && !isTombstone;
+    const canReply = isCommentsAllowed && !isTombstone && canReplyToComment(depth, comment.depth);
 
     const handleAuthorClick = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -333,29 +352,65 @@ export const CommentItem = ({
     const avatarSize = depth === 0 ? "w-9 h-9" : depth === 1 ? "w-7 h-7" : "w-6 h-6";
     const nameSize = depth === 0 ? "text-[14px]" : depth === 1 ? "text-[13px]" : "text-[12.5px]";
     const contentSize = depth === 0 ? "text-[14px]" : depth === 1 ? "text-[13.5px]" : "text-[13px]";
+    const hasNestedBranch =
+        (canReplyToComment(depth, comment.depth) || combinedReplies.length > 0) &&
+        (combinedReplies.length > 0 || shouldFetchReplies || (comment.replyCount !== undefined && comment.replyCount > 0));
+
+    const trunkLeftClass = depth === 0
+        ? "left-[17px]"
+        : depth === 1
+        ? "left-[13px]"
+        : "left-[11px]";
+
+    const parentTrunkTopClass = depth === 0
+        ? "top-[42px]"
+        : depth === 1
+        ? "top-[34px]"
+        : "top-[30px]";
+
+    const parentMinHeightClass = depth === 0
+        ? "min-h-[46px]"
+        : depth === 1
+        ? "min-h-[38px]"
+        : "min-h-[34px]";
 
     return (
         <div className={`flex flex-col w-full animate-fade-in group ${showMenu ? "relative z-[100]" : "relative has-[.menu-dropdown]:z-[100]"}`}>
-            <div className="flex flex-row items-start gap-2.5 sm:gap-3 w-full">
-                <UserAvatar
-                    src={comment.authorAvatar}
-                    name={comment.author}
+            <div className={`relative flex flex-row items-start gap-2.5 sm:gap-3 w-full ${hasNestedBranch ? parentMinHeightClass : ""}`}>
+                {hasNestedBranch && (
+                    <span
+                        aria-hidden="true"
+                        className={`absolute ${trunkLeftClass} ${parentTrunkTopClass} bottom-0 border-l-2 border-border-strong pointer-events-none`}
+                    />
+                )}
+                <button
+                    type="button"
                     onClick={handleAuthorClick}
-                    className={`${avatarSize} mt-0.5 cursor-pointer hover:opacity-90 transition-opacity`}
-                    textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
-                />
+                    aria-label={comment.author}
+                    className="block shrink-0 mt-0.5 cursor-pointer hover:opacity-90 transition-opacity rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                >
+                    <UserAvatar
+                        src={comment.authorAvatar}
+                        name={comment.author}
+                        className={avatarSize}
+                        textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
+                    />
+                </button>
 
                 <div className="flex flex-col flex-1 gap-1 min-w-0">
                     <div className="flex flex-col">
                         <div className="flex flex-row items-center justify-between gap-2">
                             <div className="flex flex-row items-center gap-2 flex-wrap">
-                                <p
+                                <button
+                                    type="button"
                                     onClick={handleAuthorClick}
-                                    className={`font-bold ${nameSize} hover:underline cursor-pointer text-text`}
+                                    className={`font-bold ${nameSize} hover:underline cursor-pointer text-text text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70`}
                                 >
                                     {comment.author}
-                                </p>
-                                <span className="text-xs text-text-faint">· {formatTimeAgo(comment.timeAgo, t)}</span>
+                                </button>
+                                <span className="text-xs text-text-faint tabular-nums">
+                                    · {isPendingComment ? t("comment.sending", { defaultValue: "Sending..." }) : formatTimeAgo(comment.timeAgo, t)}
+                                </span>
                                 {comment.pinned && (
                                     <span
                                         className="inline-flex items-center justify-center w-5 h-5 text-primary bg-primary/10 rounded-full"
@@ -367,97 +422,80 @@ export const CommentItem = ({
                             </div>
 
                             {/* Actions */}
-                            <div className={`relative shrink-0 ${showMenu ? "z-[100]" : ""}`}>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setShowMenu((prev) => !prev);
-                                    }}
-                                    className="w-7 h-7 flex items-center justify-center rounded-full text-text-faint hover:text-text hover:bg-surface-hover transition-colors opacity-70 group-hover:opacity-100 focus:opacity-100 cursor-pointer"
-                                    title={t("comment.options")}
-                                    aria-label={t("comment.options")}
-                                >
-                                    <FontAwesomeIcon icon={faEllipsis} className="text-xs" />
-                                </button>
+                            <DropdownMenu
+                                className={`shrink-0 ${showMenu ? "z-[100]" : ""}`}
+                                open={showMenu}
+                                onOpenChange={setShowMenu}
+                                stopPropagation
+                                triggerAriaLabel={t("comment.options")}
+                                triggerClassName="w-7 h-7 text-text-faint hover:text-text hover:bg-surface-hover opacity-70 group-hover:opacity-100 focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                menuClassName="menu-dropdown w-44"
+                                items={(() => {
+                                    const items: DropdownMenuItem[] = [
+                                        {
+                                            id: "copy",
+                                            label: copied ? t("comment.copied") : t("comment.copy"),
+                                            icon: (
+                                                <FontAwesomeIcon
+                                                    icon={copied ? faCheck : faCopy}
+                                                    className={`w-3.5 ${copied ? "text-success-500" : ""}`}
+                                                />
+                                            ),
+                                            onClick: () => void handleCopy(),
+                                        },
+                                    ];
 
-                                {showMenu && (
-                                    <>
-                                        <div
-                                            className="fixed inset-0 z-40"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setShowMenu(false);
-                                            }}
-                                        />
-                                        <div className="menu-dropdown absolute right-0 top-full mt-1 w-44 bg-surface border border-border rounded-xl shadow-[0_10px_30px_-5px_rgba(0,0,0,0.15)] dark:shadow-[0_10px_30px_-5px_rgba(0,0,0,0.45)] z-50 overflow-hidden animate-dropdown py-1">
-                                            <button
-                                                type="button"
-                                                onClick={() => void handleCopy()}
-                                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                            >
-                                                <FontAwesomeIcon icon={copied ? faCheck : faCopy} className={`w-3.5 ${copied ? "text-success-500" : ""}`} />
-                                                <span>{copied ? t("comment.copied") : t("comment.copy")}</span>
-                                            </button>
+                                    if (canEdit && !isPendingComment) {
+                                        items.push({
+                                            id: "edit",
+                                            label: t("comment.edit"),
+                                            icon: <FontAwesomeIcon icon={faPen} className="w-3.5" />,
+                                            onClick: () => {
+                                                setEditText(comment.content);
+                                                setIsEditing(true);
+                                            },
+                                        });
+                                    }
 
-                                            {canEdit && !isPendingComment && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setEditText(comment.content);
-                                                        setIsEditing(true);
-                                                        setShowMenu(false);
-                                                    }}
-                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                                >
-                                                    <FontAwesomeIcon icon={faPen} className="w-3.5" />
-                                                    <span>{t("comment.edit")}</span>
-                                                </button>
-                                            )}
+                                    if (onTogglePinComment && user?.role === "admin" && !isPendingComment) {
+                                        items.push({
+                                            id: "pin",
+                                            label: comment.pinned ? t("comment.unpin") : t("comment.pin"),
+                                            icon: <FontAwesomeIcon icon={faThumbtack} className="w-3.5" />,
+                                            onClick: handleTogglePin,
+                                        });
+                                    }
 
-                                            {onTogglePinComment && user?.role === "admin" && !isPendingComment && (
-                                                <button
-                                                    type="button"
-                                                    onClick={handleTogglePin}
-                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                                >
-                                                    <FontAwesomeIcon icon={faThumbtack} className="w-3.5" />
-                                                    <span>{comment.pinned ? t("comment.unpin") : t("comment.pin")}</span>
-                                                </button>
-                                            )}
+                                    if (!isAuthor && !isPendingComment) {
+                                        items.push({
+                                            id: "report",
+                                            label: t("comment.report"),
+                                            icon: <FontAwesomeIcon icon={faFlag} className="w-3.5" />,
+                                            dividerBefore: true,
+                                            onClick: () => {
+                                                if (!isLoggedIn) {
+                                                    navigate({ to: "/auth" });
+                                                    return;
+                                                }
+                                                setShowReportModal(true);
+                                            },
+                                        });
+                                    }
 
-                                            {!isAuthor && !isPendingComment && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setShowMenu(false);
-                                                        if (!isLoggedIn) {
-                                                            navigate({ to: "/auth" });
-                                                            return;
-                                                        }
-                                                        setShowReportModal(true);
-                                                    }}
-                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left border-t border-border/40 mt-0.5 pt-2 cursor-pointer"
-                                                >
-                                                    <FontAwesomeIcon icon={faFlag} className="w-3.5 text-accent-500" />
-                                                    <span>{t("comment.report")}</span>
-                                                </button>
-                                            )}
+                                    if (canDelete && !isPendingComment) {
+                                        items.push({
+                                            id: "delete",
+                                            label: t("comment.delete"),
+                                            icon: <FontAwesomeIcon icon={faTrash} className="w-3.5" />,
+                                            tone: "danger",
+                                            dividerBefore: true,
+                                            onClick: () => setShowDeleteConfirm(true),
+                                        });
+                                    }
 
-                                            {canDelete && !isPendingComment && (
-                                                <button
-                                                    type="button"
-                                                    onClick={handleDelete}
-                                                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-accent-500 hover:bg-surface-hover transition-colors text-left font-medium border-t border-border/40 mt-0.5 pt-2 cursor-pointer"
-                                                >
-                                                    <FontAwesomeIcon icon={faTrash} className="w-3.5" />
-                                                    <span>{t("comment.delete")}</span>
-                                                </button>
-                                            )}
-                                        </div>
-                                    </>
-                                )}
-                            </div>
+                                    return items;
+                                })()}
+                            />
                         </div>
 
                         {isEditing ? (
@@ -529,59 +567,69 @@ export const CommentItem = ({
                             </p>
                         )}
                         {comment.image && !isTombstone && (
-                            <img
-                                src={comment.image}
-                                alt={t("comment.attachedImage")}
+                            <button
+                                type="button"
                                 onClick={() => setShowImageLightbox(true)}
-                                className="mt-2 max-w-[220px] max-h-56 object-cover rounded-xl border border-border cursor-pointer hover:opacity-95 transition-opacity"
-                            />
+                                aria-label={t("comment.attachedImage")}
+                                className="mt-2 self-start rounded-xl overflow-hidden border border-border cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
+                                <img
+                                    src={comment.image}
+                                    alt={t("comment.attachedImage")}
+                                    className="max-w-[220px] max-h-56 object-cover block"
+                                />
+                            </button>
                         )}
                     </div>
 
                     {/* Actions */}
-                    <div className={`flex flex-row items-center gap-4 mt-1 text-xs font-medium text-text-faint ${isPendingComment ? "opacity-50 pointer-events-none" : ""}`}>
-                        <div className="flex flex-row items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-hover/30 border border-border/30 hover:border-border/60 transition-colors">
-                            <button
-                                type="button"
-                                onClick={() => void toggleVote(1)}
-                                className={`p-0.5 rounded-full hover:text-primary transition-colors cursor-pointer ${liked ? "text-primary font-bold scale-110" : ""}`}
-                                title={liked ? t("post.upvoted") : t("post.upvote")}
-                                aria-label={t("post.upvote")}
-                            >
-                                <FontAwesomeIcon icon={faCaretUp} className="text-xs sm:text-sm" />
-                            </button>
+                    {!isTombstone && (
+                        <div className={`flex flex-row items-center gap-2.5 mt-1 text-xs font-medium text-text-faint ${isPendingComment ? "opacity-50 pointer-events-none" : ""}`}>
+                            <div className="flex flex-row items-center gap-0.5 px-2 py-0.5 min-h-7 rounded-full bg-surface-hover/40 border border-border/40 hover:border-border/70 transition-colors">
+                                <button
+                                    type="button"
+                                    onClick={() => void toggleVote(1)}
+                                    aria-pressed={liked}
+                                    className={`p-1 rounded-full hover:text-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${liked ? "text-primary font-bold scale-110" : ""}`}
+                                    title={liked ? t("post.upvoted") : t("post.upvote")}
+                                    aria-label={t("post.upvote")}
+                                >
+                                    <FontAwesomeIcon icon={faCaretUp} className="text-xs sm:text-sm" />
+                                </button>
 
-                            <span className={`text-[11px] font-bold px-1 min-w-[1rem] text-center select-none ${
-                                liked ? "text-primary" : downvoted ? "text-rose-500" : "text-text-muted"
-                            }`}>
-                                {likeCount - downvoteCount}
-                            </span>
+                                <span className={`text-[11px] font-bold px-1 min-w-[1rem] text-center select-none tabular-nums ${
+                                    liked ? "text-primary" : downvoted ? "text-rose-500" : "text-text-muted"
+                                }`}>
+                                    {likeCount - downvoteCount}
+                                </span>
 
-                            <button
-                                type="button"
-                                onClick={() => void toggleVote(-1)}
-                                className={`p-0.5 rounded-full hover:text-rose-500 transition-colors cursor-pointer ${downvoted ? "text-rose-500 font-bold scale-110" : ""}`}
-                                title={downvoted ? t("post.downvoted") : t("post.downvote")}
-                                aria-label={t("post.downvote")}
-                            >
-                                <FontAwesomeIcon icon={faCaretDown} className="text-xs sm:text-sm" />
-                            </button>
+                                <button
+                                    type="button"
+                                    onClick={() => void toggleVote(-1)}
+                                    aria-pressed={downvoted}
+                                    className={`p-1 rounded-full hover:text-rose-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${downvoted ? "text-rose-500 font-bold scale-110" : ""}`}
+                                    title={downvoted ? t("post.downvoted") : t("post.downvote")}
+                                    aria-label={t("post.downvote")}
+                                >
+                                    <FontAwesomeIcon icon={faCaretDown} className="text-xs sm:text-sm" />
+                                </button>
+                            </div>
+
+                            {canReply && (
+                                <button
+                                    type="button"
+                                    onClick={handleReplyClick}
+                                    className={`flex flex-row items-center gap-1.5 px-2.5 py-1 min-h-7 rounded-full hover:bg-surface-hover hover:text-primary transition-colors cursor-pointer ${isReplying ? "text-primary bg-primary/10 font-semibold" : ""}`}
+                                >
+                                    <FontAwesomeIcon icon={faReply} className="text-xs" />
+                                    <span>{t("comment.replyBtn")}</span>
+                                </button>
+                            )}
                         </div>
-
-                        {isCommentsAllowed && (
-                            <button
-                                type="button"
-                                onClick={handleReplyClick}
-                                className={`flex flex-row items-center gap-1.5 hover:text-primary transition-colors cursor-pointer ${isReplying ? "text-primary font-semibold" : ""}`}
-                            >
-                                <FontAwesomeIcon icon={faReply} className="text-xs" />
-                                <span>{t("comment.replyBtn")}</span>
-                            </button>
-                        )}
-                    </div>
+                    )}
 
                     {/* Reply Input */}
-                    {isReplying && isCommentsAllowed && (
+                    {isReplying && canReply && (
                         <div className="mt-3">
                             <CommentComposer
                                 value={replyText}
@@ -606,9 +654,9 @@ export const CommentItem = ({
                 </div>
             </div>
 
-            {/* Nested Replies - Supports depth up to 3 (Levels 1, 2, 3) */}
-            {depth < 3 && (combinedReplies.length > 0 || shouldFetchReplies || (comment.replyCount !== undefined && comment.replyCount > 0)) && (() => {
-                let allReplies = sortComments(combinedReplies, sortBy);
+            {/* Nested Replies - Curved Facebook/Reddit-style thread connectors (depth 1 -> 2 -> 3) */}
+            {hasNestedBranch && (() => {
+                let allReplies = combinedReplies;
 
                 if (depth === 2) {
                     const flatten = (replies: CommentData[]): CommentData[] => {
@@ -621,41 +669,60 @@ export const CommentItem = ({
                         }
                         return res;
                     };
-                    allReplies = sortComments(flatten(combinedReplies), sortBy);
+                    allReplies = flatten(combinedReplies);
                 }
 
                 const visibleReplies = showAllReplies ? allReplies : [];
-                const remoteList = remoteRepliesData ? extractCommentList(remoteRepliesData) : [];
-                const hasMoreReplies =
-                    (remoteList.length >= replyLimit) ||
-                    (comment.replyCount !== undefined && comment.replyCount > allReplies.length);
+                const hasMoreReplies = Boolean(hasNextReplyPage);
+                const isLoadingRepliesNow = isRepliesLoading || isRepliesFetching || isFetchingNextReplyPage;
 
-                const indentClass = depth === 0
-                    ? "ml-3 sm:ml-4 pl-3.5 sm:pl-4.5 border-l-2 border-border/50 hover:border-primary/40 transition-colors"
+                const branchPadClass = depth === 0
+                    ? "pl-[42px] sm:pl-[46px]"
                     : depth === 1
-                    ? "ml-2.5 sm:ml-3.5 pl-3 sm:pl-4 border-l-2 border-border/40 hover:border-primary/40 transition-colors"
-                    : "ml-2 sm:ml-3 pl-2.5 sm:pl-3.5 border-l-2 border-border/30 hover:border-primary/40 transition-colors";
+                    ? "pl-[34px] sm:pl-[38px]"
+                    : "pl-[30px] sm:pl-[34px]";
+
+                const armWidthClass = depth === 0
+                    ? "w-[21px] sm:w-[25px]"
+                    : depth === 1
+                    ? "w-[17px] sm:w-[21px]"
+                    : "w-[15px] sm:w-[19px]";
+
+                const childCurveTopClass = depth === 0 ? "top-[15px]" : "top-[13px]";
 
                 return (
-                    <div className={`mt-2.5 flex flex-col gap-2.5 ${indentClass}`}>
+                    <div className="flex flex-col">
                         {visibleReplies.map((subCmt) => (
-                            <CommentItem
-                                key={subCmt.id}
-                                postId={postId}
-                                comment={subCmt}
-                                depth={depth + 1}
-                                isLoggedIn={isLoggedIn}
-                                isCommentsAllowed={isCommentsAllowed}
-                                sortBy={sortBy}
-                                commentPatches={commentPatches}
-                                onAddReply={onAddReply}
-                                onDeleteComment={onDeleteComment}
-                                onEditComment={onEditComment}
-                                onTogglePinComment={onTogglePinComment}
-                            />
+                            <div key={subCmt.id} className={`relative pt-2.5 ${branchPadClass}`}>
+                                <span
+                                    aria-hidden="true"
+                                    className={`absolute ${trunkLeftClass} top-0 bottom-0 border-l-2 border-border-strong pointer-events-none`}
+                                />
+                                <span
+                                    aria-hidden="true"
+                                    className={`absolute ${trunkLeftClass} ${childCurveTopClass} h-[12px] ${armWidthClass} border-l-2 border-b-2 border-border-strong rounded-bl-[12px] pointer-events-none`}
+                                />
+                                <CommentItem
+                                    postId={postId}
+                                    comment={subCmt}
+                                    depth={depth + 1}
+                                    isLoggedIn={isLoggedIn}
+                                    isCommentsAllowed={isCommentsAllowed}
+                                    sortBy={sortBy}
+                                    commentPatches={commentPatches}
+                                    onAddReply={onAddReply}
+                                    onDeleteComment={onDeleteComment}
+                                    onEditComment={onEditComment}
+                                    onTogglePinComment={onTogglePinComment}
+                                />
+                            </div>
                         ))}
 
-                        <div className="pt-0.5 flex flex-wrap items-center gap-3">
+                        <div className={`relative pt-2 ${branchPadClass} flex flex-wrap items-center gap-3`}>
+                            <span
+                                aria-hidden="true"
+                                className={`absolute ${trunkLeftClass} top-0 h-[21px] ${armWidthClass} border-l-2 border-b-2 border-border-strong rounded-bl-[12px] pointer-events-none`}
+                            />
                             {!showAllReplies ? (
                                 <button
                                     type="button"
@@ -665,8 +732,8 @@ export const CommentItem = ({
                                     }}
                                     className="inline-flex items-center gap-2 text-xs font-semibold text-text-muted hover:text-primary transition-colors py-1 pl-1 cursor-pointer group/expand"
                                 >
-                                    {isRepliesLoading || isRepliesFetching ? (
-                                        <FontAwesomeIcon icon={faSpinner} spin className="text-[10px] text-primary" />
+                                    {isLoadingRepliesNow ? (
+                                        <Spinner size="xs" className="text-primary" />
                                     ) : (
                                         <FontAwesomeIcon
                                             icon={faReply}
@@ -686,17 +753,14 @@ export const CommentItem = ({
                                         onClick={() => setShowAllReplies(false)}
                                         className="inline-flex items-center gap-1.5 text-xs font-medium text-text-faint hover:text-text-muted transition-colors py-1 pl-1 cursor-pointer"
                                     >
-                                        <FontAwesomeIcon icon={faChevronUp} className="text-[10px]" />
+                                        <FontAwesomeIcon weight="bold" icon={faChevronUp} className="text-[10px]" />
                                         <span>{t("comment.hideReplies")}</span>
                                     </button>
 
-                                    {hasMoreReplies && !(isRepliesLoading || isRepliesFetching) && (
+                                    {hasMoreReplies && !isLoadingRepliesNow && (
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                setReplyLimit((prev) => prev + 5);
-                                                setShouldFetchReplies(true);
-                                            }}
+                                            onClick={() => void fetchNextReplyPage()}
                                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline py-1 cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faReply} className="rotate-180 text-[10px]" />
@@ -704,9 +768,9 @@ export const CommentItem = ({
                                         </button>
                                     )}
 
-                                    {(isRepliesLoading || isRepliesFetching) && (
+                                    {isLoadingRepliesNow && (
                                         <div className="flex items-center gap-1.5 text-xs text-text-muted">
-                                            <FontAwesomeIcon icon={faSpinner} spin className="text-[10px] text-primary" />
+                                            <Spinner size="xs" className="text-primary" />
                                             <span>{t("comment.loadingMoreReplies")}</span>
                                         </div>
                                     )}
@@ -731,6 +795,21 @@ export const CommentItem = ({
                     targetId={comment.id}
                     author={comment.author}
                     onClose={() => setShowReportModal(false)}
+                />
+            )}
+
+            {showDeleteConfirm && (
+                <DeletePostConfirmModal
+                    overlayId={`delete-comment-confirm-${overlayId}`}
+                    title={t("comment.confirmDeleteTitle", { defaultValue: "Xóa bình luận?" })}
+                    description={t("comment.confirmDeleteDesc", { defaultValue: "Bình luận này sẽ bị xóa. Hành động này không thể hoàn tác." })}
+                    cancelLabel={t("comment.cancel")}
+                    confirmLabel={t("comment.delete")}
+                    onCancel={() => setShowDeleteConfirm(false)}
+                    onConfirm={() => {
+                        setShowDeleteConfirm(false);
+                        handleDelete();
+                    }}
                 />
             )}
         </div>

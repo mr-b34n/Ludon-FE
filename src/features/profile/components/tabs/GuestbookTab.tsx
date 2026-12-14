@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
-import { Pen, PaperPlaneRight, Heart, Trash, CircleNotch, Warning, Check, X } from "@phosphor-icons/react";
+import { EmptyState, Skeleton, Spinner, UserAvatar } from "@/shared/components/ui";
+import { Pen, PaperPlaneRight, Heart, Trash, Warning, Check, X } from "@phosphor-icons/react";
 import type { GuestbookComment } from "../../types";
 
 const GUESTBOOK_MAX_LEN = 2000;
@@ -82,7 +82,7 @@ export const GuestbookTab = ({
                             disabled={newCommentText.trim().length < 6 || newCommentText.length > GUESTBOOK_MAX_LEN || isSubmitting}
                             className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs transition-colors cursor-pointer flex items-center gap-2 shrink-0"
                         >
-                            <AppIcon icon={isSubmitting ? CircleNotch : PaperPlaneRight} className={isSubmitting ? "animate-spin" : ""} />
+                            {isSubmitting ? <Spinner size="xs" /> : <AppIcon icon={PaperPlaneRight} />}
                             <span>{t("profile.postComment")}</span>
                         </button>
                     </div>
@@ -110,10 +110,10 @@ export const GuestbookTab = ({
                     <div className="flex flex-col gap-3">
                         {[1, 2].map((i) => (
                             <div key={i} className="bg-surface rounded-2xl p-4 flex items-start gap-3">
-                                <div className="w-10 h-10 rounded-full skeleton-fb shrink-0" />
+                                <Skeleton className="w-10 h-10 rounded-full shrink-0" />
                                 <div className="flex flex-col gap-2 flex-1">
-                                    <div className="h-3.5 w-32 rounded-lg skeleton-fb" />
-                                    <div className="h-3.5 w-4/5 rounded-lg skeleton-fb" />
+                                    <Skeleton className="h-3.5 w-32 rounded-lg" />
+                                    <Skeleton className="h-3.5 w-4/5 rounded-lg" />
                                 </div>
                             </div>
                         ))}
@@ -159,7 +159,7 @@ export const GuestbookTab = ({
                                                         title={t("common.confirm", { defaultValue: "Xác nhận xóa" })}
                                                         className="w-6 h-6 rounded-md bg-accent-500 text-white flex items-center justify-center text-xs hover:opacity-90 disabled:opacity-50 cursor-pointer"
                                                     >
-                                                        <AppIcon icon={isDeleting ? CircleNotch : Check} className={isDeleting ? "animate-spin" : ""} />
+                                                        {isDeleting ? <Spinner size="xs" /> : <AppIcon icon={Check} />}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -179,7 +179,7 @@ export const GuestbookTab = ({
                                                     title={t("profile.deleteGuestbookTitle")}
                                                     className="text-text-faint hover:text-accent-400 disabled:opacity-45 text-xs transition-colors p-1 cursor-pointer"
                                                 >
-                                                    <AppIcon icon={isDeleting ? CircleNotch : Trash} className={isDeleting ? "animate-spin" : ""} />
+                                                    {isDeleting ? <Spinner size="xs" /> : <AppIcon icon={Trash} />}
                                                 </button>
                                             )
                                         )}
@@ -200,9 +200,12 @@ export const GuestbookTab = ({
                         );
                     })
                 ) : (
-                    <div className="bg-surface rounded-2xl p-10 text-center text-text-muted text-xs">
-                        {t("profile.noComments")}
-                    </div>
+                    <EmptyState
+                        icon={<AppIcon icon={Pen} />}
+                        iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
+                        title={t("profile.noComments")}
+                        className="p-10"
+                    />
                 )}
             </div>
         </div>

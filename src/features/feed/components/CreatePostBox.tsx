@@ -85,10 +85,11 @@ export const CreatePostBox = ({
                     <UserAvatar
                         src={avatarUrl}
                         name={displayName}
+                        status="online"
+                        statusClassName="ring-bg"
                         className="w-9 h-9 sm:w-10 sm:h-10"
                         textClassName="text-xs sm:text-sm"
                     />
-                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-bg" />
                 </button>
 
                 {/* Capsule / Pill Box */}

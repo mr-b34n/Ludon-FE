@@ -1,13 +1,14 @@
 import { apiRequest } from "../client";
 import { sanitizePaginationParams } from "../extractors";
 import type { UserProfileDto } from "../types/auth.types";
-import type { CommentEntity, CreateCommentDto, CreatePostDto, CreateReportDto, GetReportsParams, PostActionResponse, PostDto, ReplyCommentsResponse, ReportDto, ReportHistoryItemDto, ResolveReportDto, RootCommentsResponse, UpdatePostDto, VoteDto, VoteType } from "../types/post.types";
+import type { CommentEntity, CreateCommentDto, CreatePostDto, CreateReportDto, GetReportsParams, PostActionResponse, PostDto, PostPollDto, PostType, ReplyCommentsResponse, ReportDto, ReportHistoryItemDto, ResolveReportDto, RootCommentsResponse, UpdatePostDto, VoteDto, VoteType } from "../types/post.types";
 
 // =========================================================================
 // 6. POST SERVICES (/posts/*)
 // =========================================================================
 export const postsApi = {
     getAll: (params?: {
+        type?: PostType;
         authorId?: string;
         communityId?: string;
         title?: string;
@@ -93,6 +94,12 @@ export const postsApi = {
 
     getPostVoters: (id: string | number) =>
         apiRequest<UserProfileDto[]>(`/posts/${encodeURIComponent(String(id))}/voters`, { method: "GET" }),
+
+    votePoll: (id: string | number, optionIds: string[]) =>
+        apiRequest<PostPollDto>(`/posts/${encodeURIComponent(String(id))}/poll/vote`, {
+            method: "POST",
+            body: { optionIds },
+        }),
 };
 
 // =========================================================================
@@ -197,7 +204,7 @@ export const reportsApi = {
         reportsApi.create({ targetType: "comment", targetId: commentId, reason }),
 
     reportUser: (userId: string, reason: string) =>
-        reportsApi.create({ targetType: "post", targetId: userId, reason }),
+        reportsApi.create({ targetType: "user", targetId: userId, reason }),
 
     delete: (id: string) =>
         apiRequest<{ message?: string }>(`/reports/${encodeURIComponent(id)}`, { method: "DELETE" }),

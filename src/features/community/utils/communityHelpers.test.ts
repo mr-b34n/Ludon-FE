@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+    canCreatePlatformCommunity,
     formatCommunityTags,
+    getRestrictedPrivacyType,
     isCommunityJoinedMatch,
+    mergeManagedMemberLists,
     parseCommunityRules,
     parseEventDateBadge,
 } from "./communityHelpers";
@@ -62,6 +65,47 @@ describe("communityHelpers", () => {
             expect(parseEventDateBadge("05/12/2026")).toEqual({ top: "12", bottom: "05" });
             expect(parseEventDateBadge("Dec 08")).toEqual({ top: "Dec", bottom: "08" });
             expect(parseEventDateBadge("Upcoming")).toEqual({ top: "Upcoming", bottom: "—" });
+        });
+    });
+
+    describe("canCreatePlatformCommunity", () => {
+        it("allows only platform admin and moderator accounts", () => {
+            expect(canCreatePlatformCommunity(null)).toBe(false);
+            expect(canCreatePlatformCommunity(undefined)).toBe(false);
+            expect(canCreatePlatformCommunity({ role: "user" })).toBe(false);
+            expect(canCreatePlatformCommunity({ role: "" })).toBe(false);
+            expect(canCreatePlatformCommunity({ role: "admin" })).toBe(true);
+            expect(canCreatePlatformCommunity({ role: "moderator" })).toBe(true);
+            expect(canCreatePlatformCommunity({ role: "ADMIN" })).toBe(true);
+        });
+    });
+
+    describe("getRestrictedPrivacyType", () => {
+        it("identifies restricted privacy modes and returns null for public", () => {
+            expect(getRestrictedPrivacyType("private")).toBe("private");
+            expect(getRestrictedPrivacyType("invite_only")).toBe("invite_only");
+            expect(getRestrictedPrivacyType("invite-only")).toBe("invite_only");
+            expect(getRestrictedPrivacyType("public")).toBeNull();
+            expect(getRestrictedPrivacyType(undefined)).toBeNull();
+        });
+    });
+
+    describe("mergeManagedMemberLists", () => {
+        it("merges active, pending, muted, and banned lists cleanly without duplicate userIds", () => {
+            const merged = mergeManagedMemberLists({
+                active: [{ userId: "u1", status: "active" }, { userId: "u2", status: "active" }],
+                pending: [{ userId: "u3", status: "active" }],
+                muted: [{ userId: "u2", status: "active" }, { userId: "u4", status: "muted" }],
+                banned: [{ userId: "u5", status: "banned" }],
+            });
+
+            expect(merged).toEqual([
+                { userId: "u1", status: "active" },
+                { userId: "u2", status: "muted" },
+                { userId: "u3", status: "pending" },
+                { userId: "u4", status: "muted" },
+                { userId: "u5", status: "banned" },
+            ]);
         });
     });
 });

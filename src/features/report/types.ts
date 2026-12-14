@@ -19,7 +19,7 @@ export interface Report {
 
 export interface ReportModalProps {
     postId?: string | number;
-    targetType?: "post" | "comment";
+    targetType?: "post" | "comment" | "user";
     targetId?: string | number;
     author: string;
     onClose: () => void;

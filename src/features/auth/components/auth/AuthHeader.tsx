@@ -83,7 +83,7 @@ export function AuthHeader({
                     title={t("common.home", { defaultValue: "Trang chủ" })}
                     className="hidden sm:flex h-7 px-2.5 rounded-full items-center gap-1 text-xs font-medium text-text-muted hover:text-text hover:bg-surface transition-colors cursor-pointer"
                 >
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
                     <span>{t("common.home", { defaultValue: "Trang chủ" })}</span>
                 </button>
             </div>

@@ -1,7 +1,11 @@
-import { CaretRight as ChevronRight } from '@phosphor-icons/react';
 import type { NavTabItem, SettingsTab } from '../types';
 import { useTranslation } from '@/shared/hooks/useTranslate';
-import { cn } from '@/shared/utils/cn';
+import {
+    TabBar,
+    SidebarNavList,
+    type TabBarItem,
+    type SidebarNavSection,
+} from '@/shared/components/ui';
 
 export type { NavTabItem };
 
@@ -18,99 +22,58 @@ export function SettingsSidebar({
 }: SettingsSidebarProps) {
     const { t } = useTranslation();
 
+    const mobileItems: TabBarItem<SettingsTab>[] = tabs.map((tab) => {
+        const Icon = tab.icon;
+        return {
+            id: tab.id,
+            label: tab.label,
+            icon: <Icon className="size-3.5 shrink-0" />,
+        };
+    });
+
+    const desktopSections: SidebarNavSection<SettingsTab>[] = [
+        {
+            id: 'settings-nav',
+            items: tabs.map((tab) => {
+                const Icon = tab.icon;
+                return {
+                    id: tab.id,
+                    label: tab.label,
+                    description: tab.desc,
+                    icon: <Icon className="size-4" />,
+                };
+            }),
+        },
+    ];
+
     return (
         <>
-            {/* Mobile / Tablet: Smooth Horizontal Pill Scrollbar */}
-            <nav
-                aria-label={t('settings.sidebar.mobileNavAria')}
-                className="lg:hidden w-full overflow-x-auto scrollbar-none pb-2 -mx-2 px-2 flex items-center gap-1.5"
-            >
-                {tabs.map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    const Icon = tab.icon;
+            {/* Mobile / Tablet: Smooth Horizontal Scroll TabBar */}
+            <div className="lg:hidden w-full pb-2">
+                <TabBar<SettingsTab>
+                    items={mobileItems}
+                    value={activeTab}
+                    onChange={onTabChange}
+                    ariaLabel={t('settings.sidebar.mobileNavAria')}
+                    variant="segmented"
+                    layout="scroll"
+                    size="md"
+                    className="w-full"
+                />
+            </div>
 
-                    return (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => onTabChange(tab.id)}
-                            className={cn(
-                                "px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all duration-150 flex items-center gap-2 cursor-pointer shrink-0 select-none",
-                                isActive
-                                    ? "bg-brand-600 dark:bg-brand-700 text-white shadow-xs"
-                                    : "bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text"
-                            )}
-                        >
-                            <Icon className={cn("size-3.5 shrink-0", isActive ? "text-white" : "text-text-muted")} />
-                            <span>{tab.label}</span>
-                        </button>
-                    );
-                })}
-            </nav>
-
-            {/* Desktop: Borderless, Flat, Segmented 6-Tab Navigation List */}
+            {/* Desktop: Vertical Navigation List */}
             <aside
                 aria-label={t('settings.sidebar.desktopNavAria')}
-                className="hidden lg:flex flex-col w-64 xl:w-72 shrink-0 select-none sticky top-20 space-y-1"
+                className="hidden lg:flex flex-col w-64 xl:w-72 shrink-0 select-none sticky top-20"
             >
-                {tabs.map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    const Icon = tab.icon;
-
-                    return (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => onTabChange(tab.id)}
-                            className={cn(
-                                "w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer text-left group select-none",
-                                isActive
-                                    ? "bg-surface text-text font-bold shadow-sm"
-                                    : "text-text-muted hover:text-text hover:bg-surface/80"
-                            )}
-                        >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <div
-                                    className={cn(
-                                        "size-8 rounded-lg flex items-center justify-center shrink-0 transition-colors",
-                                        isActive
-                                            ? "bg-primary text-white shadow-sm shadow-primary/30"
-                                            : "bg-surface-inner text-text-muted group-hover:text-text group-hover:bg-surface-hover"
-                                    )}
-                                >
-                                    <Icon className="size-4" />
-                                </div>
-
-                                <div className="min-w-0 flex-1">
-                                    <div
-                                        className={cn(
-                                            "text-xs font-bold tracking-tight truncate leading-tight",
-                                            isActive
-                                                ? "text-text"
-                                                : "text-text-muted group-hover:text-text"
-                                        )}
-                                    >
-                                        {tab.label}
-                                    </div>
-                                    <div className="text-[10px] text-text-faint truncate mt-0.5 leading-tight">
-                                        {tab.desc}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                                <ChevronRight
-                                    className={cn(
-                                        "size-3.5 transition-transform duration-150",
-                                        isActive
-                                            ? "text-primary"
-                                            : "text-text-faint/40 group-hover:text-text-muted group-hover:translate-x-0.5"
-                                    )}
-                                />
-                            </div>
-                        </button>
-                    );
-                })}
+                <SidebarNavList<SettingsTab>
+                    sections={desktopSections}
+                    value={activeTab}
+                    onChange={onTabChange}
+                    showChevron
+                    ariaLabel={t('settings.sidebar.desktopNavAria')}
+                />
             </aside>
         </>
     );

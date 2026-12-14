@@ -40,6 +40,12 @@ export function clearSearchCache() {
     searchCache.clear();
 }
 
+if (typeof window !== "undefined") {
+    window.addEventListener("ludon:auth-cleared", () => {
+        searchCache.clear();
+    });
+}
+
 /**
  * Executes unified search request against backend GET /search
  *
@@ -128,7 +134,8 @@ export async function fetchSearchResults(
                 return parsed;
             }
         } catch (err) {
-            if (err instanceof ApiError && (err.status === 429 || err.status >= 500)) {
+            const isNetworkError = err instanceof TypeError;
+            if (isNetworkError || (err instanceof ApiError && (err.status === 429 || err.status >= 500))) {
                 return {
                     success: false,
                     query: cleanQuery,
@@ -142,11 +149,11 @@ export async function fetchSearchResults(
                     },
                     data: { posts: [], users: [], communities: [], games: [] },
                     meta: { totalPosts: 0, totalUsers: 0, totalCommunities: 0, totalGames: 0 },
-                    error: err.message,
-                    errorStatus: err.status,
+                    error: err instanceof Error ? err.message : "Network error",
+                    errorStatus: err instanceof ApiError ? err.status : 0,
                 };
             }
-            // Fall back gracefully to local client stores when backend is unreachable
+            // Fall back gracefully to local client stores for client-only queries
         }
 
         return performSearchAPI(

@@ -1,13 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { BookmarkSimple as faBookmark, CircleNotch as faSpinner, BookmarkSimple as faBookmarkSolid } from "@phosphor-icons/react";
+import { BookmarkSimple as faBookmark, BookmarkSimple as faBookmarkSolid } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useAuthStore } from "@/features/auth";
 
 import { Post, usePostsStore, useFeedNavigationStore, type PostData } from "@/features/post";
 import { useBookmarksStore } from "../store/useBookmarkStore";
-import { Pagination } from "@/shared/components/ui/Pagination";
+import { EmptyState, Pagination, Spinner } from "@/shared/components/ui";
 import { useBookmarksQuery, useDeleteBookmarkMutation } from "@/shared/api/useQueries";
 import { mapPostDtoToPostData, type PostDto } from "@/shared/api";
 
@@ -33,14 +33,13 @@ export const BookmarkList = ({ showHeader = false }: BookmarkListProps) => {
     const { data: bookmarksData, isLoading: isBookmarksLoading } = useBookmarksQuery({ targetType: "post" }, isLoggedIn);
     const deleteBookmarkMutation = useDeleteBookmarkMutation();
 
-    const [hasSyncedBookmarks, setHasSyncedBookmarks] = useState(false);
+    const hasSyncedBookmarks = Boolean(bookmarksData && Array.isArray(bookmarksData));
 
     // Sync store with backend bookmarks data
     useEffect(() => {
         if (bookmarksData && Array.isArray(bookmarksData)) {
             const ids = bookmarksData.map((b) => b.targetId);
             setBookmarkedIds(ids);
-            setHasSyncedBookmarks(true);
         }
     }, [bookmarksData, setBookmarkedIds]);
 
@@ -116,26 +115,29 @@ export const BookmarkList = ({ showHeader = false }: BookmarkListProps) => {
 
     if (!isLoggedIn) {
         return (
-            <div className="w-full flex flex-col items-center justify-center gap-3 p-12 bg-surface/90 border border-border rounded-2xl text-center">
-                <FontAwesomeIcon icon={faBookmark} className="text-3xl text-text-faint mb-1" />
-                <p className="font-bold text-text text-base">{t("bookmark.emptyTitle")}</p>
-                <p className="text-text-muted text-xs max-w-md">
-                    {t("bookmark.loginRequiredDesc", { defaultValue: "Vui lòng đăng nhập để xem danh sách bài viết bạn đã đánh dấu và đồng bộ trên mọi thiết bị." })}
-                </p>
-                <button
-                    onClick={() => navigate({ to: "/auth" })}
-                    className="mt-2 px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors cursor-pointer"
-                >
-                    {t("authenticate.loginNow", { defaultValue: "Đăng nhập ngay" })}
-                </button>
-            </div>
+            <EmptyState
+                icon={<FontAwesomeIcon icon={faBookmark} />}
+                iconClassName="bg-surface-inner text-text-faint"
+                title={t("bookmark.emptyTitle")}
+                description={t("bookmark.loginRequiredDesc", { defaultValue: "Vui lòng đăng nhập để xem danh sách bài viết bạn đã đánh dấu và đồng bộ trên mọi thiết bị." })}
+                className="bg-surface/90 border border-border"
+                action={
+                    <button
+                        type="button"
+                        onClick={() => navigate({ to: "/auth" })}
+                        className="mt-1 px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors cursor-pointer"
+                    >
+                        {t("authenticate.loginNow", { defaultValue: "Đăng nhập ngay" })}
+                    </button>
+                }
+            />
         );
     }
 
     if (isBookmarksLoading) {
         return (
             <div className="w-full flex flex-col items-center justify-center gap-3 p-12 bg-surface/90 border border-border rounded-2xl text-center">
-                <FontAwesomeIcon icon={faSpinner} className="animate-spin text-2xl text-primary" />
+                <Spinner size="md" className="text-primary" />
                 <p className="text-text-muted text-xs">{t("bookmark.loading", { defaultValue: "Đang tải danh sách dấu trang..." })}</p>
             </div>
         );
@@ -188,15 +190,13 @@ export const BookmarkList = ({ showHeader = false }: BookmarkListProps) => {
                     )}
                 </>
             ) : (
-                <div className="
-                    w-full flex flex-col items-center justify-center gap-2 p-10
-                    bg-surface/90 backdrop-blur-md border border-border rounded-2xl
-                    text-text-muted text-sm
-                ">
-                    <FontAwesomeIcon icon={faBookmark} className="text-2xl text-text-faint mb-1" />
-                    <p className="font-semibold text-text">{t("bookmark.emptyTitle")}</p>
-                    <p className="text-text-faint text-center">{t("bookmark.emptyDesc")}</p>
-                </div>
+                <EmptyState
+                    icon={<FontAwesomeIcon icon={faBookmark} />}
+                    iconClassName="bg-surface-inner text-text-faint"
+                    title={t("bookmark.emptyTitle")}
+                    description={t("bookmark.emptyDesc")}
+                    className="bg-surface/90 backdrop-blur-md border border-border p-10"
+                />
             )}
         </div>
     );

@@ -5,7 +5,7 @@ export interface SwitchProps extends Omit<React.ComponentProps<"button">, "onCha
   checked?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
-  size?: "sm" | "default";
+  size?: "xs" | "sm" | "default";
 }
 
 function Switch({
@@ -45,7 +45,7 @@ function Switch({
       onClick={handleClick}
       className={cn(
         "peer group/switch relative inline-flex shrink-0 cursor-pointer items-center rounded-full border border-border/80 transition-colors duration-200 outline-none focus-visible:ring-1 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-40",
-        size === "sm" ? "h-5 w-9" : "h-6 w-11",
+        size === "xs" ? "h-4 w-7" : size === "sm" ? "h-5 w-9" : "h-6 w-11",
         "data-[state=checked]:bg-primary data-[state=checked]:border-transparent data-[state=unchecked]:bg-surface-hover",
         className
       )}
@@ -56,9 +56,11 @@ function Switch({
         data-slot="switch-thumb"
         className={cn(
           "pointer-events-none block rounded-full bg-white shadow-md ring-0 transition-transform duration-200",
-          size === "sm"
-            ? "size-4 data-[state=checked]:translate-x-[18px] data-[state=unchecked]:translate-x-[2px]"
-            : "size-5 data-[state=checked]:translate-x-[22px] data-[state=unchecked]:translate-x-[2px]"
+          size === "xs"
+            ? "size-3 data-[state=checked]:translate-x-[13px] data-[state=unchecked]:translate-x-[1px]"
+            : size === "sm"
+              ? "size-4 data-[state=checked]:translate-x-[18px] data-[state=unchecked]:translate-x-[2px]"
+              : "size-5 data-[state=checked]:translate-x-[22px] data-[state=unchecked]:translate-x-[2px]"
         )}
       />
     </button>

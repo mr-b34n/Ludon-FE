@@ -1,7 +1,8 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useState, useCallback } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { ArrowUp as faArrowUp, ArrowDown as faArrowDown, NotePencil as faPenToSquare, Trash as faTrashCan, Plus as faPlus, Check as faCheck, X as faXmark, CheckCircle as faCircleCheck, Info as faCircleInfo, FloppyDisk as faFloppyDisk, CircleNotch as faSpinner, Warning as faTriangleExclamation } from "@phosphor-icons/react";
+import { ConfirmDialog, Spinner, Badge } from "@/shared/components/ui";
+import { ArrowUp as faArrowUp, ArrowDown as faArrowDown, NotePencil as faPenToSquare, Trash as faTrashCan, Plus as faPlus, Check as faCheck, X as faXmark, CheckCircle as faCircleCheck, Info as faCircleInfo, FloppyDisk as faFloppyDisk, Warning as faTriangleExclamation } from "@phosphor-icons/react";
 import { useUpdateCommunityMutation } from "@/shared/api/useQueries";
 import { parseCommunityRules, useTimedToast } from "../../utils/communityHelpers";
 
@@ -82,6 +83,7 @@ export const CommunityManageRules = ({
     const [isAddingNew, setIsAddingNew] = useState(false);
     const [newTitle, setNewTitle] = useState("");
     const [newDescription, setNewDescription] = useState("");
+    const [pendingDeleteRule, setPendingDeleteRule] = useState<{ id: string; title: string } | null>(null);
 
     const { message: toastMessage, isError: toastIsError, showToast, clearToast } = useTimedToast(3000);
 
@@ -167,9 +169,13 @@ export const CommunityManageRules = ({
 
     // Delete Handler
     const handleDeleteRule = (id: string, title: string) => {
-        if (!window.confirm(t("hub.confirmDeleteRule", { title }))) {
-            return;
-        }
+        setPendingDeleteRule({ id, title });
+    };
+
+    const handleConfirmDeleteRule = () => {
+        if (!pendingDeleteRule) return;
+        const { id } = pendingDeleteRule;
+        setPendingDeleteRule(null);
         setRules((prev) => prev.filter((r) => r.id !== id));
         setHasUnsavedChanges(true);
         showToast(t('hub.communitymanagerules_183'));
@@ -199,10 +205,10 @@ export const CommunityManageRules = ({
             {/* Toast Feedback */}
             {toastMessage && (
                 <div
-                    className={`p-3 border rounded-[6px] text-xs font-semibold flex items-center justify-between shadow-sm ${
+                    className={`p-3 border rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs ${
                         toastIsError
-                            ? "bg-rose-500/10 border-rose-500/40 text-rose-400"
-                            : "bg-primary/10 border-primary/40 text-primary"
+                            ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                            : "bg-primary/10 border-primary/30 text-primary"
                     }`}
                 >
                     <div className="flex items-center gap-2">
@@ -220,9 +226,9 @@ export const CommunityManageRules = ({
             )}
 
             {/* HEADER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-divider-primary/40">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
                 <div>
-                    <h2 className="text-base sm:text-lg font-mono font-bold tracking-wider text-text uppercase">
+                    <h2 className="text-lg font-extrabold text-text">
                         {t("hub.manageRulesTitle")}
                     </h2>
                     <p className="text-xs text-text-muted mt-0.5">
@@ -232,18 +238,22 @@ export const CommunityManageRules = ({
 
                 <div className="flex items-center gap-2 flex-wrap">
                     {hasUnsavedChanges && (
-                        <span className="px-2 py-1 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-semibold">
+                        <Badge variant="warning">
                             {t("hub.unsavedChangesBadge", { defaultValue: "Chưa lưu" })}
-                        </span>
+                        </Badge>
                     )}
                     <button
                         type="button"
                         onClick={() => handlePersistRules(rules)}
                         disabled={updateCommunityMutation.isPending}
-                        className="px-3 py-1.5 rounded-[4px] bg-primary hover:bg-primary/90 text-xs font-bold text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
                         title={t("hub.saveRulesTooltip")}
                     >
-                        <FontAwesomeIcon icon={updateCommunityMutation.isPending ? faSpinner : faFloppyDisk} className={`text-xs ${updateCommunityMutation.isPending ? "animate-spin" : ""}`} />
+                        {updateCommunityMutation.isPending ? (
+                            <Spinner size="xs" />
+                        ) : (
+                            <FontAwesomeIcon icon={faFloppyDisk} className="text-xs" />
+                        )}
                         <span>{t("hub.saveRulesBtn")}</span>
                     </button>
                     {!isAddingNew && (
@@ -253,7 +263,7 @@ export const CommunityManageRules = ({
                                 setIsAddingNew(true);
                                 setEditingRuleId(null);
                             }}
-                            className="px-3 py-1.5 rounded-[4px] bg-surface-hover hover:bg-surface-hover/80 text-xs font-bold text-text flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                             <FontAwesomeIcon icon={faPlus} className="text-xs" />
                             <span>{t('hub.communitymanagerules_185')}</span>
@@ -271,17 +281,17 @@ export const CommunityManageRules = ({
                     return (
                         <div
                             key={rule.id}
-                            className={`p-4 rounded-[6px] border transition-all ${
+                            className={`p-4 rounded-2xl border transition-colors ${
                                 isEditing
                                     ? "bg-surface border-primary/60 shadow-lg"
-                                    : "bg-surface-inner/60 hover:bg-surface-inner/90 border-divider-primary/50"
+                                    : "bg-surface-inner/60 hover:bg-surface-inner border-border/60"
                             }`}
                         >
                             {isEditing ? (
                                 /* INLINE EDITING FORM */
                                 <div className="flex flex-col gap-3">
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-mono text-sm font-bold text-primary">
+                                    <div className="flex items-center gap-2.5">
+                                        <span className="text-sm font-extrabold text-primary tabular-nums">
                                             {ruleNumber}
                                         </span>
                                         <input
@@ -297,7 +307,7 @@ export const CommunityManageRules = ({
                                                 }
                                             }}
                                             placeholder={t('hub.communitymanagerules_186')}
-                                            className="flex-1 h-8 px-3 rounded-[4px] bg-surface-inner border border-divider-primary text-xs font-bold text-text focus:outline-none focus:border-primary"
+                                            className="flex-1 h-9 px-3 rounded-xl bg-surface-inner border border-border/70 text-xs font-semibold text-text focus:outline-none focus:border-primary/70"
                                         />
                                     </div>
 
@@ -306,21 +316,21 @@ export const CommunityManageRules = ({
                                         onChange={(e) => setEditDescription(e.target.value)}
                                         rows={2}
                                         placeholder={t('hub.communitymanagerules_187')}
-                                        className="w-full p-2.5 rounded-[4px] bg-surface-inner border border-divider-primary text-xs text-text-muted focus:outline-none focus:border-primary resize-none"
+                                        className="w-full p-3 rounded-xl bg-surface-inner border border-border/70 text-xs text-text-muted focus:outline-none focus:border-primary/70 resize-none"
                                     />
 
                                     <div className="flex items-center justify-end gap-2">
                                         <button
                                             type="button"
                                             onClick={cancelEditing}
-                                            className="px-3 py-1.5 rounded-[4px] bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text-muted cursor-pointer"
+                                            className="px-3.5 py-1.5 rounded-xl bg-surface-inner hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted cursor-pointer transition-colors"
                                         >
                                             {t('hub.communitymanagerules_188')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => saveEditing(rule.id)}
-                                            className="px-3.5 py-1.5 rounded-[4px] bg-primary hover:bg-primary/90 text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer"
+                                            className="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer transition-colors"
                                         >
                                             <FontAwesomeIcon icon={faCheck} className="text-xs" />
                                             <span>{t('hub.communitymanagerules_189')}</span>
@@ -331,11 +341,11 @@ export const CommunityManageRules = ({
                                 /* NORMAL VIEW OF RULE ROW */
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="flex items-start gap-3.5 min-w-0">
-                                        <span className="font-mono text-base font-black text-primary/80 shrink-0 select-none">
+                                        <span className="text-base font-extrabold text-primary/85 shrink-0 select-none tabular-nums">
                                             {ruleNumber}
                                         </span>
                                         <div className="flex flex-col min-w-0">
-                                            <h4 className="text-xs sm:text-sm font-bold text-text">
+                                            <h4 className="text-sm font-bold text-text">
                                                 {rule.title}
                                             </h4>
                                             {rule.description && (
@@ -353,7 +363,7 @@ export const CommunityManageRules = ({
                                             disabled={idx === 0}
                                             onClick={() => handleMoveUp(idx)}
                                             title={t('hub.communitymanagerules_190')}
-                                            className="w-7 h-7 rounded hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed text-text-faint hover:text-text flex items-center justify-center transition-colors cursor-pointer"
+                                            className="w-8 h-8 rounded-lg hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed text-text-faint hover:text-text flex items-center justify-center transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faArrowUp} className="text-xs" />
                                         </button>
@@ -363,7 +373,7 @@ export const CommunityManageRules = ({
                                             disabled={idx === rules.length - 1}
                                             onClick={() => handleMoveDown(idx)}
                                             title={t('hub.communitymanagerules_191')}
-                                            className="w-7 h-7 rounded hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed text-text-faint hover:text-text flex items-center justify-center transition-colors cursor-pointer"
+                                            className="w-8 h-8 rounded-lg hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed text-text-faint hover:text-text flex items-center justify-center transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faArrowDown} className="text-xs" />
                                         </button>
@@ -372,7 +382,7 @@ export const CommunityManageRules = ({
                                             type="button"
                                             onClick={() => startEditing(rule)}
                                             title={t('hub.communitymanagerules_192')}
-                                            className="w-7 h-7 rounded hover:bg-surface-hover text-text-faint hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+                                            className="w-8 h-8 rounded-lg hover:bg-surface text-text-faint hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faPenToSquare} className="text-xs" />
                                         </button>
@@ -381,7 +391,7 @@ export const CommunityManageRules = ({
                                             type="button"
                                             onClick={() => handleDeleteRule(rule.id, rule.title)}
                                             title={t('hub.communitymanagerules_193')}
-                                            className="w-7 h-7 rounded hover:bg-rose-500/15 text-text-faint hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer"
+                                            className="w-8 h-8 rounded-lg hover:bg-rose-500/12 text-text-faint hover:text-rose-500 flex items-center justify-center transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faTrashCan} className="text-xs" />
                                         </button>
@@ -394,9 +404,9 @@ export const CommunityManageRules = ({
 
                 {/* INLINE ADD NEW RULE FORM */}
                 {isAddingNew && (
-                    <div className="p-4 rounded-[6px] border border-primary/50 bg-surface-inner flex flex-col gap-3 animate-fade-in shadow-md">
-                        <div className="flex items-center gap-2">
-                            <span className="font-mono text-sm font-bold text-primary">
+                    <div className="p-4 rounded-2xl border border-primary/50 bg-surface-inner flex flex-col gap-3 animate-fade-in shadow-md">
+                        <div className="flex items-center gap-2.5">
+                            <span className="text-sm font-extrabold text-primary tabular-nums">
                                 {String(rules.length + 1).padStart(2, "0")}
                             </span>
                             <input
@@ -412,7 +422,7 @@ export const CommunityManageRules = ({
                                     }
                                 }}
                                 placeholder={t('hub.communitymanagerules_194')}
-                                className="flex-1 h-8 px-3 rounded-[4px] bg-surface border border-divider-primary text-xs font-bold text-text focus:outline-none focus:border-primary"
+                                className="flex-1 h-9 px-3 rounded-xl bg-surface border border-border/70 text-xs font-semibold text-text focus:outline-none focus:border-primary/70"
                                 autoFocus
                             />
                         </div>
@@ -422,21 +432,21 @@ export const CommunityManageRules = ({
                             onChange={(e) => setNewDescription(e.target.value)}
                             rows={2}
                             placeholder={t('hub.communitymanagerules_195')}
-                            className="w-full p-2.5 rounded-[4px] bg-surface border border-divider-primary text-xs text-text-muted focus:outline-none focus:border-primary resize-none"
+                            className="w-full p-3 rounded-xl bg-surface border border-border/70 text-xs text-text-muted focus:outline-none focus:border-primary/70 resize-none"
                         />
 
                         <div className="flex items-center justify-end gap-2">
                             <button
                                 type="button"
                                 onClick={() => setIsAddingNew(false)}
-                                className="px-3 py-1.5 rounded-[4px] bg-surface hover:bg-surface-hover text-xs font-semibold text-text-muted cursor-pointer"
+                                className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted cursor-pointer transition-colors"
                             >
                                 {t('hub.communitymanagerules_196')}
                             </button>
                             <button
                                 type="button"
                                 onClick={handleAddRule}
-                                className="px-3.5 py-1.5 rounded-[4px] bg-primary hover:bg-primary/90 text-xs font-bold text-white flex items-center gap-1.5 cursor-pointer"
+                                className="px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer transition-colors"
                             >
                                 <FontAwesomeIcon icon={faCheck} className="text-xs" />
                                 <span>{t('hub.communitymanagerules_197')}</span>
@@ -447,12 +457,27 @@ export const CommunityManageRules = ({
             </div>
 
             {/* Information Notice */}
-            <div className="p-3 bg-surface-inner/30 border border-divider-primary/30 rounded-[6px] text-xs text-text-faint flex items-start gap-2.5">
+            <div className="p-3.5 bg-surface-inner/40 border border-border/50 rounded-2xl text-xs text-text-faint flex items-start gap-2.5">
                 <FontAwesomeIcon icon={faCircleInfo} className="text-primary mt-0.5 text-xs shrink-0" />
                 <p className="leading-relaxed">
                     {t('hub.communitymanagerules_198')}
                 </p>
             </div>
+
+            <ConfirmDialog
+                isOpen={pendingDeleteRule !== null}
+                onClose={() => setPendingDeleteRule(null)}
+                onConfirm={handleConfirmDeleteRule}
+                title={t('hub.communitymanagerules_193')}
+                description={
+                    pendingDeleteRule
+                        ? t("hub.confirmDeleteRule", { title: pendingDeleteRule.title })
+                        : undefined
+                }
+                confirmLabel={t('hub.communitymanagerules_193')}
+                cancelLabel={t('hub.communitymanagerules_188')}
+                variant="danger"
+            />
         </div>
     );
 };

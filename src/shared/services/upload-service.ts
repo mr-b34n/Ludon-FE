@@ -214,7 +214,7 @@ export function getPublicStorageUrl(fileKeyOrUrl: string, presignedUrl?: string)
 export async function confirmUploadWithBackend(
     type: UploadType,
     fileKeyOrUrl: string,
-    postId?: string,
+    _postId?: string,
     token?: string | null,
     presignedUrl?: string
 ): Promise<UploadImageResult> {
@@ -238,34 +238,23 @@ export async function confirmUploadWithBackend(
     let bodyData: Record<string, unknown>;
 
     if (type === 'avatar') {
+        const cacheBustedUrl = publicUrl.includes('?') ? publicUrl : `${publicUrl}?v=${Date.now()}`;
         confirmPath = '/profiles/me';
         method = 'PATCH';
-        bodyData = { avatarUrl: publicUrl };
+        bodyData = { avatarUrl: cacheBustedUrl };
     } else if (type === 'cover') {
+        const cacheBustedUrl = publicUrl.includes('?') ? publicUrl : `${publicUrl}?v=${Date.now()}`;
         confirmPath = '/profiles/me';
         method = 'PATCH';
-        bodyData = { coverUrl: publicUrl };
-    } else if (type === 'comment' || type === 'community-logo' || type === 'community-cover') {
-        // Return the public URL directly so the caller attaches it to comment/community mutations.
+        bodyData = { coverUrl: cacheBustedUrl };
+    } else {
+        // For post, comment, community-logo, and community-cover uploads, return the public URL
+        // directly so the caller attaches it to create/update mutations without overwriting arrays.
         return {
             fileKey: fileKeyOrUrl,
             imageUrl: publicUrl,
             url: publicUrl,
         };
-    } else {
-        // For post images, if postId is provided, update the post via PATCH /posts/:id.
-        // Otherwise, simply return the public URL to be attached into CreatePostDto.
-        if (postId) {
-            confirmPath = `/posts/${postId}`;
-            method = 'PATCH';
-            bodyData = { images: [publicUrl] };
-        } else {
-            return {
-                fileKey: fileKeyOrUrl,
-                imageUrl: publicUrl,
-                url: publicUrl,
-            };
-        }
     }
 
     try {
@@ -344,12 +333,16 @@ export async function uploadImageToR2({
         presigned.presignedUrl
     );
 
+    const finalAvatarUrl = (confirmData.avatarUrl as string) || (type === 'avatar' ? publicUrl : undefined);
+    const finalCoverUrl = (confirmData.coverUrl as string) || (type === 'cover' ? publicUrl : undefined);
+    const resolvedPublicUrl = type === 'avatar' ? (finalAvatarUrl || publicUrl) : type === 'cover' ? (finalCoverUrl || publicUrl) : publicUrl;
+
     return {
         ...confirmData,
-        avatarUrl: type === 'avatar' ? publicUrl : (confirmData.avatarUrl as string),
-        coverUrl: type === 'cover' ? publicUrl : (confirmData.coverUrl as string),
+        avatarUrl: type === 'avatar' ? resolvedPublicUrl : (confirmData.avatarUrl as string),
+        coverUrl: type === 'cover' ? resolvedPublicUrl : (confirmData.coverUrl as string),
         imageUrl: (type === 'post' || type === 'comment' || type === 'community-logo' || type === 'community-cover') ? publicUrl : (confirmData.imageUrl as string),
-        url: publicUrl,
+        url: resolvedPublicUrl,
         fileKey: presigned.fileKey,
         width: processed.width,
         height: processed.height,

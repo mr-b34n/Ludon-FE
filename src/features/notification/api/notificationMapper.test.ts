@@ -145,7 +145,7 @@ describe("notificationMapper", () => {
     const itemJoin = mapBackendNotificationToItem(dtoJoin);
     expect(itemJoin.title).toBe("Community join request");
     expect(itemJoin.message).toBe("Newbie wants to join Indie Devs");
-    expect(itemJoin.link).toBe("/community/comm-1/manage");
+    expect(itemJoin.link).toBe("/community/comm-1");
 
     const dtoRole: BackendNotificationDto = {
       id: "notif-comm-role",

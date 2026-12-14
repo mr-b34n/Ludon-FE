@@ -1,13 +1,12 @@
 import React from "react";
 import {
     Check,
-    Checks,
     UsersThree,
     Microphone,
     ArrowSquareOut,
-    CircleNotch,
 } from "@phosphor-icons/react";
 import type { DirectMessageDto } from "@/shared/api/types";
+import { Spinner } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 
@@ -46,14 +45,14 @@ export const SquadInviteCard: React.FC<SquadInviteCardProps> = ({
     return (
         <div
             className={cn(
-                "w-[272px] sm:w-[304px] rounded-[20px] p-3.5 space-y-2.5",
+                "w-[272px] sm:w-[304px] rounded-[20px] overflow-hidden bg-surface dark:bg-surface-inner shadow-none text-text",
                 isMine
-                    ? "rounded-br-[6px] bg-surface ring-1 ring-primary/45 text-text shadow-xs"
-                    : "rounded-bl-[6px] bg-surface ring-1 ring-border-subtle/70 dark:ring-white/[0.08] text-text shadow-xs"
+                    ? "rounded-br-[6px] ring-1 ring-primary/40 dark:ring-primary/45"
+                    : "rounded-bl-[6px] ring-1 ring-border dark:ring-white/[0.08]"
             )}
         >
-            {/* Header row */}
-            <div className="flex items-center justify-between gap-2">
+            {/* Tinted Header Strip */}
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-primary-soft/60 dark:bg-primary/12 border-b border-border-subtle/80 dark:border-white/[0.06]">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary">
                     <UsersThree className="size-3.5" />
                     <span>{t("messages.thread.inviteBadge")}</span>
@@ -63,10 +62,10 @@ export const SquadInviteCard: React.FC<SquadInviteCardProps> = ({
                         className={cn(
                             "px-2 py-0.5 rounded-full text-[10px] font-semibold",
                             isClosed
-                                ? "bg-surface-inner text-text-faint"
+                                ? "bg-surface-inner dark:bg-surface text-text-faint"
                                 : isFull
-                                  ? "bg-gold-500/15 text-gold-500"
-                                  : "bg-success-500/15 text-success-500"
+                                  ? "bg-amber-500/15 text-amber-700 dark:bg-gold-500/15 dark:text-gold-400"
+                                  : "bg-emerald-500/12 text-emerald-700 dark:bg-success-500/15 dark:text-success-400"
                         )}
                     >
                         {statusLabel}
@@ -74,103 +73,93 @@ export const SquadInviteCard: React.FC<SquadInviteCardProps> = ({
                 )}
             </div>
 
-            {!squad ? (
-                <p className="text-xs text-text-muted leading-relaxed">
-                    {t("messages.thread.inviteUnavailable")}
-                </p>
-            ) : (
-                <>
-                    <div className="space-y-1">
-                        <p className="text-[11px] font-semibold text-text-faint truncate">
-                            {squad.gameName}
-                        </p>
-                        <p className="text-sm font-bold text-text leading-snug line-clamp-2">
-                            {squad.title}
-                        </p>
-                    </div>
+            <div className="p-3.5 space-y-2.5">
+                {!squad ? (
+                    <p className="text-xs text-text-muted leading-relaxed">
+                        {t("messages.thread.inviteUnavailable")}
+                    </p>
+                ) : (
+                    <>
+                        <div className="space-y-1">
+                            <p className="text-[11px] font-semibold text-text-faint truncate">
+                                {squad.gameName}
+                            </p>
+                            <p className="text-sm font-bold text-text leading-snug line-clamp-2">
+                                {squad.title}
+                            </p>
+                        </div>
 
-                    {/* Metadata chips */}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
-                        <span className="px-2 py-0.5 rounded-lg bg-surface-inner font-medium">
-                            {squad.region}
-                        </span>
-                        {squad.rankRequirement && (
-                            <span className="px-2 py-0.5 rounded-lg bg-surface-inner font-medium truncate max-w-[120px]">
-                                {squad.rankRequirement}
+                        {/* Metadata chips */}
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+                            <span className="px-2 py-0.5 rounded-lg bg-surface-inner dark:bg-surface font-medium">
+                                {squad.region}
                             </span>
-                        )}
-                        {squad.micRequired && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface-inner font-medium">
-                                <Microphone className="size-3 text-primary" />
-                                <span>{t("messages.thread.inviteMic")}</span>
+                            {squad.rankRequirement && (
+                                <span className="px-2 py-0.5 rounded-lg bg-surface-inner dark:bg-surface font-medium truncate max-w-[120px]">
+                                    {squad.rankRequirement}
+                                </span>
+                            )}
+                            {squad.micRequired && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface-inner dark:bg-surface font-medium">
+                                    <Microphone className="size-3 text-primary" />
+                                    <span>{t("messages.thread.inviteMic")}</span>
+                                </span>
+                            )}
+                            <span className="ml-auto font-semibold text-text tabular-nums">
+                                {squad.memberCount}/{squad.maxMembers}
                             </span>
-                        )}
-                        <span className="ml-auto font-semibold text-text tabular-nums">
-                            {squad.memberCount}/{squad.maxMembers}
-                        </span>
-                    </div>
+                        </div>
 
-                    {/* Action row */}
-                    <div className="pt-0.5 flex items-center gap-2">
-                        {squad.isJoined ? (
+                        {/* Action row */}
+                        <div className="pt-0.5 flex items-center gap-2">
+                            {squad.isJoined ? (
+                                <button
+                                    type="button"
+                                    onClick={onOpenSquad}
+                                    className="flex-1 h-8 rounded-xl bg-emerald-500/12 text-emerald-700 dark:bg-success-500/15 dark:text-success-400 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                >
+                                    <Check weight="bold" className="size-3.5" />
+                                    <span>{t("messages.thread.inviteJoined")}</span>
+                                </button>
+                            ) : canJoin ? (
+                                <button
+                                    type="button"
+                                    disabled={isJoining}
+                                    onClick={() => onJoinSquad(squad.id)}
+                                    className="flex-1 h-8 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                >
+                                    {isJoining && <Spinner size={14} />}
+                                    <span>
+                                        {isJoining
+                                            ? t("messages.thread.inviteJoining")
+                                            : t("messages.thread.inviteJoinButton")}
+                                    </span>
+                                </button>
+                            ) : (
+                                <div className="flex-1 h-8 rounded-xl bg-surface-inner dark:bg-surface text-text-faint text-xs font-semibold flex items-center justify-center">
+                                    {isClosed
+                                        ? t("messages.thread.inviteClosed")
+                                        : t("messages.thread.inviteFull")}
+                                </div>
+                            )}
+
                             <button
                                 type="button"
                                 onClick={onOpenSquad}
-                                className="flex-1 h-8 rounded-xl bg-success-500/15 text-success-500 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                                aria-label={t("messages.thread.inviteOpenSquad")}
+                                title={t("messages.thread.inviteOpenSquad")}
+                                className="w-8 h-8 rounded-xl bg-surface-inner dark:bg-surface hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
-                                <Check className="size-3.5" />
-                                <span>{t("messages.thread.inviteJoined")}</span>
+                                <ArrowSquareOut weight="bold" className="size-4" />
                             </button>
-                        ) : canJoin ? (
-                            <button
-                                type="button"
-                                disabled={isJoining}
-                                onClick={() => onJoinSquad(squad.id)}
-                                className="flex-1 h-8 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                                {isJoining && <CircleNotch className="size-3.5" />}
-                                <span>
-                                    {isJoining
-                                        ? t("messages.thread.inviteJoining")
-                                        : t("messages.thread.inviteJoinButton")}
-                                </span>
-                            </button>
-                        ) : (
-                            <div className="flex-1 h-8 rounded-xl bg-surface-inner text-text-faint text-xs font-semibold flex items-center justify-center">
-                                {isClosed
-                                    ? t("messages.thread.inviteClosed")
-                                    : t("messages.thread.inviteFull")}
-                            </div>
-                        )}
+                        </div>
+                    </>
+                )}
 
-                        <button
-                            type="button"
-                            onClick={onOpenSquad}
-                            aria-label={t("messages.thread.inviteOpenSquad")}
-                            title={t("messages.thread.inviteOpenSquad")}
-                            className="w-8 h-8 rounded-xl bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center cursor-pointer shrink-0"
-                        >
-                            <ArrowSquareOut className="size-4" />
-                        </button>
-                    </div>
-                </>
-            )}
-
-            {/* Footer time & read status */}
-            <div className="flex items-center justify-end gap-1 text-[10.5px] leading-none text-text-faint tabular-nums select-none">
-                <span>{formattedTime}</span>
-                {isMine &&
-                    (message.readAt ? (
-                        <Checks
-                            className="size-3.5 text-primary"
-                            aria-label={t("messages.thread.readAria")}
-                        />
-                    ) : (
-                        <Check
-                            className="size-3.5 text-text-faint"
-                            aria-label={t("messages.thread.sentAria")}
-                        />
-                    ))}
+                {/* Footer time (read receipt unified below outgoing messages in ChatThread) */}
+                <div className="flex items-center justify-end text-[10.5px] leading-none text-text-faint tabular-nums select-none">
+                    <span>{formattedTime}</span>
+                </div>
             </div>
         </div>
     );

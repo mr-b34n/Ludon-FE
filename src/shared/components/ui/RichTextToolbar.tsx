@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import {
     TextB as faBold,
     TextItalic as faItalic,
@@ -65,6 +67,9 @@ export function RichTextToolbar({
     onAddImage,
 }: RichTextToolbarProps) {
     const { t } = useTranslation();
+    const headingMenuRef = useRef<HTMLDivElement>(null);
+
+    useClickOutside(headingMenuRef, onCloseHeadingMenu, showHeadingMenu);
 
     return (
         <div
@@ -73,7 +78,7 @@ export function RichTextToolbar({
             } text-text-muted select-none`}
         >
             <div className="flex items-center gap-1 flex-wrap">
-                <div className="relative">
+                <div className="relative" ref={headingMenuRef}>
                     <button
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
@@ -82,13 +87,11 @@ export function RichTextToolbar({
                         title={t("editor.textStyle")}
                     >
                         <span>{getBlockLabel(currentBlock, t)}</span>
-                        <FontAwesomeIcon icon={faChevronDown} className="text-[10px] text-text-faint" />
+                        <FontAwesomeIcon weight="bold" icon={faChevronDown} className="text-[10px] text-text-faint" />
                     </button>
 
                     {showHeadingMenu && (
-                        <>
-                            <div className="fixed inset-0 z-40" onClick={onCloseHeadingMenu} />
-                            <div className="absolute left-0 top-full mt-1 z-50 min-w-[150px] bg-surface border border-border rounded-lg shadow-xl py-1 animate-fade-in flex flex-col text-xs font-medium">
+                        <div className="absolute left-0 top-full mt-1 z-50 min-w-[150px] bg-surface border border-border rounded-lg shadow-xl py-1 animate-fade-in flex flex-col text-xs font-medium">
                                 <button
                                     type="button"
                                     onMouseDown={(e) => e.preventDefault()}
@@ -130,7 +133,6 @@ export function RichTextToolbar({
                                     {t("editor.quoteOption")}
                                 </button>
                             </div>
-                        </>
                     )}
                 </div>
 

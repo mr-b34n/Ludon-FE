@@ -1,37 +1,92 @@
-import React, { memo } from "react";
+import React, { memo, useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { EyeSlash as faEyeSlash, File as faFile, DownloadSimple as faDownload } from "@phosphor-icons/react";
-import { formatFileSize } from "../../helpers/postAttachmentLimits";
-import { type PostFileAttachment } from "../../types";
+import { EyeSlash as faEyeSlash, ImageBroken as faImageBroken } from "@phosphor-icons/react";
+
+const ResilientImage = ({
+    src,
+    className,
+    fallbackMinHeight = "min-h-[160px]",
+    unavailableLabel,
+    onFailed,
+}: {
+    src: string;
+    className: string;
+    fallbackMinHeight?: string;
+    unavailableLabel: string;
+    onFailed?: () => void;
+}) => {
+    const [failed, setFailed] = useState(false);
+
+    if (failed || !src) {
+        return (
+            <div className={`w-full h-full ${fallbackMinHeight} bg-surface-inner border border-border/50 rounded-[10px] flex flex-col items-center justify-center gap-1.5 px-3 text-text-faint`}>
+                <FontAwesomeIcon icon={faImageBroken} className="text-xl opacity-70" />
+                <span className="text-[11px] font-medium">{unavailableLabel}</span>
+            </div>
+        );
+    }
+
+    return (
+        <img
+            src={src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={className}
+            onError={() => {
+                setFailed(true);
+                onFailed?.();
+            }}
+        />
+    );
+};
 
 const ImageGallery = memo(({
     images,
+    isDetailView = false,
     onImageClick,
+    t,
 }: {
     images: string[];
+    isDetailView?: boolean;
     onImageClick: (index: number) => void;
+    t: (key: string, options?: Record<string, unknown>) => string;
 }) => {
+    const [failedIndices, setFailedIndices] = useState<Record<number, boolean>>({});
     if (!images || images.length === 0) return null;
 
     const count = images.length;
+    const unavailableLabel = t("post.imageUnavailable", { defaultValue: "Image unavailable" });
+    const markFailed = (idx: number) => {
+        setFailedIndices((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+    };
 
     if (count === 1) {
         return (
             <button
                 type="button"
+                disabled={Boolean(failedIndices[0])}
                 onClick={(e) => {
                     e.stopPropagation();
-                    onImageClick(0);
+                    if (!failedIndices[0]) onImageClick(0);
                 }}
-                aria-label="View image 1"
-                className="block w-full rounded-[8px] overflow-hidden cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                aria-label={t('post.viewImage', { index: 1, defaultValue: 'View image 1' })}
+                className={`block w-full rounded-[10px] overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
+                    failedIndices[0] ? "cursor-default" : "cursor-pointer hover:opacity-95"
+                } ${
+                    isDetailView ? "bg-surface-inner" : ""
+                }`}
             >
-                <img
+                <ResilientImage
                     src={images[0]}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full max-h-[520px] object-cover"
+                    unavailableLabel={unavailableLabel}
+                    fallbackMinHeight="min-h-[220px]"
+                    onFailed={() => markFailed(0)}
+                    className={
+                        isDetailView
+                            ? "w-full max-h-[680px] object-contain mx-auto"
+                            : "w-full max-h-[520px] object-cover"
+                    }
                 />
             </button>
         );
@@ -39,23 +94,26 @@ const ImageGallery = memo(({
 
     if (count === 2) {
         return (
-            <div className="grid grid-cols-2 gap-2 aspect-4/3 sm:aspect-video rounded-[8px] overflow-hidden">
+            <div className="grid grid-cols-2 gap-2 aspect-4/3 sm:aspect-video rounded-[10px] overflow-hidden">
                 {images.slice(0, 2).map((src, idx) => (
                     <button
                         key={`${src}-${idx}`}
                         type="button"
+                        disabled={Boolean(failedIndices[idx])}
                         onClick={(e) => {
                             e.stopPropagation();
-                            onImageClick(idx);
+                            if (!failedIndices[idx]) onImageClick(idx);
                         }}
-                        aria-label={`View image ${idx + 1}`}
-                        className="w-full h-full overflow-hidden cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70"
+                        aria-label={t('post.viewImage', { index: idx + 1, defaultValue: `View image ${idx + 1}` })}
+                        className={`w-full h-full overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70 ${
+                            failedIndices[idx] ? "cursor-default" : "cursor-pointer hover:opacity-95"
+                        }`}
                     >
-                        <img
+                        <ResilientImage
                             src={src}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
+                            unavailableLabel={unavailableLabel}
+                            fallbackMinHeight="min-h-full"
+                            onFailed={() => markFailed(idx)}
                             className="w-full h-full object-cover"
                         />
                     </button>
@@ -66,21 +124,24 @@ const ImageGallery = memo(({
 
     if (count === 3) {
         return (
-            <div className="grid grid-cols-2 gap-2 aspect-4/3 sm:aspect-video rounded-[8px] overflow-hidden">
+            <div className="grid grid-cols-2 gap-2 aspect-4/3 sm:aspect-video rounded-[10px] overflow-hidden">
                 <button
                     type="button"
+                    disabled={Boolean(failedIndices[0])}
                     onClick={(e) => {
                         e.stopPropagation();
-                        onImageClick(0);
+                        if (!failedIndices[0]) onImageClick(0);
                     }}
-                    aria-label="View image 1"
-                    className="w-full h-full overflow-hidden cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70"
+                    aria-label={t('post.viewImage', { index: 1, defaultValue: 'View image 1' })}
+                    className={`w-full h-full overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70 ${
+                        failedIndices[0] ? "cursor-default" : "cursor-pointer hover:opacity-95"
+                    }`}
                 >
-                    <img
+                    <ResilientImage
                         src={images[0]}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
+                        unavailableLabel={unavailableLabel}
+                        fallbackMinHeight="min-h-full"
+                        onFailed={() => markFailed(0)}
                         className="w-full h-full object-cover"
                     />
                 </button>
@@ -89,18 +150,21 @@ const ImageGallery = memo(({
                         <button
                             key={`${src}-${idx + 1}`}
                             type="button"
+                            disabled={Boolean(failedIndices[idx + 1])}
                             onClick={(e) => {
                                 e.stopPropagation();
-                                onImageClick(idx + 1);
+                                if (!failedIndices[idx + 1]) onImageClick(idx + 1);
                             }}
-                            aria-label={`View image ${idx + 2}`}
-                            className="w-full flex-1 min-h-0 overflow-hidden cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70"
+                            aria-label={t('post.viewImage', { index: idx + 2, defaultValue: `View image ${idx + 2}` })}
+                            className={`w-full flex-1 min-h-0 overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70 ${
+                                failedIndices[idx + 1] ? "cursor-default" : "cursor-pointer hover:opacity-95"
+                            }`}
                         >
-                            <img
+                            <ResilientImage
                                 src={src}
-                                alt=""
-                                loading="lazy"
-                                decoding="async"
+                                unavailableLabel={unavailableLabel}
+                                fallbackMinHeight="min-h-full"
+                                onFailed={() => markFailed(idx + 1)}
                                 className="w-full h-full object-cover"
                             />
                         </button>
@@ -111,24 +175,27 @@ const ImageGallery = memo(({
     }
 
     return (
-        <div className="grid grid-cols-2 gap-2 aspect-4/3 sm:aspect-video rounded-[8px] overflow-hidden">
+        <div className="grid grid-cols-2 gap-2 aspect-4/3 sm:aspect-video rounded-[10px] overflow-hidden">
             <div className="flex flex-col gap-2 h-full min-h-0">
                 {[0, 1].map((idx) => (
                     <button
                         key={`${images[idx]}-${idx}`}
                         type="button"
+                        disabled={Boolean(failedIndices[idx])}
                         onClick={(e) => {
                             e.stopPropagation();
-                            onImageClick(idx);
+                            if (!failedIndices[idx]) onImageClick(idx);
                         }}
-                        aria-label={`View image ${idx + 1}`}
-                        className="w-full flex-1 min-h-0 overflow-hidden cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70"
+                        aria-label={t('post.viewImage', { index: idx + 1, defaultValue: `View image ${idx + 1}` })}
+                        className={`w-full flex-1 min-h-0 overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70 ${
+                            failedIndices[idx] ? "cursor-default" : "cursor-pointer hover:opacity-95"
+                        }`}
                     >
-                        <img
+                        <ResilientImage
                             src={images[idx]}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
+                            unavailableLabel={unavailableLabel}
+                            fallbackMinHeight="min-h-full"
+                            onFailed={() => markFailed(idx)}
                             className="w-full h-full object-cover"
                         />
                     </button>
@@ -137,34 +204,54 @@ const ImageGallery = memo(({
             <div className="flex flex-col gap-2 h-full min-h-0">
                 <button
                     type="button"
+                    disabled={Boolean(failedIndices[2])}
                     onClick={(e) => {
                         e.stopPropagation();
-                        onImageClick(2);
+                        if (!failedIndices[2]) onImageClick(2);
                     }}
-                    aria-label="View image 3"
-                    className="w-full flex-1 min-h-0 overflow-hidden cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70"
+                    aria-label={t('post.viewImage', { index: 3, defaultValue: 'View image 3' })}
+                    className={`w-full flex-1 min-h-0 overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70 ${
+                        failedIndices[2] ? "cursor-default" : "cursor-pointer hover:opacity-95"
+                    }`}
                 >
-                    <img
+                    <ResilientImage
                         src={images[2]}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
+                        unavailableLabel={unavailableLabel}
+                        fallbackMinHeight="min-h-full"
+                        onFailed={() => markFailed(2)}
                         className="w-full h-full object-cover"
                     />
                 </button>
                 <button
                     type="button"
-                    className="relative w-full flex-1 min-h-0 overflow-hidden cursor-pointer hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70"
+                    disabled={Boolean(failedIndices[3]) && count <= 4}
+                    className={`relative w-full flex-1 min-h-0 overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/70 ${
+                        failedIndices[3] && count <= 4 ? "cursor-default" : "cursor-pointer hover:opacity-95"
+                    }`}
                     onClick={(e) => {
                         e.stopPropagation();
-                        onImageClick(3);
+                        if (!failedIndices[3] || count > 4) onImageClick(3);
                     }}
-                    aria-label={count > 4 ? `View image 4 and ${count - 4} more` : "View image 4"}
+                    aria-label={
+                        count > 4
+                            ? t('post.viewMoreImages', {
+                                  index: 4,
+                                  more: count - 4,
+                                  defaultValue: `View image 4 and ${count - 4} more`,
+                              })
+                            : t('post.viewImage', { index: 4, defaultValue: 'View image 4' })
+                    }
                 >
-                    <img src={images[3]} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <ResilientImage
+                        src={images[3]}
+                        unavailableLabel={unavailableLabel}
+                        fallbackMinHeight="min-h-full"
+                        onFailed={() => markFailed(3)}
+                        className="w-full h-full object-cover"
+                    />
                     {count > 4 && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                            <span className="text-white text-xl font-bold">+{count - 4}</span>
+                            <span className="text-white text-xl font-bold tabular-nums">+{count - 4}</span>
                         </div>
                     )}
                 </button>
@@ -173,36 +260,9 @@ const ImageGallery = memo(({
     );
 });
 
-const FileAttachments = memo(({ files }: { files: PostFileAttachment[] }) => {
-    if (!files || files.length === 0) return null;
-
-    return (
-        <div className="flex flex-col gap-1.5">
-            {files.map((file) => (
-                <a
-                    key={file.id}
-                    href={file.url}
-                    download={file.name}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex flex-row items-center gap-2.5 px-3 py-2 rounded-[8px] bg-surface-hover/60 hover:bg-surface-hover transition-colors"
-                >
-                    <FontAwesomeIcon icon={faFile} className="text-primary text-sm shrink-0" />
-                    <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-text truncate">{file.name}</p>
-                        {file.size > 0 && (
-                            <p className="text-[10px] text-text-faint">{formatFileSize(file.size)}</p>
-                        )}
-                    </div>
-                    <FontAwesomeIcon icon={faDownload} className="text-text-faint text-xs shrink-0" />
-                </a>
-            ))}
-        </div>
-    );
-});
-
 export interface PostMediaProps {
     images?: string[];
-    files?: PostFileAttachment[];
+    isDetailView?: boolean;
     isSpoiler?: boolean;
     isNsfw?: boolean;
     isRevealed: boolean;
@@ -213,7 +273,7 @@ export interface PostMediaProps {
 
 export const PostMedia = memo(({
     images,
-    files,
+    isDetailView = false,
     isSpoiler = false,
     isNsfw = false,
     isRevealed,
@@ -222,9 +282,8 @@ export const PostMedia = memo(({
     t,
 }: PostMediaProps) => {
     const hasImages = images && images.length > 0;
-    const hasFiles = files && files.length > 0;
 
-    if (!hasImages && !hasFiles) return null;
+    if (!hasImages) return null;
 
     const hasWarning = isSpoiler || isNsfw;
 
@@ -252,15 +311,13 @@ export const PostMedia = memo(({
                 </button>
             )}
 
-            <div className={hasWarning && !isRevealed ? "blur-2xl select-none pointer-events-none" : "transition-all duration-300"}>
-                {hasImages && (
-                    <ImageGallery images={images} onImageClick={onImageClick} />
-                )}
-                {hasFiles && (
-                    <div className={hasImages ? "mt-2.5" : ""}>
-                        <FileAttachments files={files} />
-                    </div>
-                )}
+            <div className={hasWarning && !isRevealed ? "blur-2xl select-none pointer-events-none" : "transition-[filter,opacity] duration-300"}>
+                <ImageGallery
+                    images={images}
+                    isDetailView={isDetailView}
+                    onImageClick={onImageClick}
+                    t={t}
+                />
             </div>
         </div>
     );

@@ -337,7 +337,7 @@ export const vi_settings = {
         }
     },
     search: {
-        placeholder: "Nhập tên game, cộng đồng, nội dung bài viết, người dùng hoặc #hashtag...",
+        placeholder: "Tìm game, bài viết, cộng đồng…",
         recent: "Tìm kiếm gần đây",
         noResults: "Không tìm thấy kết quả phù hợp",
         clear: "Xóa",

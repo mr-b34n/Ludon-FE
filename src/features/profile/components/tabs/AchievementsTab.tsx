@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AppIcon } from "@/shared/components/ui/Icon";
+import { EmptyState, TabBar } from "@/shared/components/ui";
 import { Trophy, CheckCircle, Lock } from "@phosphor-icons/react";
 import type { Badge } from "../../types";
 import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
@@ -62,33 +63,25 @@ export const AchievementsTab = ({ badges, t: propT }: AchievementsTabProps) => {
             </div>
 
             {/* Category Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-                {categories.map((cat) => {
-                    const isSelected = selectedCategory === cat;
-                    return (
-                        <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setSelectedCategory(cat)}
-                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                                isSelected
-                                    ? "bg-primary-soft text-primary font-bold"
-                                    : "bg-surface-inner text-text-muted hover:text-text hover:bg-surface-hover"
-                            }`}
-                        >
-                            {getCategoryLabel(cat)}
-                        </button>
-                    );
-                })}
-            </div>
+            <TabBar
+                items={categories.map((cat) => ({ id: cat, label: getCategoryLabel(cat) }))}
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                ariaLabel={t("profile.badgesHeaderTitle")}
+                variant="pill"
+                layout="scroll"
+            />
 
             {/* Badges Grid */}
             {filteredBadges.length === 0 ? (
-                <div className="w-full bg-surface-inner rounded-2xl p-10 text-center flex flex-col items-center justify-center gap-2">
-                    <AppIcon icon={Trophy} className="text-2xl text-text-faint" />
-                    <h4 className="text-sm font-bold text-text">{t("profile.empty.achievementsTitle")}</h4>
-                    <p className="text-xs text-text-muted">{t("profile.empty.achievementsDesc")}</p>
-                </div>
+                <EmptyState
+                    variant="inner"
+                    className="py-10 px-6"
+                    icon={<AppIcon icon={Trophy} />}
+                    iconClassName="bg-surface text-text-faint"
+                    title={t("profile.empty.achievementsTitle")}
+                    description={t("profile.empty.achievementsDesc")}
+                />
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {filteredBadges.map((badge) => {

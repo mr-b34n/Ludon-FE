@@ -1,8 +1,14 @@
 import { useMemo, useState } from "react";
-import { Laptop, CircleNotch as Loader2, SignOut as LogOut } from "@phosphor-icons/react";
+import { Laptop, SignOut as LogOut } from "@phosphor-icons/react";
 import type { UserSessionDto, UserSessionsResponseDto } from "@/shared/api/types";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { Button } from "@/shared/components/ui/button";
+import {
+    Button,
+    Badge,
+    SectionHeader,
+    Spinner,
+    ErrorState,
+} from "@/shared/components/ui";
 import {
     parseSessionDeviceInfo,
     formatSessionDateTime,
@@ -101,75 +107,78 @@ export function ActiveSessionsSection({
 
     return (
         <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-2">
-                    <Laptop className="size-4 text-primary" />
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-text">
-                        {t("settings.account.activeSessions", { defaultValue: "Thiết bị & Phiên làm việc" })}
+            <SectionHeader
+                icon={<Laptop className="size-4 text-primary" />}
+                title={
+                    <span className="inline-flex items-center gap-2 flex-wrap">
+                        <span>{t("settings.account.activeSessions", { defaultValue: "Thiết bị & Phiên làm việc" })}</span>
+                        <Badge variant="neutral" size="xs">
+                            {t("settings.account.activeCount", {
+                                count: totalActiveSessionsCount,
+                                defaultValue: `${totalActiveSessionsCount} đang hoạt động`,
+                            })}
+                        </Badge>
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-surface text-text-muted">
-                        {t("settings.account.activeCount", {
-                            count: totalActiveSessionsCount,
-                            defaultValue: `${totalActiveSessionsCount} đang hoạt động`,
-                        })}
-                    </span>
-                </div>
-
-                {hasActiveOtherSessions && (
-                    confirmingRevokeAll ? (
-                        <div className="flex items-center gap-1.5">
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                size="xs"
-                                disabled={isRevokingAll}
-                                onClick={() => setConfirmingRevokeAll(false)}
-                                className="font-semibold"
-                            >
-                                {t("common.cancel", { defaultValue: "Hủy" })}
-                            </Button>
+                }
+                className="flex-wrap"
+                action={
+                    hasActiveOtherSessions ? (
+                        confirmingRevokeAll ? (
+                            <div className="flex items-center gap-1.5">
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="xs"
+                                    disabled={isRevokingAll}
+                                    onClick={() => setConfirmingRevokeAll(false)}
+                                    className="font-semibold"
+                                >
+                                    {t("common.cancel", { defaultValue: "Hủy" })}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="xs"
+                                    disabled={isRevokingAll || Boolean(revokingSessionId)}
+                                    onClick={() => {
+                                        setConfirmingRevokeAll(false);
+                                        onRevokeAllOtherSessions();
+                                    }}
+                                    className="gap-1.5 font-bold"
+                                >
+                                    {isRevokingAll ? <Spinner size="xs" /> : <LogOut weight="bold" className="size-3" />}
+                                    <span>{t("common.confirm", { defaultValue: "Xác nhận thu hồi tất cả" })}</span>
+                                </Button>
+                            </div>
+                        ) : (
                             <Button
                                 type="button"
                                 variant="destructive"
                                 size="xs"
                                 disabled={isRevokingAll || Boolean(revokingSessionId)}
-                                onClick={() => {
-                                    setConfirmingRevokeAll(false);
-                                    onRevokeAllOtherSessions();
-                                }}
+                                onClick={() => setConfirmingRevokeAll(true)}
                                 className="gap-1.5 font-bold"
                             >
-                                {isRevokingAll ? <Loader2 className="size-3 animate-spin" /> : <LogOut className="size-3" />}
-                                <span>{t("common.confirm", { defaultValue: "Xác nhận thu hồi tất cả" })}</span>
+                                {isRevokingAll ? <Spinner size="xs" /> : <LogOut weight="bold" className="size-3" />}
+                                <span>{t("settings.account.revokeAllOtherSessions", { defaultValue: "Thu hồi tất cả phiên khác" })}</span>
                             </Button>
-                        </div>
-                    ) : (
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            size="xs"
-                            disabled={isRevokingAll || Boolean(revokingSessionId)}
-                            onClick={() => setConfirmingRevokeAll(true)}
-                            className="gap-1.5 font-bold"
-                        >
-                            {isRevokingAll ? <Loader2 className="size-3 animate-spin" /> : <LogOut className="size-3" />}
-                            <span>{t("settings.account.revokeAllOtherSessions", { defaultValue: "Thu hồi tất cả phiên khác" })}</span>
-                        </Button>
-                    )
-                )}
-            </div>
+                        )
+                    ) : undefined
+                }
+            />
 
             {sessionsLoading ? (
                 <div className="p-8 text-center text-xs text-text-muted space-y-2">
-                    <Loader2 className="size-5 animate-spin text-primary mx-auto" />
+                    <Spinner size="md" className="text-primary mx-auto" />
                     <p>{t("common.loading", { defaultValue: "Đang tải thông tin phiên..." })}</p>
                 </div>
             ) : sessionsError ? (
-                <div className="p-6 text-center text-xs text-rose-400 bg-rose-500/10 rounded-xl font-medium">
-                    {t("settings.account.sessionsLoadError", {
+                <ErrorState
+                    variant="compact"
+                    message={t("settings.account.sessionsLoadError", {
                         defaultValue: "Không thể tải danh sách phiên đăng nhập. Vui lòng thử lại sau.",
                     })}
-                </div>
+                />
             ) : (
                 <div className="space-y-4">
                     <div className="p-4 sm:p-4.5 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent space-y-2 shadow-xs">
@@ -187,9 +196,9 @@ export function ActiveSessionsSection({
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs font-bold text-text truncate">{currentInfo.name}</span>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 shrink-0">
+                                        <Badge variant="primary" size="xs">
                                             {t("settings.account.currentBadge", { defaultValue: "Thiết bị này" })}
-                                        </span>
+                                        </Badge>
                                     </div>
                                 </div>
                             </div>
@@ -224,9 +233,9 @@ export function ActiveSessionsSection({
                     </div>
 
                     <div className="space-y-2 pt-1">
-                        <div className="text-[11px] font-extrabold text-text-muted uppercase tracking-wider">
-                            {t("settings.account.otherSessionsTitle", { defaultValue: "Các phiên đăng nhập khác" })} ({activeOtherSessions.length})
-                        </div>
+                        <SectionHeader
+                            title={`${t("settings.account.otherSessionsTitle", { defaultValue: "Các phiên đăng nhập khác" })} (${activeOtherSessions.length})`}
+                        />
 
                         {activeOtherSessions.length > 0 ? (
                             <div className="space-y-2">
@@ -300,7 +309,7 @@ export function ActiveSessionsSection({
                                                             }}
                                                             className="font-bold"
                                                         >
-                                                            {isRevoking && <Loader2 className="size-3 animate-spin" />}
+                                                            {isRevoking && <Spinner size="xs" />}
                                                             <span>{t("common.confirm", { defaultValue: "Xác nhận" })}</span>
                                                         </Button>
                                                     </div>
@@ -313,7 +322,7 @@ export function ActiveSessionsSection({
                                                         onClick={() => setConfirmingSessionId(session.id)}
                                                         className="font-bold"
                                                     >
-                                                        {isRevoking && <Loader2 className="size-3 animate-spin" />}
+                                                        {isRevoking && <Spinner size="xs" />}
                                                         <span>{t("settings.account.revokeSession", { defaultValue: "Thu hồi" })}</span>
                                                     </Button>
                                                 )}

@@ -2,8 +2,6 @@ import React from "react";
 import {
     Envelope as Mail,
     Lock,
-    Eye,
-    EyeSlash as EyeOff,
     ArrowLeft,
     CheckCircle as CheckCircle2,
     WarningCircle as AlertCircle,
@@ -17,7 +15,7 @@ import {
     Check,
 } from "@phosphor-icons/react";
 import { PasswordRequirements } from "../PasswordRequirements";
-import { TabBar } from "@/shared/components/ui/TabBar";
+import { PasswordInput, TabBar } from "@/shared/components/ui";
 import type { AuthMode } from "../../types";
 import type { LegalDocType } from "@/shared/constants/legal";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
@@ -34,7 +32,6 @@ interface AuthFormCardProps {
     mode: AuthMode;
     enableOAuth: boolean;
     isLoading: boolean;
-    isShowPassword: boolean;
     isPasswordMatched: boolean;
     agreeTerms: boolean;
     sessionExpired: boolean;
@@ -43,7 +40,6 @@ interface AuthFormCardProps {
     formData: AuthFormData;
     onSwitchMode: (mode: AuthMode) => void;
     onInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-    onToggleShowPassword: () => void;
     onToggleAgreeTerms: (checked: boolean) => void;
     onOpenLegal: (doc: LegalDocType) => void;
     onGoogleLogin: () => void;
@@ -55,7 +51,6 @@ export function AuthFormCard({
     mode,
     enableOAuth,
     isLoading,
-    isShowPassword,
     isPasswordMatched,
     agreeTerms,
     sessionExpired,
@@ -64,7 +59,6 @@ export function AuthFormCard({
     formData,
     onSwitchMode,
     onInputChange,
-    onToggleShowPassword,
     onToggleAgreeTerms,
     onOpenLegal,
     onGoogleLogin,
@@ -72,7 +66,7 @@ export function AuthFormCard({
     t,
 }: AuthFormCardProps) {
     return (
-        <div className="w-full max-w-[420px] sm:max-w-[440px] bg-surface border border-border/60 rounded-2xl p-5 sm:p-6 shadow-xl shadow-black/20 flex flex-col gap-4 animate-fade-in relative overflow-hidden outline-none ring-0">
+        <div className="w-full max-w-[420px] sm:max-w-[440px] bg-surface border border-border/80 dark:border-border/70 rounded-2xl p-5 sm:p-6 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.08),0_2px_6px_rgba(15,23,42,0.04)] dark:shadow-xl dark:shadow-black/20 flex flex-col gap-4 animate-fade-in relative overflow-hidden">
             {mode === "login" || mode === "register" ? (
                 <div className="flex flex-col gap-3.5">
                     <div className="text-center">
@@ -94,7 +88,7 @@ export function AuthFormCard({
                                 type="button"
                                 onClick={onGoogleLogin}
                                 disabled={isLoading}
-                                className="w-full h-10 px-4 rounded-xl bg-surface-inner hover:bg-surface-hover border border-border/60 text-text transition-all flex items-center justify-center gap-2.5 text-xs font-semibold cursor-pointer shadow-xs active:scale-[0.99] disabled:opacity-50"
+                                className="w-full h-10 px-4 rounded-xl bg-surface-inner hover:bg-surface-hover border border-border/60 text-text transition-colors flex items-center justify-center gap-2.5 text-xs font-semibold cursor-pointer shadow-xs active:scale-[0.99] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
                                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z" />
@@ -134,7 +128,7 @@ export function AuthFormCard({
                         onClick={() => onSwitchMode("login")}
                         className="self-start inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text transition-colors cursor-pointer mb-1"
                     >
-                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
                         <span>{t("auth.backToLogin", { defaultValue: "Quay lại đăng nhập" })}</span>
                     </button>
 
@@ -185,26 +179,21 @@ export function AuthFormCard({
                 {(mode === "login" || mode === "register" || mode === "forgot-password") && (
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor="email" className="text-xs font-semibold text-text-muted">
-                            {mode === "login"
-                                ? t("auth.emailOrUsernameLabel", { defaultValue: "Email hoặc Tên đăng nhập" })
-                                : t("auth.emailLabel", { defaultValue: "Địa chỉ Email" })}
+                            {t("auth.emailLabel", { defaultValue: "Địa chỉ Email" })}
                         </label>
                         <div className="relative flex items-center">
                             <Mail className="w-4 h-4 text-text-faint absolute left-3 pointer-events-none" />
                             <input
                                 id="email"
-                                type={mode === "login" ? "text" : "email"}
+                                type="email"
                                 value={formData.email}
                                 onChange={onInputChange}
-                                placeholder={
-                                    mode === "login"
-                                        ? t("auth.emailLoginPlaceholder", { defaultValue: "gamer@ludon.com hoặc username" })
-                                        : t("auth.emailPlaceholder", { defaultValue: "gamer@ludon.com" })
-                                }
+                                placeholder={t("auth.emailPlaceholder", { defaultValue: "gamer@ludon.com" })}
                                 disabled={isLoading}
-                                autoComplete={mode === "login" ? "username" : "email"}
+                                autoComplete="email"
+                                spellCheck={false}
                                 required
-                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none text-sm text-text placeholder:text-text-faint transition-all"
+                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none text-sm text-text placeholder:text-text-faint transition-colors"
                             />
                         </div>
                     </div>
@@ -228,7 +217,7 @@ export function AuthFormCard({
                                 disabled={isLoading}
                                 autoComplete="one-time-code"
                                 required
-                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-all"
+                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-colors"
                             />
                         ) : (
                             <div className="relative flex items-center">
@@ -242,7 +231,7 @@ export function AuthFormCard({
                                     disabled={isLoading}
                                     autoComplete="one-time-code"
                                     required
-                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none text-sm font-mono text-text placeholder:text-text-faint transition-all"
+                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none text-sm font-mono text-text placeholder:text-text-faint transition-colors"
                                 />
                             </div>
                         )}
@@ -261,39 +250,25 @@ export function AuthFormCard({
                                 <button
                                     type="button"
                                     onClick={() => onSwitchMode("forgot-password")}
-                                    className="text-xs text-text-muted hover:text-primary transition-colors cursor-pointer"
+                                    className="text-xs text-text-muted hover:text-primary transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 >
                                     {t("auth.forgotPasswordLink", { defaultValue: "Quên mật khẩu?" })}
                                 </button>
                             )}
                         </div>
 
-                        <div className="relative flex items-center">
-                            <Lock className="w-4 h-4 text-text-faint absolute left-3 pointer-events-none" />
-                            <input
-                                id="password"
-                                type={isShowPassword ? "text" : "password"}
-                                value={formData.password}
-                                onChange={onInputChange}
-                                placeholder="••••••••"
-                                disabled={isLoading}
-                                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                                required
-                                className="w-full h-10 pl-9 pr-10 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none text-sm text-text placeholder:text-text-faint transition-all"
-                            />
-                            <button
-                                type="button"
-                                onClick={onToggleShowPassword}
-                                aria-label={
-                                    isShowPassword
-                                        ? t("auth.hidePassword", { defaultValue: "Ẩn mật khẩu" })
-                                        : t("auth.showPassword", { defaultValue: "Hiển thị mật khẩu" })
-                                }
-                                className="absolute right-3 text-text-faint hover:text-text p-1 transition-colors cursor-pointer"
-                            >
-                                {isShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            </button>
-                        </div>
+                        <PasswordInput
+                            key={`${mode}-password`}
+                            id="password"
+                            value={formData.password}
+                            onChange={onInputChange}
+                            placeholder="••••••••"
+                            disabled={isLoading}
+                            autoComplete={mode === "login" ? "current-password" : "new-password"}
+                            required
+                            leftIcon={<Lock className="w-4 h-4 text-text-faint" />}
+                            className="h-10 py-0 focus:border-primary focus:ring-2 focus:ring-primary/30"
+                        />
 
                         {(mode === "register" || mode === "reset-password") && (
                             <PasswordRequirements password={formData.password} />
@@ -315,7 +290,7 @@ export function AuthFormCard({
                                 >
                                     {isPasswordMatched ? (
                                         <>
-                                            <Check className="w-3 h-3" />
+                                            <Check weight="bold" className="w-3 h-3" />
                                             <span>{t("auth.passwordMatch", { defaultValue: "Khớp" })}</span>
                                         </>
                                     ) : (
@@ -324,24 +299,22 @@ export function AuthFormCard({
                                 </span>
                             )}
                         </div>
-                        <div className="relative flex items-center">
-                            <Lock className="w-4 h-4 text-text-faint absolute left-3 pointer-events-none" />
-                            <input
-                                id="confirmPassword"
-                                type={isShowPassword ? "text" : "password"}
-                                value={formData.confirmPassword}
-                                onChange={onInputChange}
-                                placeholder="••••••••"
-                                disabled={isLoading}
-                                autoComplete="new-password"
-                                required
-                                className={`w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border outline-none text-sm text-text placeholder:text-text-faint transition-all ${
-                                    isPasswordMatched || !formData.confirmPassword
-                                        ? "border-border/60 focus:border-primary focus:ring-1 focus:ring-primary/30"
-                                        : "border-rose-500/80 bg-rose-500/5 focus:border-rose-500 focus:ring-1 focus:ring-rose-500/30"
-                                }`}
-                            />
-                        </div>
+                        <PasswordInput
+                            key={`${mode}-confirmPassword`}
+                            id="confirmPassword"
+                            value={formData.confirmPassword}
+                            onChange={onInputChange}
+                            placeholder="••••••••"
+                            disabled={isLoading}
+                            autoComplete="new-password"
+                            required
+                            leftIcon={<Lock className="w-4 h-4 text-text-faint" />}
+                            className={
+                                isPasswordMatched || !formData.confirmPassword
+                                    ? "h-10 py-0 focus:border-primary focus:ring-2 focus:ring-primary/30"
+                                    : "h-10 py-0 border-rose-500/80 bg-rose-500/5 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30"
+                            }
+                        />
                     </div>
                 )}
 
@@ -389,7 +362,7 @@ export function AuthFormCard({
                 <button
                     type="submit"
                     disabled={isLoading || (mode === "register" && !agreeTerms)}
-                    className="relative overflow-hidden w-full h-11 rounded-xl active:scale-[0.99] text-white text-sm font-bold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 mt-2 disabled:opacity-50 outline-none focus:outline-none ring-0 focus:ring-0 bg-primary hover:bg-primary-hover shadow-primary/20"
+                    className="relative overflow-hidden w-full h-11 rounded-xl active:scale-[0.99] text-white text-sm font-bold transition-[background-color,transform] cursor-pointer flex items-center justify-center gap-2 mt-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface bg-primary hover:bg-primary-hover"
                 >
                     {isLoading ? (
                         <div className="relative w-full h-full flex items-center justify-center gap-2 overflow-hidden px-3">
@@ -401,7 +374,7 @@ export function AuthFormCard({
                         </div>
                     ) : mode === "login" ? (
                         <>
-                            <LogIn className="w-4 h-4" />
+                            <LogIn weight="bold" className="w-4 h-4" />
                             <span>{t("auth.btnLoginNow", { defaultValue: "Đăng nhập ngay" })}</span>
                         </>
                     ) : mode === "register" ? (

@@ -1,9 +1,11 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo, useCallback } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { CaretDown as faChevronDown, Check as faCheck } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { type CommunityData } from "@/features/community/types";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
+import { SearchInput } from "@/shared/components/ui";
 
 export interface CommunitySelectorProps {
     value: number | string | null;
@@ -36,22 +38,16 @@ export const CommunitySelector: React.FC<CommunitySelectorProps> = ({
         );
     }, [communities, filterQuery]);
 
+    const handleClose = useCallback(() => setIsOpen(false), []);
+
     useRegisterOverlay({
         id: "create-post-community-selector",
         isOpen,
-        onClose: () => setIsOpen(false),
+        onClose: handleClose,
         priority: 120,
     });
 
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+    useClickOutside(dropdownRef, handleClose, isOpen, { listenEscape: false });
 
     return (
         <div className="relative inline-block" ref={dropdownRef}>
@@ -87,7 +83,7 @@ export const CommunitySelector: React.FC<CommunitySelectorProps> = ({
                             {t('feed.selectCommunityPlaceholder')}
                         </span>
                     )}
-                    <FontAwesomeIcon
+                    <FontAwesomeIcon weight="bold"
                         icon={faChevronDown}
                         className={`text-[9px] text-text-faint group-hover:text-text-muted transition-transform ml-0.5 ${
                             isOpen ? "rotate-180 text-primary" : ""
@@ -106,14 +102,14 @@ export const CommunitySelector: React.FC<CommunitySelectorProps> = ({
             {isOpen && (
                 <div className="absolute top-full left-0 mt-2 w-64 sm:w-72 bg-surface border border-border rounded-xl shadow-2xl z-50 overflow-hidden animate-fade-in p-1.5 flex flex-col gap-1 max-h-72">
                     {communities.length > 5 && (
-                        <div className="px-2 py-1 border-b border-border/60">
-                            <input
-                                type="text"
+                        <div className="p-1">
+                            <SearchInput
                                 value={filterQuery}
-                                onChange={(e) => setFilterQuery(e.target.value)}
+                                onChange={setFilterQuery}
                                 placeholder={t('feed.searchCommunitiesPlaceholder')}
-                                className="w-full bg-transparent border-none outline-none text-xs text-text placeholder:text-text-faint/50 py-0.5"
                                 autoFocus
+                                className="rounded-lg"
+                                inputClassName="py-1.5 text-xs"
                             />
                         </div>
                     )}

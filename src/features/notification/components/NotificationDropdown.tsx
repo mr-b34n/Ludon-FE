@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
-import { TabBar } from "@/shared/components/ui/TabBar";
+import { UserAvatar, TabBar, EmptyState } from "@/shared/components/ui";
 import { isRealAvatarUrl } from "@/shared/components/ui/avatarUtils";
 import { Heart as faHeart, Chat as faComment, At as faAt, UserPlus as faUserPlus, Bell as faBell, Megaphone as faBullhorn, Checks as faCheckDouble, Trash as faTrash, X as faXmark, Circle as faCircle } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
@@ -117,15 +116,14 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
 
             <div className="flex-1 overflow-y-auto divide-y divide-border/40 scrollbar-thin max-h-[60vh]">
                 {filteredNotifications.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                        <div className="w-12 h-12 rounded-full bg-bg flex items-center justify-center text-text-faint text-lg mb-2">
-                            <FontAwesomeIcon icon={faBell} />
-                        </div>
-                        <p className="font-bold text-text-muted text-sm">{t('notification.empty')}</p>
-                        <p className="text-xs text-text-faint mt-0.5">
-                            {filter === "unread" ? t('notification.emptyUnread') : t('notification.emptyAll')}
-                        </p>
-                    </div>
+                    <EmptyState
+                        variant="plain"
+                        className="py-12"
+                        icon={<FontAwesomeIcon icon={faBell} />}
+                        iconClassName="w-12 h-12 rounded-full bg-bg text-text-faint text-lg"
+                        title={t('notification.empty')}
+                        description={filter === "unread" ? t('notification.emptyUnread') : t('notification.emptyAll')}
+                    />
                 ) : (
                     filteredNotifications.map((item) => (
                         <div

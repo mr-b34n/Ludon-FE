@@ -46,7 +46,11 @@ export function SearchGamesSection({
             <div className="flex flex-col gap-1.5">
                 {games.map((game) => {
                     const normalizedSlug = game.slug.trim().toLowerCase();
-                    const isFollowed = followedSlugs.some((s) => s.trim().toLowerCase() === normalizedSlug);
+                    const appidAlias = game.appid ? String(game.appid).toLowerCase() : null;
+                    const isFollowed = followedSlugs.some((s) => {
+                        const lower = s.trim().toLowerCase();
+                        return lower === normalizedSlug || (appidAlias !== null && lower === appidAlias);
+                    });
                     const followLabel = isFollowed ? t("game.followed") : t("game.follow");
                     return (
                         <div
@@ -112,7 +116,7 @@ export function SearchGamesSection({
                                         : "bg-surface-inner hover:bg-surface-hover text-text"
                                 }`}
                             >
-                                {isFollowed ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                                {isFollowed ? <Check weight="bold" className="w-3 h-3" /> : <Plus weight="bold" className="w-3 h-3" />}
                                 <span className="hidden sm:inline">
                                     {followLabel}
                                 </span>

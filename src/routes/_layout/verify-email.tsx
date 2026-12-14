@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
+import { Spinner } from "@/shared/components/ui";
 import { Shield as faShieldHalved, CheckCircle as faCheckCircle, XCircle as faCircleXmark, ArrowRight as faArrowRight } from "@phosphor-icons/react";
 import { useAuthStore } from "@/features/auth";
-import { authApi } from "@/shared/api";
+import { authApi, performTokenRefresh } from "@/shared/api";
 import { queryClient } from "@/shared/lib/queryClient";
 import { QUERY_KEYS } from "@/shared/api/useQueries";
 import { useTranslation } from "@/shared/hooks/useTranslate";
@@ -77,6 +78,7 @@ function VerifyEmailRoutePage() {
                         setUpdatedEmail(res.email);
                         if (useAuthStore.getState().user) {
                             updateUser({ email: res.email, isVerified: true });
+                            await performTokenRefresh().catch(() => null);
                         }
                     }
                     void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myProfile });
@@ -97,6 +99,9 @@ function VerifyEmailRoutePage() {
             if (!isMountedRef.current) return;
 
             if (res.success) {
+                if (useAuthStore.getState().user) {
+                    await performTokenRefresh().catch(() => null);
+                }
                 setStatus("success");
             } else {
                 // If user in store is already marked as verified, treat as success
@@ -128,7 +133,9 @@ function VerifyEmailRoutePage() {
                         <p className="text-xs text-text-muted">
                             {t("auth.verifyEmailPageSubtitle", { defaultValue: "Vui lòng chờ trong giây lát trong khi hệ thống kiểm tra token xác thực." })}
                         </p>
-                        <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto pt-2" />
+                        <div className="flex justify-center pt-2">
+                            <Spinner size="lg" className="text-amber-400" />
+                        </div>
                     </div>
                 )}
 

@@ -1,3 +1,31 @@
+export type PostType = "standard" | "poll" | "link";
+
+export interface PostPollOptionDto {
+    id: string;
+    label: string;
+    position: number;
+    votesCount: number;
+}
+
+export interface PostPollDto {
+    allowMultiple: boolean;
+    expiresAt: string | null;
+    isExpired: boolean;
+    totalVoters: number;
+    userVotedOptionIds: string[];
+    options: PostPollOptionDto[];
+}
+
+export interface CreatePostPollDto {
+    options: string[];
+    allowMultiple?: boolean;
+    durationHours?: number | null;
+}
+
+export interface VotePostPollDto {
+    optionIds: string[];
+}
+
 export interface PostCommunityDto {
     id: string;
     name: string;
@@ -7,6 +35,7 @@ export interface PostCommunityDto {
 
 export interface PostDto {
     id: string;
+    type?: PostType;
     authorId: string;
     communityId: string;
     community?: PostCommunityDto | null;
@@ -20,6 +49,8 @@ export interface PostDto {
     };
     title?: string;
     content: string;
+    linkUrl?: string | null;
+    poll?: PostPollDto | null;
     images?: string[];
     tags?: string[];
     gameTag?: string;
@@ -42,8 +73,11 @@ export interface PostDto {
 
 export interface CreatePostDto {
     communityId: string;
+    type?: PostType;
     title?: string;
-    content: string;
+    content?: string;
+    linkUrl?: string;
+    poll?: CreatePostPollDto;
     images?: string[];
     tags?: string[];
     gameTag?: string;
@@ -54,6 +88,7 @@ export interface CreatePostDto {
 export interface UpdatePostDto {
     title?: string;
     content?: string;
+    linkUrl?: string;
     images?: string[];
     tags?: string[];
     gameTag?: string;
@@ -171,6 +206,7 @@ export interface ReportDto {
     reporterId?: string;
     status?: ReportStatus;
     reason: string;
+    description?: string;
     communityId?: string;
     communityName?: string;
     moderatorNote?: string;
@@ -192,6 +228,12 @@ export interface ReportDto {
     comment?: {
         id?: string;
         content?: string;
+    };
+    targetUser?: {
+        id?: string;
+        name?: string;
+        username?: string;
+        avatarUrl?: string;
     };
     history?: ReportHistoryItemDto[];
 }
@@ -218,6 +260,7 @@ export interface ResolveReportDto {
 }
 
 export interface GetReportsParams {
+    communityId?: string;
     targetType?: ReportTargetType | string;
     targetId?: string;
     postId?: string;

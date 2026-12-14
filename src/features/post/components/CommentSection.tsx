@@ -5,12 +5,11 @@ import {
     Lock as faLock,
     Shield as faShieldHalved,
     Warning as faTriangleExclamation,
-    CircleNotch as faSpinner,
     Chats as faCommentsIcon,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { EmptyState, ErrorState, Skeleton, Spinner, TabBar, UserAvatar } from "@/shared/components/ui";
 import { toast } from "@/shared/store/useToastStore";
 import { useAuthStore } from "@/features/auth";
 import { usePostsStore } from "../store/usePostsStore";
@@ -44,12 +43,19 @@ import { CommentItem } from "./comments/CommentItem";
 
 export type { CommentData };
 
-const COMMENTS_PAGE_SIZE = 6;
+const COMMENTS_PAGE_SIZE = 10;
 
 export const CommentSection = ({ postId }: CommentSectionProps) => {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
-    const post = usePostsStore((state) => state.getPostById(postId));
+    const storedPost = usePostsStore((state) =>
+        state.posts.find((p) => String(p.id) === String(postId))
+    );
+    const postOverride = usePostsStore((state) => state.overrides[String(postId)]);
+    const post = useMemo(
+        () => (storedPost && postOverride ? { ...storedPost, ...postOverride } : storedPost),
+        [storedPost, postOverride]
+    );
     const isCommentsAllowed = post?.allowComments !== false && !post?.locked;
     const [isSubmittingMain, setIsSubmittingMain] = useState(false);
     const [sortBy, setSortBy] = useState<"top" | "newest">("top");
@@ -251,7 +257,7 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
 
         const remoteImageUrl = uploadedImageUrl && /^https?:\/\//i.test(uploadedImageUrl) ? uploadedImageUrl : undefined;
         const tempId = `temp-root-${postId}-${Date.now()}`;
-        const newComment = buildOptimisticComment(tempId, textContent, 0, uploadedImageUrl);
+        const newComment = buildOptimisticComment(tempId, textContent, 1, uploadedImageUrl);
 
         setOptimisticRootsByPost((prev) => ({
             ...prev,
@@ -300,8 +306,8 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
     const handleAddSubReply = async (parentId: string | number, text: string, image?: string) => {
         if (isTempCommentId(parentId)) return;
         const parentComment = findCommentInTree(displayedComments, parentId);
-        const parentDepth = parentComment ? (parentComment.depth ?? 0) : 0;
-        const nextDepth = Math.min(parentDepth + 1, 2);
+        const parentDepth = parentComment ? (parentComment.depth ?? 1) : 1;
+        const nextDepth = Math.min(parentDepth + 1, 3);
 
         const tempSubId = `sub-${Date.now()}`;
         const newSubReply = buildOptimisticComment(tempSubId, text, nextDepth, image, String(parentId));
@@ -400,39 +406,35 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
     };
 
     return (
-        <div className="w-full flex flex-col pt-4 mt-2 border-t border-border">
-            <div className="flex items-center justify-between px-4 mb-4">
-                <h3 className="font-bold text-lg text-text">
-                    {t("comment.title")} <span className="text-text-muted font-normal text-base ml-1">{totalCommentsDisplay}</span>
-                </h3>
+        <section
+            id="post-comments"
+            aria-label={t("comment.title")}
+            className="w-full flex flex-col pt-5 mt-1 border-t border-border gap-5"
+        >
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="font-bold text-lg text-text flex items-center gap-2">
+                    <span>{t("comment.title")}</span>
+                    <span className="text-text-muted font-medium text-sm tabular-nums">{totalCommentsDisplay}</span>
+                </h2>
                 {!isCommentsLoading && !isCommentsError && (displayedComments.length > 0 || sortBy !== "top") && (
-                    <div className="flex items-center gap-1 bg-surface-hover/70 p-1 rounded-xl border border-border/60 text-xs font-semibold">
-                        <button
-                            type="button"
-                            onClick={() => setSortBy("top")}
-                            className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                                sortBy === "top" ? "bg-surface text-primary shadow-sm font-bold" : "text-text-muted hover:text-text"
-                            }`}
-                        >
-                            <span>{t("comment.sortTop")}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSortBy("newest")}
-                            className={`px-3 py-1 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                                sortBy === "newest" ? "bg-surface text-primary shadow-sm font-bold" : "text-text-muted hover:text-text"
-                            }`}
-                        >
-                            <span>{t("comment.sortNewest")}</span>
-                        </button>
-                    </div>
+                    <TabBar<"top" | "newest">
+                        items={[
+                            { id: "top", label: t("comment.sortTop") },
+                            { id: "newest", label: t("comment.sortNewest") },
+                        ]}
+                        value={sortBy}
+                        onChange={setSortBy}
+                        variant="segmented"
+                        size="sm"
+                        ariaLabel={t("comment.title")}
+                    />
                 )}
             </div>
 
             {/* Input */}
-            <div className="flex flex-row gap-3 px-4 mb-6">
+            <div className="flex flex-row gap-3">
                 {!isCommentsAllowed ? (
-                    <div className="w-full flex flex-col items-center justify-center p-6 bg-surface-hover/50 rounded-xl border border-border">
+                    <div className="w-full flex flex-col items-center justify-center p-6 bg-surface-inner/70 rounded-xl border border-border/60">
                         <div className="w-10 h-10 rounded-full bg-surface-hover flex items-center justify-center text-text-muted mb-2 shadow-sm">
                             <FontAwesomeIcon icon={faLock} className="text-base" />
                         </div>
@@ -440,7 +442,7 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
                         <p className="text-sm text-text-muted text-center">{t("comment.disabledDesc")}</p>
                     </div>
                 ) : user && user.isVerified === false ? (
-                    <div className="w-full flex flex-col sm:flex-row items-center justify-between p-4 bg-surface-hover/60 rounded-xl border border-amber-500/30 gap-3">
+                    <div className="w-full flex flex-col sm:flex-row items-center justify-between p-4 bg-surface-inner/70 rounded-xl border border-amber-500/30 gap-3">
                         <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 font-bold">
                                 <FontAwesomeIcon icon={faTriangleExclamation} />
@@ -448,7 +450,7 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
                             <div>
                                 <p className="font-bold text-xs text-amber-500 flex items-center gap-1.5">
                                     <span>{t("feed.unverifiedEmailTitle")}</span>
-                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 font-bold">{t("feed.limitedBadge")}</span>
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold">{t("feed.limitedBadge")}</span>
                                 </p>
                                 <p className="text-xs text-text-muted mt-0.5">{t("comment.verifyEmailDesc", { email: user.email })}</p>
                             </div>
@@ -467,7 +469,7 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
                         <UserAvatar
                             src={user?.avatarUrl || user?.avatar_url}
                             name={user?.name || user?.username || getCurrentAuthor()}
-                            className="w-9 h-9 sm:w-10 sm:h-10 ring-1 ring-border"
+                            className="w-9 h-9 sm:w-10 sm:h-10 ring-1 ring-border shrink-0"
                             textClassName="text-xs sm:text-sm"
                         />
                         <CommentComposer
@@ -475,19 +477,21 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
                             onChange={setCommentText}
                             onSubmit={handleMainReplySubmit}
                             placeholder={t("comment.placeholderMain")}
-                            submitLabel={t("comment.replyBtn")}
+                            submitLabel={t("comment.submitBtn", { defaultValue: t("comment.replyBtn") })}
                             imageAttachment={mainImage}
                             isSubmitting={isSubmittingMain}
+                            rows={2}
+                            isMainComposer
                         />
                     </>
                 ) : (
-                    <div className="w-full flex flex-col items-center justify-center p-6 bg-surface-hover/50 rounded-xl border border-border">
-                        <p className="font-semibold text-text mb-2">{t("comment.joinTitle")}</p>
+                    <div className="w-full flex flex-col items-center justify-center p-6 bg-surface-hover/50 rounded-xl border border-border text-center">
+                        <p className="font-semibold text-text mb-1.5">{t("comment.joinTitle")}</p>
                         <p className="text-sm text-text-muted mb-4">{t("comment.joinDesc")}</p>
                         <button
                             type="button"
                             onClick={() => navigate({ to: "/auth" })}
-                            className="px-6 py-2 bg-primary text-white font-bold rounded-full hover:bg-primary-hover transition-colors shadow-sm cursor-pointer"
+                            className="px-6 py-2 bg-primary text-white text-sm font-bold rounded-full hover:bg-primary-hover transition-colors shadow-sm cursor-pointer"
                         >
                             {t("comment.loginSign")}
                         </button>
@@ -496,48 +500,36 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
             </div>
 
             {/* List */}
-            <div className="flex flex-col gap-6 px-4 pb-4">
+            <div className="flex flex-col gap-5">
                 {isCommentsLoading ? (
-                    <div className="flex flex-col gap-4 py-4">
-                        <div className="flex items-center gap-3 animate-pulse">
-                            <div className="w-9 h-9 rounded-full bg-surface-hover" />
-                            <div className="flex-1 space-y-2">
-                                <div className="h-3.5 bg-surface-hover rounded w-1/4" />
-                                <div className="h-3 bg-surface-hover rounded w-3/4" />
+                    <div className="flex flex-col gap-5 py-2">
+                        {[1, 2, 3].map((i) => (
+                            <div key={i} className="flex items-start gap-3">
+                                <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+                                <div className="flex-1 space-y-2 pt-0.5">
+                                    <Skeleton className="h-3.5 rounded-lg w-32" />
+                                    <Skeleton className="h-3.5 rounded-lg w-4/5" />
+                                    <Skeleton className="h-3 rounded-lg w-2/5" />
+                                </div>
                             </div>
-                        </div>
-                        <div className="flex items-center gap-3 animate-pulse">
-                            <div className="w-9 h-9 rounded-full bg-surface-hover" />
-                            <div className="flex-1 space-y-2">
-                                <div className="h-3.5 bg-surface-hover rounded w-1/3" />
-                                <div className="h-3 bg-surface-hover rounded w-2/3" />
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 ) : isCommentsError ? (
-                    <div className="w-full flex flex-col items-center justify-center py-8 px-4 text-center bg-surface-inner/40 rounded-xl border border-rose-500/30 my-2 gap-3">
-                        <FontAwesomeIcon icon={faTriangleExclamation} className="text-xl text-rose-500" />
-                        <p className="text-sm font-medium text-text">{t("comment.loadFailed")}</p>
-                        <button
-                            type="button"
-                            onClick={() => void refetchComments()}
-                            className="px-4 py-1.5 text-xs font-bold bg-primary text-white rounded-full hover:bg-primary-hover transition-colors cursor-pointer"
-                        >
-                            {t("comment.retry")}
-                        </button>
-                    </div>
+                    <ErrorState
+                        variant="rose"
+                        message={t("comment.loadFailed")}
+                        onRetry={() => void refetchComments()}
+                        retryLabel={t("comment.retry")}
+                        className="my-2 py-8"
+                    />
                 ) : displayedComments.length === 0 ? (
-                    <div className="w-full flex flex-col items-center justify-center py-8 px-4 text-center bg-surface-inner/40 rounded-xl border border-dashed border-border/80 my-2">
-                        <div className="w-10 h-10 rounded-full bg-surface-hover flex items-center justify-center text-text-faint mb-2">
-                            <FontAwesomeIcon icon={faCommentsIcon} className="text-base" />
-                        </div>
-                        <p className="font-semibold text-sm text-text mb-1">
-                            {t("comment.emptyTitle")}
-                        </p>
-                        <p className="text-xs text-text-muted max-w-sm">
-                            {t("comment.emptyDesc")}
-                        </p>
-                    </div>
+                    <EmptyState
+                        variant="dashed"
+                        icon={<FontAwesomeIcon icon={faCommentsIcon} />}
+                        title={t("comment.emptyTitle")}
+                        description={t("comment.emptyDesc")}
+                        className="my-2 py-10"
+                    />
                 ) : (
                     <>
                         {displayedComments.map((cmt) => (
@@ -565,7 +557,7 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
                                 >
                                     {isFetchingNextPage ? (
                                         <>
-                                            <FontAwesomeIcon icon={faSpinner} spin className="text-xs" />
+                                            <Spinner size="xs" />
                                             <span>{t("comment.loadingMore")}</span>
                                         </>
                                     ) : (
@@ -580,6 +572,6 @@ export const CommentSection = ({ postId }: CommentSectionProps) => {
                     </>
                 )}
             </div>
-        </div>
+        </section>
     );
 };

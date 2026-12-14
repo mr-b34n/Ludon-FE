@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { ArrowSquareOut as faExternalLinkAlt, Check as faCheck, CircleNotch as faSpinner, Calendar as faCalendarAlt, Code as faCode, GameController as faGamepad, Users as faUsers } from "@phosphor-icons/react";
+import { SectionHeader, Spinner } from "@/shared/components/ui";
+import { ArrowSquareOut as faExternalLinkAlt, Check as faCheck, Calendar as faCalendarAlt, Code as faCode, GameController as faGamepad, Users as faUsers } from "@phosphor-icons/react";
 import { WindowsBrandIcon as faWindows, AppleBrandIcon as faApple, LinuxBrandIcon as faLinux, PlaystationBrandIcon as faPlaystation, XboxBrandIcon as faXbox } from "@/shared/components/ui/BrandIcons";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
@@ -69,9 +70,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
             {/* 1. LUDON COMMUNITY WIDGET CARD */}
             {community && (
                 <div className="p-4 rounded-md bg-surface/40 border border-border/20 flex flex-col gap-3">
-                    <span className="text-xs font-bold tracking-wider uppercase text-text-muted">
-                        {t("game.gameCommunity")}
-                    </span>
+                    <SectionHeader title={t("game.gameCommunity")} />
 
                     <div className="flex items-center gap-3">
                         {communityLogo && failedLogoUrl !== communityLogo ? (
@@ -117,7 +116,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                             }`}
                         >
                             {isTogglingCommunity ? (
-                                <FontAwesomeIcon icon={faSpinner} className="text-xs animate-spin" />
+                                <Spinner size="xs" />
                             ) : (
                                 isCommunityJoined && <FontAwesomeIcon icon={faCheck} className="text-xs" />
                             )}
@@ -143,9 +142,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
 
             {/* 2. GAME DETAILS CARD (Simplified title, restrained radius & border, achievements/appid/distribution removed) */}
             <div className="p-4 rounded-md bg-surface/35 border border-border/20 flex flex-col gap-3">
-                <h3 className="text-xs font-bold tracking-wider uppercase text-text-muted">
-                    {t("game.gameDetailsTitle")}
-                </h3>
+                <SectionHeader title={t("game.gameDetailsTitle")} />
 
                 <div className="flex flex-col divide-y divide-border/15 text-xs">
                     {/* Developer */}
@@ -229,9 +226,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
             {/* 3. FEATURES CARD (Simplified title, restrained radius & border, icon removed) */}
             {categoriesList.length > 0 && (
                 <div className="p-4 rounded-md bg-surface/35 border border-border/20 flex flex-col gap-3">
-                    <h3 className="text-xs font-bold tracking-wider uppercase text-text-muted">
-                        {t("game.featuresShort")}
-                    </h3>
+                    <SectionHeader title={t("game.featuresShort")} />
 
                     <div className="flex flex-wrap gap-1.5">
                         {categoriesList.map((cat, idx) => (

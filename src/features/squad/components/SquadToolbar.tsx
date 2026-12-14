@@ -1,6 +1,7 @@
-import React, { useCallback, useRef, useState } from "react";
-import { MagnifyingGlass, Plus, X } from "@phosphor-icons/react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import type { SquadStatus } from "@/shared/api/types";
+import { ActiveFilterPills, SearchInput, type RemovableFilterPill } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import {
@@ -73,10 +74,70 @@ const SquadToolbarComponent: React.FC<SquadToolbarProps> = ({
         requestAnimationFrame(() => searchInputRef.current?.focus());
     };
 
-    const handleClearSearch = () => {
+    const handleClearSearch = useCallback(() => {
         onSearchQueryChange("");
         onSearchOpenChange(false);
-    };
+    }, [onSearchQueryChange, onSearchOpenChange]);
+
+    const activePills = useMemo<RemovableFilterPill[]>(() => {
+        const pills: RemovableFilterPill[] = [];
+        if (statusFilter) {
+            pills.push({
+                id: "status",
+                label:
+                    statusFilter === "open"
+                        ? t("squad.toolbar.statusOpen")
+                        : statusFilter === "full"
+                          ? t("squad.toolbar.statusFull")
+                          : t("squad.toolbar.statusClosed"),
+                onRemove: () => onStatusFilterChange(""),
+                className: "bg-primary/12 text-primary border-transparent py-0.5 text-[11px]",
+            });
+        }
+        if (regionFilter !== "ALL") {
+            pills.push({
+                id: "region",
+                label: t("squad.toolbar.regionPill", { region: regionFilter }),
+                onRemove: () => onRegionFilterChange("ALL"),
+                className: "bg-primary/12 text-primary border-transparent py-0.5 text-[11px]",
+            });
+        }
+        if (voiceFilter) {
+            pills.push({
+                id: "voice",
+                label: t("squad.toolbar.voicePill", {
+                    voice:
+                        voiceFilter === "discord"
+                            ? t("squad.voice.discord")
+                            : voiceFilter === "game"
+                              ? t("squad.voice.inGame")
+                              : t("squad.voice.none"),
+                }),
+                onRemove: () => onVoiceFilterChange(""),
+                className: "bg-primary/12 text-primary border-transparent py-0.5 text-[11px]",
+            });
+        }
+        if (searchQuery.trim() && !isSearchOpen) {
+            pills.push({
+                id: "search",
+                label: `"${searchQuery.trim()}"`,
+                onRemove: handleClearSearch,
+                className: "bg-surface-inner text-text-muted border-transparent py-0.5 text-[11px]",
+            });
+        }
+        return pills;
+    }, [
+        statusFilter,
+        regionFilter,
+        voiceFilter,
+        searchQuery,
+        isSearchOpen,
+        t,
+        onStatusFilterChange,
+        onRegionFilterChange,
+        onVoiceFilterChange,
+        handleClearSearch,
+    ]);
 
     const handleGameMenuOpenChange = useCallback((open: boolean) => {
         setOpenMenu(open ? "game" : null);
@@ -92,7 +153,7 @@ const SquadToolbarComponent: React.FC<SquadToolbarProps> = ({
     return (
         <div className="flex flex-col gap-2 select-none">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="inline-flex items-center p-1 rounded-xl bg-surface-inner gap-1">
+                <div className="inline-flex items-center p-1 rounded-xl bg-surface-hover gap-1">
                     <SquadGameDropdown
                         isActiveTab={isGameTabActive}
                         isOpen={openMenu === "game"}
@@ -115,8 +176,8 @@ const SquadToolbarComponent: React.FC<SquadToolbarProps> = ({
                             className={cn(
                                 "shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer",
                                 isMineActive
-                                    ? "bg-brand-600 dark:bg-brand-700 text-white shadow-xs"
-                                    : "text-text-muted hover:text-text hover:bg-surface-hover/70"
+                                    ? "bg-border-strong/75 dark:bg-border-strong text-text shadow-xs"
+                                    : "text-text-muted hover:text-text hover:bg-surface/60"
                             )}
                         >
                             <span>{t("squad.toolbar.mySquadsTab")}</span>
@@ -126,35 +187,26 @@ const SquadToolbarComponent: React.FC<SquadToolbarProps> = ({
 
                 <div className="flex items-center gap-1.5 ml-auto shrink-0">
                     {isSearchOpen ? (
-                        <div className="relative flex items-center">
-                            <MagnifyingGlass className="size-3.5 text-text-faint absolute left-2.5 pointer-events-none" />
-                            <input
-                                ref={searchInputRef}
-                                type="text"
-                                value={searchQuery}
-                                onChange={(e) => onSearchQueryChange(e.target.value)}
-                                onBlur={() => {
-                                    if (!searchQuery.trim()) {
-                                        if (searchQuery) onSearchQueryChange("");
-                                        onSearchOpenChange(false);
-                                    }
-                                }}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Escape") handleClearSearch();
-                                }}
-                                placeholder={t("squad.toolbar.searchPlaceholder")}
-                                aria-label={t("squad.toolbar.searchAria")}
-                                className="w-40 sm:w-52 h-8 rounded-full bg-surface-inner pl-8 pr-7 text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                            />
-                            <button
-                                type="button"
-                                onClick={handleClearSearch}
-                                aria-label={t("squad.toolbar.closeSearchAria")}
-                                className="absolute right-1.5 size-5 rounded-full flex items-center justify-center text-text-faint hover:text-text hover:bg-surface-hover cursor-pointer"
-                            >
-                                <X className="size-3" />
-                            </button>
-                        </div>
+                        <SearchInput
+                            inputRef={searchInputRef}
+                            value={searchQuery}
+                            onChange={onSearchQueryChange}
+                            onClear={handleClearSearch}
+                            onBlur={() => {
+                                if (!searchQuery.trim()) {
+                                    if (searchQuery) onSearchQueryChange("");
+                                    onSearchOpenChange(false);
+                                }
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === "Escape") handleClearSearch();
+                            }}
+                            placeholder={t("squad.toolbar.searchPlaceholder")}
+                            ariaLabel={t("squad.toolbar.searchAria")}
+                            autoFocus
+                            className="w-40 sm:w-52 h-8 rounded-full border-0 focus-within:ring-2 focus-within:ring-primary/50"
+                            inputClassName="py-1 text-xs pl-8 pr-7"
+                        />
                     ) : (
                         <button
                             type="button"
@@ -163,7 +215,7 @@ const SquadToolbarComponent: React.FC<SquadToolbarProps> = ({
                             aria-label={t("squad.toolbar.openSearchAria")}
                             className="size-8 rounded-full bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer"
                         >
-                            <MagnifyingGlass className="size-3.5" />
+                            <MagnifyingGlass weight="bold" className="size-3.5" />
                         </button>
                     )}
 
@@ -193,65 +245,7 @@ const SquadToolbarComponent: React.FC<SquadToolbarProps> = ({
                 </div>
             </div>
 
-            {(activeFilterCount > 0 || (searchQuery.trim() && !isSearchOpen)) && (
-                <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-                    {statusFilter && (
-                        <button
-                            type="button"
-                            onClick={() => onStatusFilterChange("")}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/12 text-primary font-semibold hover:bg-primary/20 cursor-pointer transition-colors"
-                        >
-                            <span>
-                                {statusFilter === "open"
-                                    ? t("squad.toolbar.statusOpen")
-                                    : statusFilter === "full"
-                                      ? t("squad.toolbar.statusFull")
-                                      : t("squad.toolbar.statusClosed")}
-                            </span>
-                            <X className="size-3" />
-                        </button>
-                    )}
-                    {regionFilter !== "ALL" && (
-                        <button
-                            type="button"
-                            onClick={() => onRegionFilterChange("ALL")}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/12 text-primary font-semibold hover:bg-primary/20 cursor-pointer transition-colors"
-                        >
-                            <span>{t("squad.toolbar.regionPill", { region: regionFilter })}</span>
-                            <X className="size-3" />
-                        </button>
-                    )}
-                    {voiceFilter && (
-                        <button
-                            type="button"
-                            onClick={() => onVoiceFilterChange("")}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/12 text-primary font-semibold hover:bg-primary/20 cursor-pointer transition-colors"
-                        >
-                            <span>
-                                {t("squad.toolbar.voicePill", {
-                                    voice:
-                                        voiceFilter === "discord"
-                                            ? t("squad.voice.discord")
-                                            : voiceFilter === "game"
-                                              ? t("squad.voice.inGame")
-                                              : t("squad.voice.none"),
-                                })}
-                            </span>
-                            <X className="size-3" />
-                        </button>
-                    )}
-                    {searchQuery.trim() && !isSearchOpen && (
-                        <button
-                            type="button"
-                            onClick={handleClearSearch}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-inner text-text-muted font-semibold hover:text-text cursor-pointer transition-colors"
-                        >
-                            <span>"{searchQuery.trim()}"</span>
-                            <X className="size-3" />
-                        </button>
-                    )}
-                </div>
-            )}
+            <ActiveFilterPills pills={activePills} />
         </div>
     );
 };

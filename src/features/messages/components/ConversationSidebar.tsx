@@ -1,21 +1,22 @@
 import React from "react";
 import {
-    MagnifyingGlass,
-    CircleNotch,
-    X,
     ChatCircleDots,
     UserPlus,
 } from "@phosphor-icons/react";
 import type { ConversationDto, UserProfileDto } from "@/shared/api/types";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
-import { TabBar } from "@/shared/components/ui/TabBar";
+import {
+    UserAvatar,
+    TabBar,
+    SearchInput,
+    EmptyState,
+    Skeleton,
+} from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
 import { cn } from "@/shared/utils/cn";
 import {
     isConversationPeerOnline,
     type ConversationFilter,
-    type QuickStartFriend,
 } from "../utils/messageHelpers";
 
 interface ConversationSidebarProps {
@@ -35,7 +36,6 @@ interface ConversationSidebarProps {
     searchingUsers: boolean;
     hasSearchedUsers: boolean;
     searchUsersError: string | null;
-    quickFriends: QuickStartFriend[];
     onSelectConversation: (convId: string) => void;
     onStartChatWithUserId: (targetUserId: string) => void;
 }
@@ -63,7 +63,6 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     searchingUsers,
     hasSearchedUsers,
     searchUsersError,
-    quickFriends,
     onSelectConversation,
     onStartChatWithUserId,
 }) => {
@@ -77,7 +76,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
             aria-label={t("messages.sidebar.listAria")}
             className={cn(
                 selectedConvId ? "hidden md:flex" : "flex",
-                "w-full md:w-[316px] lg:w-[340px] xl:w-[352px] shrink-0 flex-col bg-surface md:rounded-[26px] md:ring-1 md:ring-border-subtle/80 dark:md:ring-white/[0.07] md:shadow-[0_4px_24px_-8px_rgba(0,0,0,0.08)] dark:md:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.7)] h-full min-h-0 overflow-hidden"
+                "w-full md:w-[316px] lg:w-[340px] xl:w-[352px] shrink-0 flex-col bg-surface md:rounded-[26px] md:ring-1 md:ring-border dark:md:ring-white/[0.08] md:shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] dark:md:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.7)] h-full min-h-0 overflow-hidden"
             )}
         >
             {/* Top Header & Telegram-style Pill Search */}
@@ -99,34 +98,20 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                 </div>
 
                 {/* Telegram Rounded-Full Search Pill */}
-                <div className="relative">
-                    <MagnifyingGlass className="size-4 text-text-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                        type="text"
-                        value={userQuery}
-                        onChange={(e) => onUserQueryChange(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === "Escape" && userQuery) {
-                                onUserQueryChange("");
-                            }
-                        }}
-                        placeholder={t("messages.sidebar.searchPlaceholder")}
-                        aria-label={t("messages.sidebar.searchAria")}
-                        className="w-full h-10 bg-surface-inner rounded-full pl-10 pr-9 text-[13px] text-text placeholder:text-text-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-                    />
-                    {searchingUsers ? (
-                        <CircleNotch className="size-4 text-primary absolute right-3.5 top-1/2 -translate-y-1/2" />
-                    ) : userQuery ? (
-                        <button
-                            type="button"
-                            onClick={() => onUserQueryChange("")}
-                            aria-label={t("messages.sidebar.clearSearchAria")}
-                            className="w-6 h-6 rounded-full hover:bg-surface-hover flex items-center justify-center text-text-faint hover:text-text absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
-                        >
-                            <X className="size-3.5" />
-                        </button>
-                    ) : null}
-                </div>
+                <SearchInput
+                    value={userQuery}
+                    onChange={onUserQueryChange}
+                    onKeyDown={(e) => {
+                        if (e.key === "Escape" && userQuery) {
+                            onUserQueryChange("");
+                        }
+                    }}
+                    placeholder={t("messages.sidebar.searchPlaceholder")}
+                    ariaLabel={t("messages.sidebar.searchAria")}
+                    loading={searchingUsers}
+                    className="h-10 rounded-full border-0 focus-within:ring-2 focus-within:ring-primary/70"
+                    inputClassName="text-[13px] py-2"
+                />
 
                 {/* Telegram Folder-style Pill Tabs */}
                 <TabBar<ConversationFilter>
@@ -143,48 +128,6 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                     tabClassName="h-7 py-0"
                 />
             </div>
-
-            {/* Quick-Start Friends Strip (Telegram Stories-like compact avatar rail) */}
-            {!trimmedQuery && quickFriends.length > 0 && (
-                <div className="px-4 pb-3 shrink-0">
-                    <div className="flex items-center justify-between mb-2 px-0.5">
-                        <span className="text-[11px] font-semibold text-text-faint">
-                            {t("messages.sidebar.quickFriends")}
-                        </span>
-                        <span className="text-[11px] text-text-faint tabular-nums">
-                            {t("messages.sidebar.onlineCount", {
-                                count: quickFriends.filter((f) => f.isOnline).length,
-                            })}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-2.5 overflow-x-auto scrollbar-none scroll-fade-mask pb-0.5 pr-4">
-                        {quickFriends.slice(0, 12).map((friend) => (
-                            <button
-                                key={friend.id}
-                                type="button"
-                                onClick={() => onStartChatWithUserId(friend.id)}
-                                title={t("messages.sidebar.messageFriendTitle", { name: friend.name })}
-                                className="group flex flex-col items-center gap-1 w-14 shrink-0 cursor-pointer focus:outline-none"
-                            >
-                                <div className="relative p-0.5 rounded-full">
-                                    <UserAvatar
-                                        src={friend.avatarUrl}
-                                        name={friend.name}
-                                        className="w-11 h-11"
-                                        textClassName="text-xs"
-                                    />
-                                    {friend.isOnline && (
-                                        <span className="absolute bottom-0.5 right-0.5 w-3 h-3 rounded-full ring-2 ring-surface bg-success-500" />
-                                    )}
-                                </div>
-                                <span className="text-[11px] font-medium text-text-muted group-hover:text-text truncate w-full text-center">
-                                    {friend.name.split(" ")[0]}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            )}
 
             {/* Scrollable Area: Remote User Matches + Conversations */}
             <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 space-y-3">
@@ -228,7 +171,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                             <div
                                 className={cn(
                                     "rounded-2xl bg-surface-inner px-3.5 py-3 text-center text-xs",
-                                    searchUsersError ? "text-accent-400" : "text-text-muted"
+                                    searchUsersError ? "text-red-600 dark:text-accent-400" : "text-text-muted"
                                 )}
                             >
                                 {searchUsersError || t("messages.sidebar.noPlayersFound")}
@@ -252,35 +195,36 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                                     key={idx}
                                     className="flex items-center gap-3 px-3 py-2.5 rounded-2xl"
                                 >
-                                    <div className="w-11 h-11 rounded-full bg-surface-inner shrink-0" />
+                                    <Skeleton className="w-11 h-11 rounded-full shrink-0" />
                                     <div className="flex-1 space-y-2">
-                                        <div className="h-3.5 w-2/3 rounded-md bg-surface-inner" />
-                                        <div className="h-3 w-4/5 rounded-md bg-surface-inner" />
+                                        <Skeleton className="h-3.5 w-2/3" />
+                                        <Skeleton className="h-3 w-4/5" />
                                     </div>
                                 </div>
                             ))}
                         </div>
                     ) : filteredConversations.length === 0 ? (
                         !showRemoteSection && (
-                            <div className="px-6 py-12 text-center space-y-2">
-                                <div className="w-11 h-11 rounded-2xl bg-surface-inner text-text-faint flex items-center justify-center mx-auto">
-                                    <ChatCircleDots className="size-5" />
-                                </div>
-                                <p className="text-[13px] font-semibold text-text">
-                                    {conversations.length === 0
+                            <EmptyState
+                                variant="plain"
+                                className="px-6 py-12"
+                                icon={<ChatCircleDots className="size-5" />}
+                                iconClassName="w-11 h-11 rounded-2xl bg-surface-inner text-text-faint"
+                                title={
+                                    conversations.length === 0
                                         ? t("messages.sidebar.emptyTitle")
                                         : filter === "unread"
                                           ? t("messages.sidebar.emptyUnread")
                                           : filter === "online"
                                             ? t("messages.sidebar.emptyOnline")
-                                            : t("messages.sidebar.emptyFiltered")}
-                                </p>
-                                <p className="text-xs text-text-faint leading-relaxed">
-                                    {conversations.length === 0
+                                            : t("messages.sidebar.emptyFiltered")
+                                }
+                                description={
+                                    conversations.length === 0
                                         ? t("messages.sidebar.emptyDesc")
-                                        : t("messages.sidebar.emptyFilteredDesc")}
-                                </p>
-                            </div>
+                                        : t("messages.sidebar.emptyFilteredDesc")
+                                }
+                            />
                         )
                     ) : (
                         filteredConversations.map((conv) => {
@@ -297,37 +241,30 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                                     className={cn(
                                         "w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                         isSelected
-                                            ? "bg-primary text-white shadow-sm shadow-primary/25"
+                                            ? "bg-primary-soft"
                                             : "hover:bg-surface-hover/85"
                                     )}
                                 >
-                                    <div className="relative shrink-0">
-                                        <UserAvatar
-                                            src={conv.peer.avatarUrl}
-                                            name={conv.peer.name}
-                                            className="w-11 h-11"
-                                            textClassName="text-xs"
-                                        />
-                                        {online && (
-                                            <span
-                                                className={cn(
-                                                    "absolute bottom-0 right-0 w-3 h-3 rounded-full ring-2 bg-success-500",
-                                                    isSelected ? "ring-primary" : "ring-surface"
-                                                )}
-                                            />
+                                    <UserAvatar
+                                        src={conv.peer.avatarUrl}
+                                        name={conv.peer.name}
+                                        className="w-11 h-11"
+                                        textClassName="text-xs"
+                                        status={online ? "online" : undefined}
+                                        statusClassName={cn(
+                                            "w-3 h-3 bg-success-500",
+                                            isSelected ? "ring-primary-soft" : "ring-surface"
                                         )}
-                                    </div>
+                                    />
 
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center justify-between gap-2">
                                             <span
                                                 className={cn(
                                                     "text-[13.5px] truncate",
-                                                    isSelected
-                                                        ? "font-bold text-white"
-                                                        : hasUnread
-                                                          ? "font-bold text-text"
-                                                          : "font-semibold text-text"
+                                                    isSelected || hasUnread
+                                                        ? "font-bold text-text"
+                                                        : "font-semibold text-text"
                                                 )}
                                             >
                                                 {conv.peer.name}
@@ -336,10 +273,10 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                                                 <span
                                                     className={cn(
                                                         "text-[11px] shrink-0 tabular-nums",
-                                                        isSelected
-                                                            ? "text-white/80"
-                                                            : hasUnread
-                                                              ? "font-semibold text-primary"
+                                                        hasUnread
+                                                            ? "font-semibold text-primary"
+                                                            : isSelected
+                                                              ? "text-primary/80 dark:text-text-muted"
                                                               : "text-text-faint"
                                                     )}
                                                 >
@@ -353,14 +290,10 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                                                 className={cn(
                                                     "text-[12.5px] truncate",
                                                     isPeerTyping
-                                                        ? isSelected
-                                                            ? "text-white/95 font-medium"
-                                                            : "text-primary font-medium"
-                                                        : isSelected
-                                                          ? "text-white/85"
-                                                          : hasUnread
-                                                            ? "font-medium text-text"
-                                                            : "text-text-muted"
+                                                        ? "text-primary font-medium"
+                                                        : hasUnread
+                                                          ? "font-medium text-text"
+                                                          : "text-text-muted"
                                                 )}
                                             >
                                                 {isPeerTyping
@@ -389,14 +322,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                                                       : `@${conv.peer.username}`}
                                             </p>
                                             {hasUnread && (
-                                                <span
-                                                    className={cn(
-                                                        "min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums",
-                                                        isSelected
-                                                            ? "bg-white text-primary"
-                                                            : "bg-primary text-white"
-                                                    )}
-                                                >
+                                                <span className="min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums bg-primary text-white">
                                                     {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
                                                 </span>
                                             )}

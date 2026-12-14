@@ -1,15 +1,28 @@
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { User, Monitor, Eye, EyeSlash, Check, X, CircleNotch } from "@phosphor-icons/react";
+import { Spinner } from "@/shared/components/ui";
+import { User, Monitor, Eye, EyeSlash, Check, X } from "@phosphor-icons/react";
 import type { ProfileIdentity } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 import { getGearCategories } from "../constants";
 import { BioEditor, BioRenderer, isBioEmpty, parseBio } from "../bio";
+import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
+
+function extractPlainBioText(rawBio?: string | null): string {
+    if (!rawBio || typeof rawBio !== "string") return "";
+    const trimmed = rawBio.trim();
+    if (!trimmed) return "";
+    if (!trimmed.startsWith("{")) return rawBio;
+    const doc = parseBio(rawBio);
+    return doc.blocks.map((block) => block.spans.map((span) => span.text).join("")).join("\n");
+}
 
 interface ProfileIdentityRailProps {
     identity: ProfileIdentity;
     gearData: Record<string, string>;
     isOwnProfile: boolean;
     isCustomizeMode: boolean;
+    enableRichBio?: boolean;
+    enableGear?: boolean;
     isSavingEdit?: boolean;
     isSaveDisabled?: boolean;
     onSaveEdit?: () => void;
@@ -26,6 +39,8 @@ export const ProfileIdentityRail = ({
     gearData,
     isOwnProfile,
     isCustomizeMode,
+    enableRichBio = true,
+    enableGear = true,
     isSavingEdit = false,
     isSaveDisabled = false,
     onSaveEdit,
@@ -72,8 +87,12 @@ export const ProfileIdentityRail = ({
 
     const parsedBioDoc = parseBio(identity.bio);
     const isBioBlank = isBioEmpty(parsedBioDoc);
+    const plainBioText = extractPlainBioText(identity.bio);
     const showBio = isSectionVisible("playerIdentity");
-    const showGear = isSectionVisible("connectedAccounts") && (filledGear.length > 0 || isCustomizeMode || isOwnProfile);
+    const showGear =
+        enableGear &&
+        isSectionVisible("connectedAccounts") &&
+        (filledGear.length > 0 || isCustomizeMode || isOwnProfile);
 
     return (
         <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-3">
@@ -90,11 +109,44 @@ export const ProfileIdentityRail = ({
                         {renderVisibilityToggle("playerIdentity")}
                     </div>
 
-                    {isCustomizeMode ? (
-                        <BioEditor
-                            value={identity.bio}
-                            onChange={(serialized) => onIdentityChange({ bio: serialized })}
-                        />
+                    {enableRichBio ? (
+                        isCustomizeMode ? (
+                            <BioEditor
+                                value={identity.bio}
+                                onChange={(serialized) => onIdentityChange({ bio: serialized })}
+                            />
+                        ) : isBioBlank ? (
+                            <div className="py-4 px-3 rounded-xl bg-surface-inner flex flex-col items-center justify-center text-center gap-1">
+                                <p className="text-xs text-text-muted">
+                                    {t("profile.empty.bioDetail")}
+                                </p>
+                                {isOwnProfile && (
+                                    <p className="text-[11px] text-text-faint">
+                                        {t("profile.empty.bioEditPrompt")}
+                                    </p>
+                                )}
+                            </div>
+                        ) : (
+                            <BioRenderer bio={identity.bio} />
+                        )
+                    ) : isCustomizeMode ? (
+                        <div className="flex flex-col gap-1.5">
+                            <textarea
+                                rows={4}
+                                maxLength={MAX_BIO_CHAR_LIMIT}
+                                value={plainBioText}
+                                onChange={(e) => onIdentityChange({ bio: e.target.value })}
+                                placeholder={t("profile.empty.bioEditPrompt", {
+                                    defaultValue: "Viết vài dòng giới thiệu về bạn và tựa game yêu thích...",
+                                })}
+                                className="w-full rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:outline-none px-3 py-2.5 text-xs text-text placeholder:text-text-faint resize-none leading-relaxed transition-colors"
+                            />
+                            <div className="flex items-center justify-end text-[11px] text-text-faint tabular-nums">
+                                <span className={plainBioText.length > MAX_BIO_CHAR_LIMIT ? "text-accent-400 font-semibold" : ""}>
+                                    {plainBioText.length}/{MAX_BIO_CHAR_LIMIT}
+                                </span>
+                            </div>
+                        </div>
                     ) : isBioBlank ? (
                         <div className="py-4 px-3 rounded-xl bg-surface-inner flex flex-col items-center justify-center text-center gap-1">
                             <p className="text-xs text-text-muted">
@@ -107,7 +159,9 @@ export const ProfileIdentityRail = ({
                             )}
                         </div>
                     ) : (
-                        <BioRenderer bio={identity.bio} />
+                        <p className="text-xs text-text-muted leading-relaxed whitespace-pre-line break-words">
+                            {plainBioText}
+                        </p>
                     )}
                 </div>
             )}
@@ -182,7 +236,7 @@ export const ProfileIdentityRail = ({
                             onClick={onDiscardEdit}
                             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-surface-inner hover:bg-surface-hover disabled:opacity-50 text-text-muted hover:text-text text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <X className="size-3.5" />
+                            <X weight="bold" className="size-3.5" />
                             <span>{t("profile.cancel", { defaultValue: "Hủy" })}</span>
                         </button>
                     )}
@@ -195,7 +249,7 @@ export const ProfileIdentityRail = ({
                             }}
                             className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-colors cursor-pointer"
                         >
-                            {isSavingEdit ? <CircleNotch className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+                            {isSavingEdit ? <Spinner size={14} /> : <Check weight="bold" className="size-3.5" />}
                             <span>{t("profile.saveChanges", { defaultValue: "Lưu thay đổi" })}</span>
                         </button>
                     )}

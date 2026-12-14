@@ -89,6 +89,8 @@ export const vi_squad = {
             leave: "Rời",
             join: "Vào đội",
             currentMembers: "Thành viên hiện tại ({count}/{max})",
+            kickButton: "Mời ra",
+            kickConfirm: "Xác nhận",
             kickTitle: "Mời ra khỏi phòng",
             kickAria: "Mời {name} ra khỏi phòng",
             messageLeader: "Nhắn đội trưởng",

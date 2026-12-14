@@ -12,6 +12,29 @@ import type { DirectMessageDto } from "@/shared/api/types";
 import { useMessagesStore } from "@/features/messages/store/useMessagesStore";
 
 let activeNotificationSocket: Socket | null = null;
+type NotificationSocketListener = (socket: Socket | null) => void;
+const notificationSocketListeners = new Set<NotificationSocketListener>();
+
+function setActiveNotificationSocket(next: Socket | null): void {
+  if (activeNotificationSocket === next) return;
+  activeNotificationSocket = next;
+  for (const listener of notificationSocketListeners) {
+    listener(next);
+  }
+}
+
+export function getActiveNotificationSocket(): Socket | null {
+  return activeNotificationSocket;
+}
+
+export function subscribeNotificationSocket(
+  listener: NotificationSocketListener
+): () => void {
+  notificationSocketListeners.add(listener);
+  return () => {
+    notificationSocketListeners.delete(listener);
+  };
+}
 
 export function emitDmTyping(
   conversationId: string,
@@ -60,7 +83,7 @@ export function useNotificationSocket(userId?: string) {
       useMessagesStore.getState().reset();
       if (socketRef.current) {
         if (activeNotificationSocket === socketRef.current) {
-          activeNotificationSocket = null;
+          setActiveNotificationSocket(null);
         }
         socketRef.current.disconnect();
         socketRef.current = null;
@@ -135,7 +158,7 @@ export function useNotificationSocket(userId?: string) {
         });
 
         socketRef.current = socket;
-        activeNotificationSocket = socket;
+        setActiveNotificationSocket(socket);
 
         socket.on("connect", () => {
           useMessagesStore.getState().setUserOnline(userId, true);
@@ -240,7 +263,7 @@ export function useNotificationSocket(userId?: string) {
       typingExpiryTimers.clear();
       if (socketRef.current) {
         if (activeNotificationSocket === socketRef.current) {
-          activeNotificationSocket = null;
+          setActiveNotificationSocket(null);
         }
         socketRef.current.disconnect();
         socketRef.current = null;

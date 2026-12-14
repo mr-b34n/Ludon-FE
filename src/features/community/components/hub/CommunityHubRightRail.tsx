@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
+import { SectionHeader } from "@/shared/components/ui";
 import { ArrowRight as faArrowRight, Circle as faCircle, CaretDown as faChevronDown, CaretUp as faChevronUp } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { formatCompactNumber } from "../../constants";
@@ -96,35 +97,31 @@ export const CommunityHubRightRail = ({
         return (
             <div className="flex flex-col gap-5 text-text animate-fade-in font-sans">
                 {/* 1. COMMUNITY STATUS */}
-                <div className="flex flex-col gap-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-text">
-                        {t("hub.manageCommunityStatus")}
-                    </h3>
-                    <div className="bg-surface-inner/40 rounded-[6px] border border-divider-primary/40 p-3 flex flex-col gap-3">
+                <div className="flex flex-col gap-2.5">
+                    <SectionHeader title={t("hub.manageCommunityStatus")} />
+                    <div className="bg-surface-inner/60 rounded-2xl border border-border/60 p-3.5 flex flex-col gap-2.5 tabular-nums">
                         <div className="flex justify-between items-center">
                             <span className="text-xs text-text-muted">{t("hub.communitymanageoverview_154")}</span>
                             <span className="text-sm font-bold text-text">{formatCompactNumber(membersCount)}</span>
                         </div>
                         <div className="flex justify-between items-center">
                             <span className="text-xs text-text-muted">{t("hub.onlineNow")}</span>
-                            <span className="text-sm font-bold text-green-500">{formatCompactNumber(onlineCount)}</span>
+                            <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{formatCompactNumber(onlineCount)}</span>
                         </div>
                     </div>
                 </div>
 
                 {/* 2. MODERATION SUMMARY */}
-                <div className="flex flex-col gap-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-text">
-                        {t("hub.manageModerationStatus")}
-                    </h3>
-                    <div className="bg-surface-inner/40 rounded-[6px] border border-divider-primary/40 p-3 flex flex-col gap-3">
+                <div className="flex flex-col gap-2.5">
+                    <SectionHeader title={t("hub.manageModerationStatus")} />
+                    <div className="bg-surface-inner/60 rounded-2xl border border-border/60 p-3.5 flex flex-col gap-2.5 tabular-nums">
                         <div className="flex justify-between items-center">
                             <span className="text-xs text-text-muted">{t("hub.pendingReports")}</span>
-                            <span className={`text-sm font-bold ${(reportsCount || 0) > 0 ? "text-rose-500" : "text-text"}`}>{reportsCount || 0}</span>
+                            <span className={`text-sm font-bold ${(reportsCount || 0) > 0 ? "text-rose-600 dark:text-rose-400" : "text-text"}`}>{reportsCount || 0}</span>
                         </div>
                         <div className="flex justify-between items-center">
                             <span className="text-xs text-text-muted">{t("hub.pendingRequests")}</span>
-                            <span className={`text-sm font-bold ${(pendingCount || 0) > 0 ? "text-amber-500" : "text-text"}`}>{pendingCount || 0}</span>
+                            <span className={`text-sm font-bold ${(pendingCount || 0) > 0 ? "text-amber-600 dark:text-amber-400" : "text-text"}`}>{pendingCount || 0}</span>
                         </div>
                         <div className="flex justify-between items-center">
                             <span className="text-xs text-text-muted">{t("hub.communitymanagemembers_58")}</span>
@@ -134,15 +131,13 @@ export const CommunityHubRightRail = ({
                 </div>
 
                 {/* 3. QUICK LINKS */}
-                <div className="flex flex-col gap-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-text">
-                        {t("hub.quickLinks")}
-                    </h3>
+                <div className="flex flex-col gap-2.5">
+                    <SectionHeader title={t("hub.quickLinks")} />
                     <div className="flex flex-col gap-1">
                         <button
                             type="button"
                             onClick={() => onNavigateNav("manage-rules")}
-                            className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover/60 rounded-[4px] transition-colors cursor-pointer"
+                            className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover/60 rounded-xl transition-colors cursor-pointer"
                         >
                             <span>{t("hub.communitymanagemoderation_93")}</span>
                             <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" />
@@ -151,7 +146,7 @@ export const CommunityHubRightRail = ({
                             <button
                                 type="button"
                                 onClick={() => onNavigateNav("manage-settings")}
-                                className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover/60 rounded-[4px] transition-colors cursor-pointer"
+                                className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover/60 rounded-xl transition-colors cursor-pointer"
                             >
                                 <span>{t("hub.communitySettings")}</span>
                                 <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" />
@@ -160,7 +155,7 @@ export const CommunityHubRightRail = ({
                         <button
                             type="button"
                             onClick={() => onNavigateNav("manage-moderation")}
-                            className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover/60 rounded-[4px] transition-colors cursor-pointer"
+                            className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover/60 rounded-xl transition-colors cursor-pointer"
                         >
                             <span>{t("hub.auditLog")}</span>
                             <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" />
@@ -192,9 +187,7 @@ export const CommunityHubRightRail = ({
         <aside className="w-full flex flex-col gap-5 text-text select-none py-1">
             {/* 1. ABOUT SECTION */}
             <div className="flex flex-col gap-2 pb-4 border-b border-border/40">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text-faint">
-                    {t("hub.rightRailAbout")}
-                </span>
+                <SectionHeader title={t("hub.rightRailAbout")} />
 
                 <p className="text-xs text-text-muted leading-relaxed line-clamp-3">
                     {description || t("hub.rightRailDefaultDesc", { name: communityName })}
@@ -220,14 +213,14 @@ export const CommunityHubRightRail = ({
 
             {/* 2. RULES SECTION (Full display with >5 rules expand/collapse toggle) */}
             <div className="flex flex-col gap-2 pb-4 border-b border-border/40">
-                <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-text-faint">
-                        {t("hub.rightRailRules")}
-                    </span>
-                    <span className="text-[10px] font-mono text-text-faint font-semibold">
-                        {formattedRules.length} {t("hub.rulesCountUnit")}
-                    </span>
-                </div>
+                <SectionHeader
+                    title={t("hub.rightRailRules")}
+                    action={
+                        <span className="text-[10px] font-mono text-text-faint font-semibold">
+                            {formattedRules.length} {t("hub.rulesCountUnit")}
+                        </span>
+                    }
+                />
 
                 <div className="flex flex-col gap-2 pt-0.5">
                     {displayedRules.map((rule) => {
@@ -260,7 +253,7 @@ export const CommunityHubRightRail = ({
                                             className="w-4 h-4 flex items-center justify-center text-text-faint hover:text-primary transition-colors cursor-pointer shrink-0 mt-0.5"
                                             title={isDetailOpen ? t("hub.collapseDetail") : t("hub.expandDetail")}
                                         >
-                                            <FontAwesomeIcon icon={isDetailOpen ? faChevronUp : faChevronDown} className="text-[9px]" />
+                                            <FontAwesomeIcon weight="bold" icon={isDetailOpen ? faChevronUp : faChevronDown} className="text-[9px]" />
                                         </button>
                                     )}
                                 </div>
@@ -286,7 +279,7 @@ export const CommunityHubRightRail = ({
                                 ? t("common.showLess")
                                 : t("common.viewMore")}
                         </span>
-                        <FontAwesomeIcon icon={isRulesExpanded ? faChevronUp : faChevronDown} className="text-[9px]" />
+                        <FontAwesomeIcon weight="bold" icon={isRulesExpanded ? faChevronUp : faChevronDown} className="text-[9px]" />
                     </button>
                 )}
             </div>

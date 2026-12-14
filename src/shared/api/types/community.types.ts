@@ -58,6 +58,7 @@ export interface GetCommunitiesParams {
     type?: "all" | "joined";
     page?: number;
     limit?: number;
+    search?: string;
 }
 
 export interface CommunityMemberDto {
@@ -65,7 +66,8 @@ export interface CommunityMemberDto {
     userId: string;
     role: "member" | "moderator" | "owner";
     status: "active" | "pending" | "muted" | "banned" | "left";
-    mutedUntil?: string;
+    mutedUntil?: string | null;
+    bannedUntil?: string | null;
     joinedAt: string;
     user?: {
         id?: string;

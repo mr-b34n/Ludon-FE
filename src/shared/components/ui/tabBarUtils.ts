@@ -4,7 +4,10 @@ export interface TabBarItem<T extends string = string> {
     id: T;
     label: string;
     icon?: React.ReactNode;
+    badge?: number | string;
     badgeDot?: boolean;
+    hideLabel?: boolean;
+    title?: string;
     disabled?: boolean;
     tabId?: string;
     ariaControls?: string;

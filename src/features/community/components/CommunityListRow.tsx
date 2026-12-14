@@ -8,7 +8,7 @@ import { useCommunitiesStore } from "../store/useCommunitiesStore";
 import { useAuthStore } from "@/features/auth";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { toast } from "@/shared/store/useToastStore";
-import { formatCommunityTags, isCommunityJoinedMatch } from "../utils/communityHelpers";
+import { formatCommunityTags, getRestrictedPrivacyType, isCommunityJoinedMatch } from "../utils/communityHelpers";
 
 interface CommunityListRowProps {
     community: CommunityData;
@@ -69,17 +69,32 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
 
     const memberCount = community.members || community.membersCount || 0;
     const onlineCount = community.onlineNow || community.onlineCount || 0;
+    const restrictedPrivacy = getRestrictedPrivacyType(community.privacy);
+    const privacyLabel =
+        restrictedPrivacy === "private"
+            ? t("hub.privateBadge", { defaultValue: "Riêng tư" })
+            : restrictedPrivacy === "invite_only"
+              ? t("hub.inviteOnlyBadge", { defaultValue: "Chỉ theo lời mời" })
+              : null;
 
     return (
         <div
+            role="button"
+            tabIndex={0}
             onClick={handleCardClick}
-            className="group w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-inner/60 hover:bg-surface-inner cursor-pointer select-none transition-colors"
+            onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    handleCardClick();
+                }
+            }}
+            className="group w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-inner/60 hover:bg-surface-inner border border-border/40 hover:border-border/80 cursor-pointer select-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
         >
             {/* Left: Thumbnail + Details */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
                 {/* Thumbnail */}
                 <div className="relative shrink-0">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-black/40 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface-inner flex items-center justify-center">
                         {logoUrl && !logoError ? (
                             <img
                                 src={logoUrl}
@@ -96,9 +111,16 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
                 {/* Info Column */}
                 <div className="flex flex-col gap-0.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap min-w-0">
-                        <h3 className="text-sm font-semibold text-white group-hover:text-primary transition-colors truncate">
+                        <h3 className="text-sm font-semibold text-text group-hover:text-primary transition-colors truncate">
                             {community.name}
                         </h3>
+
+                        {privacyLabel && (
+                            <span className="font-sans text-[10px] font-semibold text-text-muted bg-surface border border-border/60 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <Lock className="w-2.5 h-2.5" />
+                                <span>{privacyLabel}</span>
+                            </span>
+                        )}
 
                         {community.isLocked && (
                             <span className="font-sans text-[10px] font-bold text-white bg-rose-600 px-2 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm">
@@ -108,13 +130,13 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
                         )}
                     </div>
 
-                    {/* YouTube style vibrant accent hashtags */}
+                    {/* Vibrant accent hashtags */}
                     {tagsList.length > 0 && (
                         <div className="hidden sm:flex items-center gap-2 flex-wrap pt-0.5">
                             {tagsList.slice(0, 4).map((tag, idx) => (
                                 <span
                                     key={`${tag}-${idx}`}
-                                    className="text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors"
+                                    className="text-xs text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 font-medium transition-colors"
                                 >
                                     #{tag}
                                 </span>
@@ -127,11 +149,11 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
             {/* Right: Stats & Action */}
             <div className="flex items-center gap-3 shrink-0">
                 <div className="hidden md:flex flex-col items-end text-xs leading-tight">
-                    <span className="text-white font-medium">
-                        {formatCompactNumber(memberCount)} <span className="text-white/50 text-[11px]">{t("community.membersCount")}</span>
+                    <span className="text-text font-medium">
+                        {formatCompactNumber(memberCount)} <span className="text-text-faint text-[11px]">{t("community.membersCount")}</span>
                     </span>
-                    <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1 mt-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1 mt-0.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
                         <span>{formatCompactNumber(onlineCount)} {t("community.onlineCount")}</span>
                     </span>
                 </div>
@@ -141,9 +163,9 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
                         <button
                             type="button"
                             onClick={handleActionClick}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/15 rounded-full cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-text bg-surface hover:bg-surface-active border border-border/60 rounded-full cursor-pointer transition-colors"
                         >
-                            <Check className="w-3.5 h-3.5" />
+                            <Check weight="bold" className="w-3.5 h-3.5" />
                             <span>{t("community.joinedButton")}</span>
                         </button>
                     ) : (
@@ -153,7 +175,7 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
                             onClick={handleActionClick}
                             className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover disabled:opacity-60 rounded-full cursor-pointer shadow-sm transition-colors"
                         >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus weight="bold" className="w-3.5 h-3.5" />
                             <span>{t("community.join")}</span>
                         </button>
                     )}

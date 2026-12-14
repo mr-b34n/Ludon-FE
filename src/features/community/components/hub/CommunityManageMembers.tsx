@@ -1,21 +1,38 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
-import { MagnifyingGlass as faSearch, DotsThreeVertical as faEllipsisVertical, UserCheck as faUserCheck, SpeakerSlash as faVolumeXmark, SpeakerHigh as faVolumeHigh, Prohibit as faBan, LockOpen as faUnlock, Crown as faCrown, Shield as faShieldHalved, User as faUser, Warning as faTriangleExclamation, CheckCircle as faCircleCheck, X as faXmark, CircleNotch as faSpinner } from "@phosphor-icons/react";
+import {
+    UserAvatar,
+    TabBar,
+    SearchInput,
+    Spinner,
+    EmptyState,
+    ErrorState,
+    Badge,
+    DropdownMenu,
+    ConfirmDialog,
+    type DropdownMenuItem,
+} from "@/shared/components/ui";
+import { UserCheck as faUserCheck, SpeakerSlash as faVolumeXmark, SpeakerHigh as faVolumeHigh, Prohibit as faBan, LockOpen as faUnlock, Crown as faCrown, Shield as faShieldHalved, User as faUser, Warning as faTriangleExclamation, CheckCircle as faCircleCheck, X as faXmark } from "@phosphor-icons/react";
 import {
     useCommunityMembersQuery,
     usePendingMembersQuery,
+    useMutedMembersQuery,
+    useBannedMembersQuery,
     useProfilesListQuery,
     useMuteMemberMutation,
     useUnmuteMemberMutation,
     useBanMemberMutation,
     useUnbanMemberMutation,
+    useKickMemberMutation,
+    useApproveJoinRequestMutation,
+    useRejectJoinRequestMutation,
     useChangeMemberRoleMutation,
 } from "@/shared/api/useQueries";
-import { extractMemberList } from "@/shared/api";
+import { communityMembersApi, extractMemberList } from "@/shared/api";
 import type { CommunityMemberDto } from "@/shared/api/types";
-import { useTimedToast } from "../../utils/communityHelpers";
+import { mergeManagedMemberLists, useTimedToast } from "../../utils/communityHelpers";
 
 export interface ManagedMemberItem {
     id: string;
@@ -43,41 +60,120 @@ export const CommunityManageMembers = ({
     onViewProfile,
 }: CommunityManageMembersProps) => {
     const { t, language } = useTranslation();
+    const queryClient = useQueryClient();
     const dateLocale = language === "vi" ? "vi-VN" : "en-US";
     const isOwner = userRole === "owner" || userRole === "admin";
     const isModerator = userRole === "moderator";
+    const isStaff = isOwner || isModerator;
 
     const [searchQuery, setSearchQuery] = useState("");
+    const [inviteUsername, setInviteUsername] = useState("");
+    const [isInviting, setIsInviting] = useState(false);
     const [filter, setFilter] = useState<"all" | "members" | "moderators" | "banned" | "muted" | "pending">("all");
     const [activeMenuMemberId, setActiveMenuMemberId] = useState<string | null>(null);
+    const [pendingDemoteTarget, setPendingDemoteTarget] = useState<{ id: string; name: string } | null>(null);
     const { message: toastMessage, isError: toastIsError, showToast, clearToast } = useTimedToast(3500);
     const [ownerProtectedNotice, setOwnerProtectedNotice] = useState(false);
     const [localOverrides, setLocalOverrides] = useState<Record<string, Partial<ManagedMemberItem>>>({});
 
-    const menuRef = useRef<HTMLDivElement>(null);
-
-    // Close menu on click outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                setActiveMenuMemberId(null);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-
     // Real API Query & Mutations
-    const { data: membersQueryData, isLoading: isLoadingMembers } = useCommunityMembersQuery(communityId || "", {
-        limit: 100,
+    const {
+        data: membersQueryData,
+        isLoading: isLoadingMembers,
+        isError: isErrorMembers,
+        refetch: refetchMembers,
+    } = useCommunityMembersQuery(communityId || "", {
+        limit: 50,
     });
-    const { data: pendingMembersData } = usePendingMembersQuery(communityId || "");
+    const {
+        data: pendingMembersData,
+        isLoading: isLoadingPending,
+        isError: isErrorPending,
+        refetch: refetchPending,
+    } = usePendingMembersQuery(
+        communityId || "",
+        { limit: 50 },
+        { enabled: isStaff }
+    );
+    const {
+        data: mutedMembersData,
+        isLoading: isLoadingMuted,
+        isError: isErrorMuted,
+        refetch: refetchMuted,
+    } = useMutedMembersQuery(
+        communityId || "",
+        { limit: 50 },
+        { enabled: isStaff }
+    );
+    const {
+        data: bannedMembersData,
+        isLoading: isLoadingBanned,
+        isError: isErrorBanned,
+        refetch: refetchBanned,
+    } = useBannedMembersQuery(
+        communityId || "",
+        { limit: 50 },
+        { enabled: isStaff }
+    );
     const { data: profilesData } = useProfilesListQuery();
     const muteMutation = useMuteMemberMutation();
     const unmuteMutation = useUnmuteMemberMutation();
     const banMutation = useBanMemberMutation();
     const unbanMutation = useUnbanMemberMutation();
+    const kickMutation = useKickMemberMutation();
+    const approveMutation = useApproveJoinRequestMutation();
+    const rejectMutation = useRejectJoinRequestMutation();
     const roleMutation = useChangeMemberRoleMutation();
+
+    const handleInviteMember = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = inviteUsername.trim().replace(/^@/, "");
+        if (!communityId || !trimmed || isInviting) return;
+        setIsInviting(true);
+        try {
+            await communityMembersApi.sendInvite(communityId, { username: trimmed });
+            setInviteUsername("");
+            await queryClient.invalidateQueries({ queryKey: ["communities", communityId, "members"] });
+            showToast(t("hub.toastMemberInvited", { defaultValue: `Invited @${trimmed} to the community.` }));
+        } catch (err) {
+            const msg = err instanceof Error && err.message ? err.message : t("common.actionFailed", { defaultValue: "Failed to invite user." });
+            showToast(msg, true);
+        } finally {
+            setIsInviting(false);
+        }
+    };
+
+    const handleKickMember = async (id: string, name: string) => {
+        if (!communityId) return;
+        setActiveMenuMemberId(null);
+        try {
+            await kickMutation.mutateAsync({ communityId, memberId: id });
+            await queryClient.invalidateQueries({ queryKey: ["communities", communityId, "members"] });
+            showToast(t("hub.toastKickedMember", { defaultValue: `Removed ${name} from the community.` }));
+        } catch {
+            showToast(t("common.actionFailed", { defaultValue: "Action failed." }), true);
+        }
+    };
+
+    const handlePendingDecision = async (id: string, approve: boolean, name: string) => {
+        if (!communityId) return;
+        setActiveMenuMemberId(null);
+        try {
+            if (approve) {
+                await approveMutation.mutateAsync({ communityId, memberId: id });
+            } else {
+                await rejectMutation.mutateAsync({ communityId, memberId: id });
+            }
+            await queryClient.invalidateQueries({ queryKey: ["communities", communityId, "members"] });
+            showToast(
+                approve
+                    ? t("hub.toastApprovedMember", { defaultValue: `Approved ${name}.` })
+                    : t("hub.toastRejectedMember", { defaultValue: `Rejected ${name}.` })
+            );
+        } catch {
+            showToast(t("common.actionFailed", { defaultValue: "Action failed." }), true);
+        }
+    };
 
     const profilesMap = useMemo(() => {
         const map = new Map<string, { name?: string; username?: string; avatar?: string }>();
@@ -101,17 +197,17 @@ export const CommunityManageMembers = ({
     }, [profilesData]);
 
     const apiMembers = useMemo<ManagedMemberItem[]>(() => {
-        const list: CommunityMemberDto[] = extractMemberList(membersQueryData);
+        const activeList: CommunityMemberDto[] = extractMemberList(membersQueryData);
         const pendingList: CommunityMemberDto[] = extractMemberList(pendingMembersData);
+        const mutedList: CommunityMemberDto[] = extractMemberList(mutedMembersData);
+        const bannedList: CommunityMemberDto[] = extractMemberList(bannedMembersData);
 
-        // Merge list avoiding duplicates
-        const existingIds = new Set(list.map((m) => m.userId));
-        const combined = [...list];
-        for (const pm of pendingList) {
-            if (pm.userId && !existingIds.has(pm.userId)) {
-                combined.push({ ...pm, status: "pending" as const });
-            }
-        }
+        const combined = mergeManagedMemberLists({
+            active: activeList,
+            pending: pendingList,
+            muted: mutedList,
+            banned: bannedList,
+        });
 
         return combined.map((m, idx) => {
             const roleLower = (m.role || "member").toLowerCase();
@@ -128,13 +224,16 @@ export const CommunityManageMembers = ({
             const handle = m.user?.username ? `@${m.user.username}` : m.user?.name ? `@${m.user.name}` : profile?.username ? `@${profile.username}` : `@member_${uid.slice(0, 6)}`;
             const avatar = m.user?.avatarUrl || m.user?.avatar || profile?.avatar || "";
             const joinedDate = m.joinedAt ? new Date(m.joinedAt).toLocaleDateString(dateLocale) : "—";
-            const activitySummary = m.mutedUntil
-                ? t("hub.mutedUntil", { time: new Date(m.mutedUntil).toLocaleTimeString(dateLocale) })
-                : status === "Banned"
-                ? (t('hub.communitymanagemembers_44'))
-                : status === "Pending"
-                ? (t('hub.communitymanagemembers_45'))
-                : (t('hub.communitymanagemembers_46'));
+            const activitySummary =
+                status === "Muted" && m.mutedUntil
+                    ? t("hub.mutedUntil", { time: new Date(m.mutedUntil).toLocaleString(dateLocale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) })
+                    : status === "Muted"
+                      ? t("hub.communitymanagemembers_47")
+                      : status === "Banned"
+                        ? t("hub.communitymanagemembers_44")
+                        : status === "Pending"
+                          ? t("hub.communitymanagemembers_45")
+                          : t("hub.communitymanagemembers_46");
 
             return {
                 id: uid,
@@ -148,7 +247,7 @@ export const CommunityManageMembers = ({
                 isOnline: false,
             };
         });
-    }, [membersQueryData, pendingMembersData, profilesMap, dateLocale, t]);
+    }, [membersQueryData, pendingMembersData, mutedMembersData, bannedMembersData, profilesMap, dateLocale, t]);
 
     // Merge API members with local optimistic updates
     const members = useMemo(() => {
@@ -195,12 +294,12 @@ export const CommunityManageMembers = ({
                         communityId,
                         memberId: id,
                         data: {
-                            userId: id,
                             muteMinutes: 1440,
-                            reason: "Muted 24h",
                         },
                     });
                 }
+                await queryClient.invalidateQueries({ queryKey: ["communities", communityId, "members"] });
+                rollbackOverride(id, undefined);
             } catch {
                 rollbackOverride(id, prevOverride);
                 showToast(t("common.actionFailed", { defaultValue: "Thao tác thất bại. Vui lòng kiểm tra quyền hạn hoặc thử lại." }), true);
@@ -236,12 +335,13 @@ export const CommunityManageMembers = ({
                         communityId,
                         memberId: id,
                         data: {
-                            userId: id,
                             reason: "Banned by moderation",
                             durationMinutes: 10080,
                         },
                     });
                 }
+                await queryClient.invalidateQueries({ queryKey: ["communities", communityId, "members"] });
+                rollbackOverride(id, undefined);
             } catch {
                 rollbackOverride(id, prevOverride);
                 showToast(t("common.actionFailed", { defaultValue: "Thao tác thất bại. Vui lòng kiểm tra quyền hạn hoặc thử lại." }), true);
@@ -275,17 +375,21 @@ export const CommunityManageMembers = ({
         showToast(t("hub.toastPromotedMod", { name }));
     };
 
-    const handleRemoveModerator = async (id: string, name: string) => {
+    const handleRemoveModerator = (id: string, name: string) => {
         if (!isOwner) return;
-        if (!window.confirm(t("hub.confirmRemoveMod", { name }))) {
-            return;
-        }
+        setActiveMenuMemberId(null);
+        setPendingDemoteTarget({ id, name });
+    };
+
+    const handleConfirmRemoveModerator = async () => {
+        if (!isOwner || !pendingDemoteTarget) return;
+        const { id, name } = pendingDemoteTarget;
+        setPendingDemoteTarget(null);
         const prevOverride = localOverrides[id];
         setLocalOverrides((prev) => ({
             ...prev,
             [id]: { ...prev[id], role: "Member" as const },
         }));
-        setActiveMenuMemberId(null);
         if (communityId) {
             try {
                 await roleMutation.mutateAsync({ communityId, memberId: id, role: "member" });
@@ -329,29 +433,134 @@ export const CommunityManageMembers = ({
     // Member view restriction
     if (!isOwner && !isModerator) {
         return (
-            <div className="w-full p-8 rounded-[6px] border border-divider-primary/50 bg-surface-inner flex flex-col items-center justify-center text-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-surface-hover flex items-center justify-center text-text-faint text-lg">
-                    <FontAwesomeIcon icon={faShieldHalved} />
-                </div>
-                <h3 className="text-sm font-bold text-text">
-                    {t('hub.communitymanagemembers_51')}
-                </h3>
-                <p className="text-xs text-text-muted max-w-md">
-                    {t('hub.communitymanagemembers_52')}
-                </p>
-            </div>
+            <EmptyState
+                variant="inner"
+                icon={<FontAwesomeIcon icon={faShieldHalved} />}
+                title={t('hub.communitymanagemembers_51')}
+                description={t('hub.communitymanagemembers_52')}
+            />
         );
     }
+
+    const buildMemberMenuItems = (member: ManagedMemberItem): DropdownMenuItem[] => {
+        const items: DropdownMenuItem[] = [
+            {
+                id: "view-profile",
+                label: t('hub.communitymanagemembers_67'),
+                icon: <FontAwesomeIcon icon={faUser} className="text-xs text-text-faint w-4" />,
+                onClick: () => {
+                    if (onViewProfile) onViewProfile(member.id);
+                },
+            },
+        ];
+
+        if (member.role === "Owner") {
+            items.push({
+                id: "owner-protected",
+                label: t('hub.communitymanagemembers_68'),
+                icon: <FontAwesomeIcon icon={faCrown} className="text-xs text-amber-500 w-4" />,
+                onClick: () => setOwnerProtectedNotice(true),
+                dividerBefore: true,
+            });
+        } else if (member.role === "Moderator") {
+            if (isOwner) {
+                items.push(
+                    {
+                        id: "remove-mod",
+                        label: t('hub.communitymanagemembers_69'),
+                        icon: <FontAwesomeIcon icon={faShieldHalved} className="text-xs w-4" />,
+                        tone: "danger",
+                        dividerBefore: true,
+                        onClick: () => handleRemoveModerator(member.id, member.username),
+                    },
+                    {
+                        id: "toggle-mute",
+                        label: member.status === "Muted" ? t('hub.communitymanagemembers_70') : t('hub.communitymanagemembers_71'),
+                        icon: <FontAwesomeIcon icon={member.status === "Muted" ? faVolumeHigh : faVolumeXmark} className="text-xs text-amber-500 w-4" />,
+                        onClick: () => void handleToggleMute(member.id, member.status, member.username),
+                    },
+                    {
+                        id: "toggle-ban",
+                        label: member.status === "Banned" ? t('hub.communitymanagemembers_72') : t('hub.communitymanagemembers_73'),
+                        icon: <FontAwesomeIcon icon={member.status === "Banned" ? faUnlock : faBan} className="text-xs w-4" />,
+                        tone: "danger",
+                        onClick: () => void handleToggleBan(member.id, member.status, member.username),
+                    }
+                );
+            } else {
+                items.push({
+                    id: "mod-protected",
+                    label: t('hub.communitymanagemembers_74'),
+                    icon: <FontAwesomeIcon icon={faShieldHalved} className="text-[10px] text-primary" />,
+                    disabled: true,
+                    dividerBefore: true,
+                    onClick: () => {},
+                });
+            }
+        } else if (member.status === "Pending") {
+            items.push(
+                {
+                    id: "approve-pending",
+                    label: t("hub.approveJoinRequest", { defaultValue: "Approve request" }),
+                    icon: <FontAwesomeIcon icon={faUserCheck} className="text-xs text-emerald-500 w-4" />,
+                    dividerBefore: true,
+                    onClick: () => void handlePendingDecision(member.id, true, member.username),
+                },
+                {
+                    id: "reject-pending",
+                    label: t("hub.rejectJoinRequest", { defaultValue: "Reject request" }),
+                    icon: <FontAwesomeIcon icon={faXmark} className="text-xs w-4" />,
+                    tone: "danger",
+                    onClick: () => void handlePendingDecision(member.id, false, member.username),
+                }
+            );
+        } else {
+            if (isOwner) {
+                items.push({
+                    id: "promote-mod",
+                    label: t('hub.communitymanagemembers_75'),
+                    icon: <FontAwesomeIcon icon={faShieldHalved} className="text-xs w-4" />,
+                    tone: "primary",
+                    dividerBefore: true,
+                    onClick: () => void handlePromoteToModerator(member.id, member.username),
+                });
+            }
+            items.push(
+                {
+                    id: "toggle-mute",
+                    label: member.status === "Muted" ? t('hub.communitymanagemembers_76') : t('hub.communitymanagemembers_77'),
+                    icon: <FontAwesomeIcon icon={member.status === "Muted" ? faVolumeHigh : faVolumeXmark} className="text-xs text-amber-500 w-4" />,
+                    dividerBefore: !isOwner,
+                    onClick: () => void handleToggleMute(member.id, member.status, member.username),
+                },
+                {
+                    id: "kick-member",
+                    label: t("hub.kickMember", { defaultValue: "Kick member" }),
+                    icon: <FontAwesomeIcon icon={faXmark} className="text-xs text-orange-500 w-4" />,
+                    onClick: () => void handleKickMember(member.id, member.username),
+                },
+                {
+                    id: "toggle-ban",
+                    label: member.status === "Banned" ? t('hub.communitymanagemembers_78') : t('hub.communitymanagemembers_79'),
+                    icon: <FontAwesomeIcon icon={member.status === "Banned" ? faUnlock : faBan} className="text-xs w-4" />,
+                    tone: "danger",
+                    onClick: () => void handleToggleBan(member.id, member.status, member.username),
+                }
+            );
+        }
+
+        return items;
+    };
 
     return (
         <div className="w-full flex flex-col gap-5 animate-fade-in text-text select-none">
             {/* Toast Feedback */}
             {toastMessage && (
                 <div
-                    className={`p-3 border rounded-[6px] text-xs font-semibold flex items-center justify-between shadow-sm ${
+                    className={`p-3 border rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs ${
                         toastIsError
-                            ? "bg-rose-500/10 border-rose-500/40 text-rose-400"
-                            : "bg-primary/10 border-primary/40 text-primary"
+                            ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                            : "bg-primary/10 border-primary/30 text-primary"
                     }`}
                 >
                     <div className="flex items-center gap-2">
@@ -370,14 +579,14 @@ export const CommunityManageMembers = ({
 
             {/* Owner Protected Safety Notice */}
             {ownerProtectedNotice && (
-                <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-[6px] text-xs text-amber-300 flex items-start justify-between gap-3 animate-fade-in">
+                <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-2xl text-xs text-amber-700 dark:text-amber-300 flex items-start justify-between gap-3 animate-fade-in">
                     <div className="flex items-start gap-2.5">
-                        <FontAwesomeIcon icon={faTriangleExclamation} className="text-amber-400 mt-0.5 text-xs shrink-0" />
+                        <FontAwesomeIcon icon={faTriangleExclamation} className="text-amber-600 dark:text-amber-400 mt-0.5 text-xs shrink-0" />
                         <div>
                             <span className="font-bold block">
                                 {t('hub.communitymanagemembers_53')}
                             </span>
-                            <span className="text-[11px] text-amber-200/80 leading-relaxed mt-0.5 block">
+                            <span className="text-[11px] opacity-85 leading-relaxed mt-0.5 block">
                                 {t('hub.communitymanagemembers_54')}
                             </span>
                         </div>
@@ -385,7 +594,7 @@ export const CommunityManageMembers = ({
                     <button
                         type="button"
                         onClick={() => setOwnerProtectedNotice(false)}
-                        className="text-amber-400 hover:text-amber-200 cursor-pointer text-xs"
+                        className="text-amber-600 dark:text-amber-400 hover:opacity-80 cursor-pointer text-xs"
                     >
                         <FontAwesomeIcon icon={faXmark} />
                     </button>
@@ -393,9 +602,9 @@ export const CommunityManageMembers = ({
             )}
 
             {/* HEADER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-divider-primary/40">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
                 <div>
-                    <h2 className="text-base sm:text-lg font-mono font-bold tracking-wider text-text uppercase">
+                    <h2 className="text-lg font-extrabold text-text">
                         {t("hub.manageMembersTitle")}
                     </h2>
                     <p className="text-xs text-text-muted mt-0.5">
@@ -404,157 +613,117 @@ export const CommunityManageMembers = ({
                 </div>
 
                 {/* Search members... */}
-                <div className="relative w-full sm:w-64">
-                    <FontAwesomeIcon
-                        icon={faSearch}
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-faint text-xs"
-                    />
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder={t('hub.communitymanagemembers_55')}
-                        className="w-full h-8 pl-8 pr-7 bg-surface-inner border border-divider-primary rounded-[4px] text-xs text-text placeholder:text-text-faint focus:outline-none focus:border-primary transition-colors"
-                    />
-                    {searchQuery && (
-                        <button
-                            type="button"
-                            onClick={() => setSearchQuery("")}
-                            aria-label={t("hub.clearSearch")}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-text-faint hover:text-text cursor-pointer"
-                        >
-                            <FontAwesomeIcon icon={faXmark} className="text-xs" />
-                        </button>
-                    )}
-                </div>
+                <SearchInput
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder={t('hub.communitymanagemembers_55')}
+                    ariaLabel={t('hub.communitymanagemembers_55')}
+                    className="w-full sm:w-64"
+                    inputClassName="py-1.5 text-xs"
+                />
             </div>
 
-            {/* FILTERS BAR: All, Members, Moderators, Banned, Muted, Pending */}
-            <div className="flex items-center gap-1 border-b border-divider-primary/40 pb-2 overflow-x-auto">
+            {/* INVITE MEMBER BAR (Supports invite_only & direct staff invites) */}
+            <form onSubmit={(e) => void handleInviteMember(e)} className="flex items-center gap-2">
+                <input
+                    type="text"
+                    value={inviteUsername}
+                    onChange={(e) => setInviteUsername(e.target.value)}
+                    placeholder={t("hub.inviteByUsernamePlaceholder", { defaultValue: "Invite member by @username..." })}
+                    className="flex-1 max-w-xs h-9 px-3 bg-surface-inner border border-border/60 rounded-xl text-xs text-text placeholder:text-text-faint focus:outline-none focus:border-primary/70 transition-colors"
+                />
                 <button
-                    type="button"
-                    onClick={() => setFilter("all")}
-                    className={`px-2.5 py-1 rounded-[4px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        filter === "all"
-                            ? "bg-surface text-text font-bold"
-                            : "text-text-muted hover:text-text hover:bg-surface-hover/50"
-                    }`}
+                    type="submit"
+                    disabled={isInviting || !inviteUsername.trim()}
+                    className="h-9 px-3.5 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5"
                 >
-                    <span>{t('hub.communitymanagemembers_56')}</span>
-                    <span className="font-mono text-[10px] text-text-faint">({counts.all})</span>
+                    {isInviting && <Spinner size="xs" />}
+                    <span>{t("hub.inviteMember", { defaultValue: "Invite" })}</span>
                 </button>
+            </form>
 
-                <button
-                    type="button"
-                    onClick={() => setFilter("members")}
-                    className={`px-2.5 py-1 rounded-[4px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        filter === "members"
-                            ? "bg-surface text-text font-bold"
-                            : "text-text-muted hover:text-text hover:bg-surface-hover/50"
-                    }`}
-                >
-                    <span>{t('hub.communitymanagemembers_57')}</span>
-                    <span className="font-mono text-[10px] text-text-faint">({counts.members})</span>
-                </button>
+            {/* FILTERS BAR */}
+            <TabBar<"all" | "members" | "moderators" | "muted" | "banned" | "pending">
+                items={[
+                    { id: "all", label: t('hub.communitymanagemembers_56'), badge: counts.all },
+                    { id: "members", label: t('hub.communitymanagemembers_57'), badge: counts.members },
+                    {
+                        id: "moderators",
+                        label: t('hub.communitymanagemembers_58'),
+                        badge: counts.moderators,
+                        icon: <FontAwesomeIcon icon={faShieldHalved} className="text-[11px] text-primary" />,
+                    },
+                    {
+                        id: "muted",
+                        label: t('hub.communitymanagemembers_59'),
+                        badge: counts.muted,
+                        icon: <FontAwesomeIcon icon={faVolumeXmark} className="text-[11px] text-amber-500" />,
+                    },
+                    {
+                        id: "banned",
+                        label: t('hub.communitymanagemembers_60'),
+                        badge: counts.banned,
+                        icon: <FontAwesomeIcon icon={faBan} className="text-[11px] text-rose-500" />,
+                    },
+                    {
+                        id: "pending",
+                        label: t('hub.communitymanagemembers_61'),
+                        badge: counts.pending,
+                        icon: <FontAwesomeIcon icon={faUserCheck} className="text-[11px] text-amber-500" />,
+                        badgeDot: counts.pending > 0,
+                    },
+                ]}
+                value={filter}
+                onChange={(nextFilter) => {
+                    setFilter(nextFilter);
+                    if (nextFilter === "muted") void refetchMuted();
+                    else if (nextFilter === "banned") void refetchBanned();
+                    else if (nextFilter === "pending") void refetchPending();
+                }}
+                ariaLabel={t("hub.manageMembersTitle")}
+                variant="segmented"
+                layout="scroll"
+                size="sm"
+                className="w-fit self-start"
+            />
 
-                <button
-                    type="button"
-                    onClick={() => setFilter("moderators")}
-                    className={`px-2.5 py-1 rounded-[4px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        filter === "moderators"
-                            ? "bg-surface text-text font-bold"
-                            : "text-text-muted hover:text-text hover:bg-surface-hover/50"
-                    }`}
-                >
-                    <FontAwesomeIcon icon={faShieldHalved} className="text-[10px] text-primary" />
-                    <span>{t('hub.communitymanagemembers_58')}</span>
-                    <span className="font-mono text-[10px] text-text-faint">({counts.moderators})</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setFilter("muted")}
-                    className={`px-2.5 py-1 rounded-[4px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        filter === "muted"
-                            ? "bg-surface text-text font-bold"
-                            : "text-text-muted hover:text-text hover:bg-surface-hover/50"
-                    }`}
-                >
-                    <FontAwesomeIcon icon={faVolumeXmark} className="text-[10px] text-amber-400" />
-                    <span>{t('hub.communitymanagemembers_59')}</span>
-                    <span className="font-mono text-[10px] text-text-faint">({counts.muted})</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setFilter("banned")}
-                    className={`px-2.5 py-1 rounded-[4px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        filter === "banned"
-                            ? "bg-surface text-text font-bold"
-                            : "text-text-muted hover:text-text hover:bg-surface-hover/50"
-                    }`}
-                >
-                    <FontAwesomeIcon icon={faBan} className="text-[10px] text-rose-400" />
-                    <span>{t('hub.communitymanagemembers_60')}</span>
-                    <span className="font-mono text-[10px] text-text-faint">({counts.banned})</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setFilter("pending")}
-                    className={`px-2.5 py-1 rounded-[4px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        filter === "pending"
-                            ? "bg-surface text-text font-bold"
-                            : "text-text-muted hover:text-text hover:bg-surface-hover/50"
-                    }`}
-                >
-                    <FontAwesomeIcon icon={faUserCheck} className="text-[10px] text-amber-400" />
-                    <span>{t('hub.communitymanagemembers_61')}</span>
-                    <span className="font-mono text-[10px] text-text-faint">({counts.pending})</span>
-                </button>
-            </div>
-
-            {/* MEMBER TABLE / LIST (Restrained, almost borderless, strong information hierarchy) */}
-            <div className={`w-full overflow-x-auto ${activeMenuMemberId ? "pb-36" : ""}`}>
+            {/* MEMBER TABLE / LIST */}
+            <div className={`w-full overflow-x-auto rounded-2xl border border-border/60 bg-surface-inner/40 ${activeMenuMemberId ? "pb-36" : ""}`}>
                 <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                        <tr className="border-b border-divider-primary/50 text-[10px] font-mono text-text-faint uppercase">
-                            <th className="pb-2.5 font-bold pl-2">{t('hub.communitymanagemembers_62')}</th>
-                            <th className="pb-2.5 font-bold">{t('hub.communitymanagemembers_63')}</th>
-                            <th className="pb-2.5 font-bold">{t('hub.communitymanagemembers_64')}</th>
-                            <th className="pb-2.5 font-bold hidden md:table-cell">{t('hub.communitymanagemembers_65')}</th>
-                            <th className="pb-2.5 font-bold hidden sm:table-cell">{t('hub.communitymanagemembers_66')}</th>
-                            <th className="pb-2.5 font-bold text-right pr-2">...</th>
+                        <tr className="border-b border-border/50 text-[11px] font-semibold text-text-muted bg-surface-inner/60">
+                            <th className="py-3 pl-4 pr-3">{t('hub.communitymanagemembers_62')}</th>
+                            <th className="py-3 pr-3">{t('hub.communitymanagemembers_63')}</th>
+                            <th className="py-3 pr-3">{t('hub.communitymanagemembers_64')}</th>
+                            <th className="py-3 pr-3 hidden md:table-cell">{t('hub.communitymanagemembers_65')}</th>
+                            <th className="py-3 pr-3 hidden sm:table-cell">{t('hub.communitymanagemembers_66')}</th>
+                            <th className="py-3 pr-4 text-right">•••</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-divider-primary/30">
+                    <tbody className="divide-y divide-border/40">
                         {filteredMembers.map((member, idx) => {
                             const isMenuOpen = activeMenuMemberId === member.id;
 
                             return (
                                 <tr
                                     key={`${member.id}-${idx}`}
-                                    className="hover:bg-surface-hover/40 transition-colors group"
+                                    className="hover:bg-surface-hover/50 transition-colors group"
                                 >
                                     {/* Avatar & Username */}
-                                    <td className="py-3 pl-2 pr-4 min-w-[180px]">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="relative shrink-0">
-                                                <UserAvatar
-                                                    src={member.avatar}
-                                                    name={member.username || member.handle}
-                                                    className="w-8 h-8"
-                                                    textClassName="text-xs"
-                                                />
-                                                {member.isOnline && (
-                                                    <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-surface" />
-                                                )}
-                                            </div>
+                                    <td className="py-3 pl-4 pr-3 min-w-[180px]">
+                                        <div className="flex items-center gap-3">
+                                            <UserAvatar
+                                                src={member.avatar}
+                                                name={member.username || member.handle}
+                                                className="w-9 h-9"
+                                                textClassName="text-xs"
+                                                status={member.isOnline ? "online" : undefined}
+                                            />
                                             <div className="flex flex-col min-w-0">
-                                                <span className="font-bold text-text truncate group-hover:text-primary transition-colors">
+                                                <span className="font-semibold text-text truncate group-hover:text-primary transition-colors">
                                                     {member.username}
                                                 </span>
-                                                <span className="text-[11px] font-mono text-text-faint truncate">
+                                                <span className="text-[11px] text-text-faint truncate">
                                                     {member.handle}
                                                 </span>
                                             </div>
@@ -562,181 +731,77 @@ export const CommunityManageMembers = ({
                                     </td>
 
                                     {/* Role */}
-                                    <td className="py-3 pr-4 whitespace-nowrap">
-                                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase inline-flex items-center gap-1 ${
-                                            member.role === "Owner"
-                                                ? "bg-amber-500/15 border border-amber-500/30 text-amber-400"
-                                                : member.role === "Moderator"
-                                                ? "bg-primary/15 border border-primary/30 text-primary"
-                                                : "bg-surface-inner text-text-muted"
-                                        }`}>
-                                            {member.role === "Owner" && <FontAwesomeIcon icon={faCrown} className="text-[8px]" />}
-                                            {member.role === "Moderator" && <FontAwesomeIcon icon={faShieldHalved} className="text-[8px]" />}
-                                            <span>
-                                                {member.role === "Owner"
-                                                    ? t("hub.roleOwner")
+                                    <td className="py-3 pr-3 whitespace-nowrap">
+                                        <Badge
+                                            variant={
+                                                member.role === "Owner"
+                                                    ? "gold"
                                                     : member.role === "Moderator"
-                                                    ? t("hub.communitymanagemoderation_122")
-                                                    : t("hub.communitymanagemembers_43")}
-                                            </span>
-                                        </span>
+                                                      ? "primary"
+                                                      : "neutral"
+                                            }
+                                            icon={
+                                                member.role === "Owner" ? (
+                                                    <FontAwesomeIcon icon={faCrown} className="text-[9px]" />
+                                                ) : member.role === "Moderator" ? (
+                                                    <FontAwesomeIcon icon={faShieldHalved} className="text-[9px]" />
+                                                ) : undefined
+                                            }
+                                        >
+                                            {member.role === "Owner"
+                                                ? t("hub.roleOwner")
+                                                : member.role === "Moderator"
+                                                ? t("hub.communitymanagemoderation_122")
+                                                : t("hub.communitymanagemembers_43")}
+                                        </Badge>
                                     </td>
 
                                     {/* Status */}
-                                    <td className="py-3 pr-4 whitespace-nowrap">
-                                        <span className={`text-[11px] font-mono font-semibold flex items-center gap-1.5 ${
-                                            member.status === "Active"
-                                                ? "text-emerald-400"
-                                                : member.status === "Muted"
-                                                ? "text-amber-400"
-                                                : member.status === "Banned"
-                                                ? "text-rose-400"
-                                                : "text-text-faint"
-                                        }`}>
-                                            <span className={`w-1.5 h-1.5 rounded-full ${
+                                    <td className="py-3 pr-3 whitespace-nowrap">
+                                        <Badge
+                                            dot
+                                            variant={
                                                 member.status === "Active"
-                                                    ? "bg-emerald-500"
+                                                    ? "success"
                                                     : member.status === "Muted"
-                                                    ? "bg-amber-500"
-                                                    : member.status === "Banned"
-                                                    ? "bg-rose-500"
-                                                    : "bg-text-faint"
-                                            }`} />
-                                            <span>
-                                                {member.status === "Active"
-                                                    ? t("hub.statusActive")
-                                                    : member.status === "Muted"
-                                                    ? t("hub.communitymanagemembers_59")
-                                                    : member.status === "Banned"
-                                                    ? t("hub.communitymanagemembers_60")
-                                                    : t("hub.communitymanagemembers_61")}
-                                            </span>
-                                        </span>
+                                                      ? "warning"
+                                                      : member.status === "Banned"
+                                                        ? "danger"
+                                                        : "neutral"
+                                            }
+                                        >
+                                            {member.status === "Active"
+                                                ? t("hub.statusActive")
+                                                : member.status === "Muted"
+                                                ? t("hub.communitymanagemembers_59")
+                                                : member.status === "Banned"
+                                                ? t("hub.communitymanagemembers_60")
+                                                : t("hub.communitymanagemembers_61")}
+                                        </Badge>
                                     </td>
 
                                     {/* Joined */}
-                                    <td className="py-3 pr-4 font-mono text-text-faint text-[11px] whitespace-nowrap hidden md:table-cell">
+                                    <td className="py-3 pr-3 text-text-faint text-[11px] whitespace-nowrap hidden md:table-cell tabular-nums">
                                         {member.joinedDate}
                                     </td>
 
                                     {/* Activity */}
-                                    <td className="py-3 pr-4 text-text-muted text-[11px] whitespace-nowrap hidden sm:table-cell">
+                                    <td className="py-3 pr-3 text-text-muted text-[11px] whitespace-nowrap hidden sm:table-cell">
                                         {member.activitySummary}
                                     </td>
 
                                     {/* Contextual Action Menu (...) */}
-                                    <td className="py-3 pr-2 text-right relative">
-                                        <div className="relative inline-block">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setActiveMenuMemberId(isMenuOpen ? null : member.id)
-                                                }
-                                                className="w-7 h-7 rounded hover:bg-surface border border-transparent hover:border-divider-primary text-text-faint hover:text-text transition-colors cursor-pointer inline-flex items-center justify-center"
-                                            >
-                                                <FontAwesomeIcon icon={faEllipsisVertical} className="text-xs" />
-                                            </button>
-
-                                            {/* DROPDOWN MENU */}
-                                            {isMenuOpen && (
-                                                <div
-                                                    ref={menuRef}
-                                                    className="absolute right-0 top-full mt-1 w-48 bg-surface border border-divider-primary rounded-[6px] shadow-2xl py-1 z-50 animate-fade-in text-left text-xs font-medium"
-                                                >
-                                                    {/* View Profile */}
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setActiveMenuMemberId(null);
-                                                            if (onViewProfile) onViewProfile(member.id);
-                                                        }}
-                                                        className="w-full px-3 py-2 text-text-muted hover:text-text hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors"
-                                                    >
-                                                        <FontAwesomeIcon icon={faUser} className="text-xs text-text-faint w-4" />
-                                                        <span>{t('hub.communitymanagemembers_67')}</span>
-                                                    </button>
-
-                                                    {/* ROLE SPECIFIC ACTIONS */}
-                                                    {member.role === "Owner" ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setActiveMenuMemberId(null);
-                                                                setOwnerProtectedNotice(true);
-                                                            }}
-                                                            className="w-full px-3 py-2 text-amber-400 hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors border-t border-divider-primary/40 font-bold"
-                                                        >
-                                                            <FontAwesomeIcon icon={faCrown} className="text-xs text-amber-400 w-4" />
-                                                            <span>{t('hub.communitymanagemembers_68')}</span>
-                                                        </button>
-                                                    ) : member.role === "Moderator" ? (
-                                                        isOwner ? (
-                                                            <>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleRemoveModerator(member.id, member.username)}
-                                                                    className="w-full px-3 py-2 text-text-muted hover:text-rose-400 hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors border-t border-divider-primary/40"
-                                                                >
-                                                                    <FontAwesomeIcon icon={faShieldHalved} className="text-xs text-text-faint w-4" />
-                                                                    <span>{t('hub.communitymanagemembers_69')}</span>
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleToggleMute(member.id, member.status, member.username)}
-                                                                    className="w-full px-3 py-2 text-amber-400 hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors"
-                                                                >
-                                                                    <FontAwesomeIcon icon={member.status === "Muted" ? faVolumeHigh : faVolumeXmark} className="text-xs w-4" />
-                                                                    <span>{member.status === "Muted" ? (t('hub.communitymanagemembers_70')) : (t('hub.communitymanagemembers_71'))}</span>
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleToggleBan(member.id, member.status, member.username)}
-                                                                    className="w-full px-3 py-2 text-rose-400 hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors"
-                                                                >
-                                                                    <FontAwesomeIcon icon={member.status === "Banned" ? faUnlock : faBan} className="text-xs w-4" />
-                                                                    <span>{member.status === "Banned" ? (t('hub.communitymanagemembers_72')) : (t('hub.communitymanagemembers_73'))}</span>
-                                                                </button>
-                                                            </>
-                                                        ) : (
-                                                            <div className="px-3 py-2 text-[11px] text-text-faint italic border-t border-divider-primary/40 flex items-center gap-1.5">
-                                                                <FontAwesomeIcon icon={faShieldHalved} className="text-[10px] text-primary" />
-                                                                <span>{t('hub.communitymanagemembers_74')}</span>
-                                                            </div>
-                                                        )
-                                                    ) : (
-                                                        /* Normal Member */
-                                                        <>
-                                                            {isOwner && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handlePromoteToModerator(member.id, member.username)}
-                                                                    className="w-full px-3 py-2 text-primary hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors border-t border-divider-primary/40 font-semibold"
-                                                                >
-                                                                    <FontAwesomeIcon icon={faShieldHalved} className="text-xs text-primary w-4" />
-                                                                    <span>{t('hub.communitymanagemembers_75')}</span>
-                                                                </button>
-                                                            )}
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleToggleMute(member.id, member.status, member.username)}
-                                                                className="w-full px-3 py-2 text-amber-400 hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors"
-                                                            >
-                                                                <FontAwesomeIcon icon={member.status === "Muted" ? faVolumeHigh : faVolumeXmark} className="text-xs w-4" />
-                                                                <span>{member.status === "Muted" ? (t('hub.communitymanagemembers_76')) : (t('hub.communitymanagemembers_77'))}</span>
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleToggleBan(member.id, member.status, member.username)}
-                                                                className="w-full px-3 py-2 text-rose-400 hover:bg-surface-hover/60 flex items-center gap-2 cursor-pointer transition-colors"
-                                                            >
-                                                                <FontAwesomeIcon icon={member.status === "Banned" ? faUnlock : faBan} className="text-xs w-4" />
-                                                                <span>{member.status === "Banned" ? (t('hub.communitymanagemembers_78')) : (t('hub.communitymanagemembers_79'))}</span>
-                                                            </button>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
+                                    <td className="py-3 pr-4 text-right relative">
+                                        <DropdownMenu
+                                            items={buildMemberMenuItems(member)}
+                                            triggerVariant="vertical"
+                                            open={isMenuOpen}
+                                            onOpenChange={(open) =>
+                                                setActiveMenuMemberId(open ? member.id : null)
+                                            }
+                                            triggerClassName="w-8 h-8 rounded-lg hover:bg-surface border border-transparent hover:border-border/60"
+                                            menuClassName="w-52"
+                                        />
                                     </td>
                                 </tr>
                             );
@@ -744,22 +809,71 @@ export const CommunityManageMembers = ({
                     </tbody>
                 </table>
 
-                {isLoadingMembers && (
+                {(isLoadingMembers ||
+                    (filter === "muted" && isLoadingMuted) ||
+                    (filter === "banned" && isLoadingBanned) ||
+                    (filter === "pending" && isLoadingPending)) && (
                     <div className="py-12 flex flex-col items-center justify-center gap-2 text-text-faint">
-                        <FontAwesomeIcon icon={faSpinner} className="animate-spin text-lg text-primary" />
+                        <Spinner size="md" className="text-primary" />
                         <span className="text-xs">{t('hub.communitymanagemembers_80')}</span>
                     </div>
                 )}
 
-                {!isLoadingMembers && filteredMembers.length === 0 && (
-                    <div className="py-12 px-4 text-center flex flex-col items-center justify-center gap-2">
-                        <FontAwesomeIcon icon={faUser} className="text-2xl text-text-faint/60" />
-                        <p className="text-xs text-text-muted">
-                            {t('hub.communitymanagemembers_81')}
-                        </p>
-                    </div>
+                {!(isLoadingMembers ||
+                    (filter === "muted" && isLoadingMuted) ||
+                    (filter === "banned" && isLoadingBanned) ||
+                    (filter === "pending" && isLoadingPending)) &&
+                    ((filter === "muted" && isErrorMuted) ||
+                    (filter === "banned" && isErrorBanned) ||
+                    (filter === "pending" && isErrorPending) ||
+                    (filter !== "muted" && filter !== "banned" && filter !== "pending" && isErrorMembers)) && (
+                    <ErrorState
+                        variant="plain"
+                        message={t("community.membersLoadError", { defaultValue: "Không thể tải danh sách thành viên." })}
+                        onRetry={() => {
+                            if (filter === "muted") void refetchMuted();
+                            else if (filter === "banned") void refetchBanned();
+                            else if (filter === "pending") void refetchPending();
+                            else void refetchMembers();
+                        }}
+                        retryLabel={t("common.retry", { defaultValue: "Thử lại" })}
+                        className="py-12"
+                    />
+                )}
+
+                {!(isLoadingMembers ||
+                    (filter === "muted" && isLoadingMuted) ||
+                    (filter === "banned" && isLoadingBanned) ||
+                    (filter === "pending" && isLoadingPending)) &&
+                    !((filter === "muted" && isErrorMuted) ||
+                    (filter === "banned" && isErrorBanned) ||
+                    (filter === "pending" && isErrorPending) ||
+                    (filter !== "muted" && filter !== "banned" && filter !== "pending" && isErrorMembers)) &&
+                    filteredMembers.length === 0 && (
+                    <EmptyState
+                        variant="plain"
+                        icon={<FontAwesomeIcon icon={faUser} className="text-xl" />}
+                        title={t('hub.communitymanagemembers_81')}
+                        className="py-12"
+                    />
                 )}
             </div>
+
+            <ConfirmDialog
+                isOpen={pendingDemoteTarget !== null}
+                onClose={() => setPendingDemoteTarget(null)}
+                onConfirm={() => void handleConfirmRemoveModerator()}
+                title={t('hub.communitymanagemembers_69')}
+                description={
+                    pendingDemoteTarget
+                        ? t("hub.confirmRemoveMod", { name: pendingDemoteTarget.name })
+                        : undefined
+                }
+                confirmLabel={t('hub.communitymanagemembers_69')}
+                cancelLabel={t("common.cancel", { defaultValue: "Hủy" })}
+                variant="danger"
+                isLoading={roleMutation.isPending}
+            />
         </div>
     );
 };

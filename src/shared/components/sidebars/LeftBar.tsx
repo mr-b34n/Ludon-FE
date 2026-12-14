@@ -96,7 +96,7 @@ export const LeftBar = () => {
     const isAdminDashboardActive = pathname.startsWith("/admin") && activeAdminTab !== "reports";
     const unreadDmCount = useMessagesStore((state) => state.unreadCount);
 
-    const { data: reportsData } = useReportsQuery(undefined, { enabled: isAdmin });
+    const { data: reportsData } = useReportsQuery({ status: "pending", limit: 50 }, { enabled: isAdmin });
     const pendingReportsCount = useMemo(() => {
         if (!isAdmin) return 0;
         return extractReportList(reportsData).filter((r) => r.status === "pending").length;
@@ -127,11 +127,11 @@ export const LeftBar = () => {
                         className={cn(
                             "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
                             isHomeActive
-                                ? "bg-surface-active text-text shadow-xs"
+                                ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                         )}
                     >
-                        <Home className={cn("w-4 h-4 shrink-0", isHomeActive ? "text-text" : "text-text-muted")} />
+                        <Home className={cn("w-4 h-4 shrink-0", isHomeActive ? "text-primary dark:text-text" : "text-text-muted")} />
                         <span className="flex-1 text-left">{t("common.home", { defaultValue: "Trang chủ" })}</span>
                     </button>
 
@@ -142,7 +142,7 @@ export const LeftBar = () => {
                                 className={cn(
                                     "w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
                                     isGameHubActive
-                                        ? "bg-surface-active text-text shadow-xs"
+                                        ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                         : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                                 )}
                             >
@@ -155,7 +155,7 @@ export const LeftBar = () => {
                                     }}
                                     className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
                                 >
-                                    <Gamepad2 className={cn("w-4 h-4 shrink-0", isGameActive ? "text-text" : "text-text-muted")} />
+                                    <Gamepad2 className={cn("w-4 h-4 shrink-0", isGameActive ? "text-primary dark:text-text" : "text-text-muted")} />
                                     <span className="truncate">{t("common.game", { defaultValue: "Trò chơi" })}</span>
                                 </button>
 
@@ -169,7 +169,7 @@ export const LeftBar = () => {
                                     className="p-1 rounded-md hover:bg-surface-hover text-text-muted hover:text-text transition-colors cursor-pointer shrink-0 ml-1"
                                     title={isGamesExpanded ? t("common.collapseFavoriteGames") : t("common.expandFavoriteGames")}
                                 >
-                                    <ChevronDown
+                                    <ChevronDown weight="bold"
                                         className={cn(
                                             "size-3.5 transition-transform duration-200",
                                             isGamesExpanded ? "rotate-0" : "-rotate-90"
@@ -200,13 +200,15 @@ export const LeftBar = () => {
                                                     className={cn(
                                                         "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer select-none",
                                                         isThisGameActive
-                                                            ? "bg-surface-active text-text shadow-xs"
+                                                            ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                                             : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                                                     )}
                                                 >
                                                     <img
                                                         src={game.logoUrl || game.bannerUrl}
                                                         alt={game.name}
+                                                        width={16}
+                                                        height={16}
                                                         className="w-4 h-4 rounded-[4px] object-cover bg-surface-hover shrink-0 border border-border/50"
                                                         onError={(e) => {
                                                             (e.currentTarget as HTMLImageElement).style.display = "none";
@@ -229,11 +231,11 @@ export const LeftBar = () => {
                             className={cn(
                                 "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
                                 isGameActive
-                                    ? "bg-surface-active text-text shadow-xs"
+                                    ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                             )}
                         >
-                            <Gamepad2 className={cn("w-4 h-4 shrink-0", isGameActive ? "text-text" : "text-text-muted")} />
+                            <Gamepad2 className={cn("w-4 h-4 shrink-0", isGameActive ? "text-primary dark:text-text" : "text-text-muted")} />
                             <span className="flex-1 text-left">{t("common.game", { defaultValue: "Trò chơi" })}</span>
                         </button>
                     )}
@@ -245,11 +247,11 @@ export const LeftBar = () => {
                         className={cn(
                             "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
                             isCommunityActive
-                                ? "bg-surface-active text-text shadow-xs"
+                                ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                         )}
                     >
-                        <Users className={cn("w-4 h-4 shrink-0", isCommunityActive ? "text-text" : "text-text-muted")} />
+                        <Users className={cn("w-4 h-4 shrink-0", isCommunityActive ? "text-primary dark:text-text" : "text-text-muted")} />
                         <span className="flex-1 text-left">{t("common.community", { defaultValue: "Cộng đồng" })}</span>
                     </button>
 
@@ -260,11 +262,11 @@ export const LeftBar = () => {
                         className={cn(
                             "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
                             isSquadActive
-                                ? "bg-surface-active text-text shadow-xs"
+                                ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                         )}
                     >
-                        <UsersThree className={cn("w-4 h-4 shrink-0", isSquadActive ? "text-text" : "text-text-muted")} />
+                        <UsersThree className={cn("w-4 h-4 shrink-0", isSquadActive ? "text-primary dark:text-text" : "text-text-muted")} />
                         <span className="flex-1 text-left">{t("common.squad", { defaultValue: "Tìm đội (LFG)" })}</span>
                     </button>
 
@@ -276,11 +278,11 @@ export const LeftBar = () => {
                             className={cn(
                                 "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
                                 isMessagesActive
-                                    ? "bg-surface-active text-text shadow-xs"
+                                    ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                             )}
                         >
-                            <ChatCircleDots className={cn("w-4 h-4 shrink-0", isMessagesActive ? "text-text" : "text-text-muted")} />
+                            <ChatCircleDots className={cn("w-4 h-4 shrink-0", isMessagesActive ? "text-primary dark:text-text" : "text-text-muted")} />
                             <span className="flex-1 text-left">{t("common.messages", { defaultValue: "Tin nhắn" })}</span>
                             {unreadDmCount > 0 && (
                                 <span className="px-1.5 py-0.5 rounded-full bg-primary text-white text-[10px] font-black">
@@ -294,7 +296,7 @@ export const LeftBar = () => {
                 {/* 2. YOUR SHORTCUTS (LỐI TẮT CỦA BẠN - NO ICON IN HEADER) */}
                 <div className="border-t border-border/80 pt-3 mt-1">
                     <div className="px-3 pb-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-text-faint">
+                        <p className="text-xs font-semibold text-text-muted">
                             {t("common.yourShortcuts", { defaultValue: "Lối tắt của bạn" })}
                         </p>
                     </div>
@@ -312,7 +314,7 @@ export const LeftBar = () => {
                                             className={cn(
                                                 "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer",
                                                 isThisCommActive
-                                                    ? "bg-surface-active text-text shadow-xs"
+                                                    ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
                                             )}
                                         >
@@ -320,6 +322,8 @@ export const LeftBar = () => {
                                                 <img
                                                     src={c.logo}
                                                     alt={c.name}
+                                                    width={20}
+                                                    height={20}
                                                     className="w-5 h-5 rounded-[5px] object-cover bg-surface-hover shrink-0 border border-border/50"
                                                 />
                                             ) : (
@@ -339,7 +343,7 @@ export const LeftBar = () => {
                                         className="w-full text-left px-3 py-1.5 text-[11px] font-bold text-primary hover:underline cursor-pointer transition-colors flex items-center gap-1"
                                     >
                                         <span>{t("common.seeAllCommunities", { defaultValue: "Xem tất cả" })} ({joinedCommunities.length})</span>
-                                        <ChevronRight className="w-3 h-3" />
+                                        <ChevronRight weight="bold" className="w-3 h-3" />
                                     </button>
                                 )}
                             </>
@@ -355,7 +359,7 @@ export const LeftBar = () => {
                 {isAdmin && (
                     <div className="border-t border-border/80 pt-3 mt-2 px-1 flex flex-col gap-0.5">
                         <div className="px-3 pb-1.5">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                            <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
                                 <ShieldCheck className="w-3.5 h-3.5" />
                                 <span>{t("common.adminSection", { defaultValue: "Quản trị hệ thống" })}</span>
                             </p>
@@ -437,7 +441,7 @@ export const LeftBar = () => {
                         {t("common.cookiePolicy", { defaultValue: "Cookie Policy" })}
                     </button>
                 </div>
-                <div className="text-[10px] text-text-faint dark:text-text-faint/60 mt-1 font-mono leading-tight">
+                <div className="text-[11px] text-text-faint mt-1 font-sans leading-tight">
                     © {new Date().getFullYear()} Ludon, Inc.
                 </div>
             </div>

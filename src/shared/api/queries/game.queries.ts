@@ -7,7 +7,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 // -------------------------------------------------------------
 // 8. Hooks for Games (/games/*)
 // -------------------------------------------------------------
-export function useGamesQuery(params?: GetGamesParams, options?: { enabled?: boolean }) {
+export function useGamesQuery(
+    params?: GetGamesParams,
+    options?: { enabled?: boolean; staleTime?: number }
+) {
     return useQuery({
         queryKey: QUERY_KEYS.games(params as Record<string, unknown>),
         queryFn: () => gamesApi.getAll(params),

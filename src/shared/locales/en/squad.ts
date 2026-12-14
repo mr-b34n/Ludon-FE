@@ -89,6 +89,8 @@ export const en_squad = {
             leave: "Leave",
             join: "Join",
             currentMembers: "Current members ({count}/{max})",
+            kickButton: "Kick",
+            kickConfirm: "Confirm",
             kickTitle: "Remove from squad",
             kickAria: "Remove {name} from squad",
             messageLeader: "Message Leader",

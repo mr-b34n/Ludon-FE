@@ -64,7 +64,7 @@ export const ToastContainer: React.FC = () => {
                         className="text-text-muted hover:text-text p-1 -mr-1 -mt-1 rounded-lg transition-colors cursor-pointer"
                         aria-label={t("common.closeNotificationAria")}
                     >
-                        <X className="w-4 h-4" />
+                        <X weight="bold" className="w-4 h-4" />
                     </button>
                 </div>
             ))}

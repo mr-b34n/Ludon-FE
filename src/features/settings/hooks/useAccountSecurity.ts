@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore, checkPasswordRequirements } from "@/features/auth";
 import { authApi, profilesApi, usersApi } from "@/shared/api";
+import { performTokenRefresh } from "@/shared/api/client";
 import { queryClient } from "@/shared/lib/queryClient";
 import {
     QUERY_KEYS,
@@ -329,6 +330,7 @@ export function useAccountSecurity(isAccountTabActive: boolean, t: TranslateFn) 
         setIsCheckingVerify(true);
         setEmailErrorMsg(null);
         try {
+            await performTokenRefresh().catch(() => null);
             const profile = await profilesApi.getMyProfile();
             if (profile) {
                 queryClient.setQueryData(QUERY_KEYS.myProfile, profile);

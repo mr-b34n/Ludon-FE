@@ -23,7 +23,7 @@ import {
 } from "./CommentImageAttachment";
 import type { useCommentImageAttachment } from "./useCommentImageAttachment";
 
-export const COMMENT_MIN_LENGTH = 6;
+export const COMMENT_MIN_LENGTH = 1;
 export const COMMENT_MAX_LENGTH = 1000;
 
 export interface CommentComposerProps {
@@ -36,6 +36,8 @@ export interface CommentComposerProps {
     imageAttachment: ReturnType<typeof useCommentImageAttachment>;
     autoFocus?: boolean;
     isSubmitting?: boolean;
+    rows?: number;
+    isMainComposer?: boolean;
     textareaClassName?: string;
     containerClassName?: string;
 }
@@ -50,6 +52,8 @@ export const CommentComposer = ({
     imageAttachment,
     autoFocus = false,
     isSubmitting = false,
+    rows = 1,
+    isMainComposer = false,
     textareaClassName = "text-sm sm:text-[15px]",
     containerClassName = "bg-surface hover:bg-surface-hover/30 border border-border/80 rounded-xl p-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20 shadow-[0_2px_10px_rgba(0,0,0,0.02)]",
 }: CommentComposerProps) => {
@@ -185,8 +189,9 @@ export const CommentComposer = ({
                 }}
                 placeholder={placeholder}
                 disabled={isSubmitting}
-                className={`w-full bg-transparent text-text placeholder:text-text-faint resize-none overflow-hidden focus:outline-none min-h-[24px] disabled:opacity-60 ${textareaClassName}`}
-                rows={1}
+                data-main-comment-input={isMainComposer ? "true" : undefined}
+                className={`w-full bg-transparent text-text placeholder:text-text-faint resize-none overflow-hidden focus:outline-none ${rows > 1 ? "min-h-[48px]" : "min-h-[24px]"} disabled:opacity-60 ${textareaClassName}`}
+                rows={rows}
                 autoFocus={autoFocus}
             />
 
@@ -196,7 +201,7 @@ export const CommentComposer = ({
                 <CommentImagePreview url={imageAttachment.previewUrl} onRemove={imageAttachment.clear} />
             )}
             {imageAttachment.error && (
-                <p className="text-xs text-accent-500 font-medium">{imageAttachment.error}</p>
+                <p className="text-xs text-rose-500 font-medium">{imageAttachment.error}</p>
             )}
 
             {trimmedLen > 0 && trimmedLen < COMMENT_MIN_LENGTH && (

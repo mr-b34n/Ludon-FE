@@ -17,17 +17,7 @@ export function useCommunitiesQuery(params?: GetCommunitiesParams, options?: { e
 export function useCommunityDetailQuery(id: string) {
     return useQuery({
         queryKey: QUERY_KEYS.communityById(id),
-        queryFn: async () => {
-            try {
-                return await communitiesApi.getById(id);
-            } catch (err) {
-                try {
-                    return await communitiesApi.getBySlug(id);
-                } catch {
-                    throw err;
-                }
-            }
-        },
+        queryFn: () => communitiesApi.getById(id),
         enabled: Boolean(id),
     });
 }
@@ -161,6 +151,22 @@ export function usePendingMembersQuery(communityId: string, params?: GetCommunit
     return useQuery({
         queryKey: ["communities", communityId, "members", "pending", params || {}],
         queryFn: () => communityMembersApi.getPendingMembers(communityId, params),
+        enabled: (options?.enabled ?? true) && Boolean(communityId),
+    });
+}
+
+export function useMutedMembersQuery(communityId: string, params?: GetCommunityMembersParams, options?: { enabled?: boolean }) {
+    return useQuery({
+        queryKey: ["communities", communityId, "members", "muted", params || {}],
+        queryFn: () => communityMembersApi.getMutedMembers(communityId, params),
+        enabled: (options?.enabled ?? true) && Boolean(communityId),
+    });
+}
+
+export function useBannedMembersQuery(communityId: string, params?: GetCommunityMembersParams, options?: { enabled?: boolean }) {
+    return useQuery({
+        queryKey: ["communities", communityId, "members", "banned", params || {}],
+        queryFn: () => communityMembersApi.getBannedMembers(communityId, params),
         enabled: (options?.enabled ?? true) && Boolean(communityId),
     });
 }

@@ -56,20 +56,52 @@ export function buildAuthUserFromProfile(
     profile: Record<string, unknown>,
     fallback: AuthUser
 ): AuthUser {
+    const nested =
+        profile.profile && typeof profile.profile === "object"
+            ? (profile.profile as Record<string, unknown>)
+            : undefined;
+
     const avatar =
         (profile.avatarUrl as string | undefined) ||
         (profile.avatar_url as string | undefined) ||
+        (nested?.avatarUrl as string | undefined) ||
+        (nested?.avatar_url as string | undefined) ||
         fallback.avatarUrl;
 
+    const username =
+        (profile.username as string | undefined) ||
+        (nested?.username as string | undefined) ||
+        (profile.name as string | undefined) ||
+        (nested?.name as string | undefined) ||
+        fallback.username;
+
+    const name =
+        (profile.name as string | undefined) ||
+        (nested?.name as string | undefined) ||
+        (profile.username as string | undefined) ||
+        (nested?.username as string | undefined) ||
+        fallback.name;
+
+    const isVerified =
+        profile.isVerified === true ||
+        profile.isEmailVerified === true ||
+        Boolean(profile.emailVerifiedAt) ||
+        Boolean(profile.email_verified_at) ||
+        nested?.isVerified === true ||
+        nested?.isEmailVerified === true;
+
+    const createdAt = (profile.createdAt as string | undefined) || fallback.createdAt;
+
     return {
-        id: (profile.id as string) || fallback.id,
+        id: (profile.id as string) || (nested?.id as string) || fallback.id,
         email: (profile.email as string) || fallback.email,
-        username: (profile.username as string) || (profile.name as string) || fallback.username,
-        name: (profile.name as string) || (profile.username as string) || fallback.name,
+        username,
+        name,
         avatar_url: avatar,
         avatarUrl: avatar,
-        role: (profile.role as "admin" | "moderator" | "user") || "user",
-        isVerified: profile.isVerified === true || profile.isEmailVerified === true,
+        role: (profile.role as "admin" | "moderator" | "user") || fallback.role || "user",
+        isVerified,
+        ...(createdAt ? { createdAt } : {}),
     };
 }
 

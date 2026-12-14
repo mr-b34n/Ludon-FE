@@ -28,19 +28,25 @@ interface SquadBrowseResponse {
 export const SQUAD_QUERY_KEYS = {
     all: ["squads"] as const,
     browseRoot: ["squads", "browse"] as const,
-    browse: (params: SquadBrowseParams) => ["squads", "browse", params] as const,
+    browse: (params: SquadBrowseParams, viewerId?: string | null) =>
+        ["squads", "browse", params, viewerId ?? "guest"] as const,
     rail: ["squads", "rail"] as const,
     mine: ["squads", "mine"] as const,
 };
 
-export function useSquadsQuery(params: SquadBrowseParams, enabled = true) {
+export function useSquadsQuery(
+    params: SquadBrowseParams,
+    enabled = true,
+    isRealtimeConnected = false,
+    viewerId?: string | null
+) {
     return useQuery({
-        queryKey: SQUAD_QUERY_KEYS.browse(params),
+        queryKey: SQUAD_QUERY_KEYS.browse(params, viewerId),
         queryFn: () => squadsApi.getAll(params),
         enabled: enabled && isApiEnabled(),
         placeholderData: keepPreviousData,
         staleTime: 15_000,
-        refetchInterval: 30_000,
+        refetchInterval: isRealtimeConnected ? false : 30_000,
     });
 }
 
@@ -106,8 +112,9 @@ export function useSquadMutations() {
         );
     };
 
-    const invalidateAll = () => {
-        void queryClient.invalidateQueries({ queryKey: SQUAD_QUERY_KEYS.all });
+    const invalidateBrowseAndRail = () => {
+        void queryClient.invalidateQueries({ queryKey: SQUAD_QUERY_KEYS.browseRoot });
+        void queryClient.invalidateQueries({ queryKey: SQUAD_QUERY_KEYS.rail });
     };
 
     const createMutation = useMutation({
@@ -116,7 +123,7 @@ export function useSquadMutations() {
             queryClient.setQueryData<SquadDto[]>(SQUAD_QUERY_KEYS.mine, (old) =>
                 old ? [created, ...old] : [created]
             );
-            invalidateAll();
+            invalidateBrowseAndRail();
             toast.success(translate("squad.toasts.created"));
         },
         onError: (err) => {
@@ -167,6 +174,9 @@ export function useSquadMutations() {
             toast.info(translate("squad.toasts.kicked"));
         },
         onError: (err) => {
+            void queryClient.invalidateQueries({ queryKey: SQUAD_QUERY_KEYS.browseRoot });
+            void queryClient.invalidateQueries({ queryKey: SQUAD_QUERY_KEYS.mine });
+            void queryClient.invalidateQueries({ queryKey: SQUAD_QUERY_KEYS.rail });
             toast.error(getErrorMessage(err, translate("squad.toasts.kickError")));
         },
     });
@@ -204,7 +214,7 @@ export function useSquadMutations() {
         mutationFn: (squadId: string) => squadsApi.remove(squadId),
         onSuccess: (_res, squadId) => {
             removeSquadFromCache(squadId);
-            invalidateAll();
+            invalidateBrowseAndRail();
             toast.success(translate("squad.toasts.deleted"));
         },
         onError: (err) => {

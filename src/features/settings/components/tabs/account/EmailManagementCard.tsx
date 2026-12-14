@@ -4,15 +4,17 @@ import {
     WarningCircle as AlertCircle,
     Clock,
     Envelope as Mail,
-    Eye,
-    EyeSlash as EyeOff,
     Copy,
     Check,
-    CircleNotch as Loader2,
 } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { Button } from "@/shared/components/ui/button";
-import { cn } from "@/shared/utils/cn";
+import {
+    Button,
+    Badge,
+    PasswordInput,
+    SectionHeader,
+    Spinner,
+} from "@/shared/components/ui";
 
 export interface EmailManagementCardProps {
     isEmailVerified: boolean;
@@ -61,7 +63,6 @@ export function EmailManagementCard({
 }: EmailManagementCardProps) {
     const { t } = useTranslation();
     const [copiedEmail, setCopiedEmail] = useState(false);
-    const [showEmailConfirmPwd, setShowEmailConfirmPwd] = useState(false);
     const [confirmingCancelEmail, setConfirmingCancelEmail] = useState(false);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -87,42 +88,25 @@ export function EmailManagementCard({
     return (
         <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner flex flex-col justify-between space-y-4 shadow-sm">
             <div className="space-y-3.5">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <Mail className="size-4 text-primary" />
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-text">
-                            {t("settings.account.emailCardTitle", { defaultValue: "Email tài khoản" })}
-                        </span>
-                    </div>
-
-                    <span
-                        className={cn(
-                            "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1.5",
-                            isEmailVerified
-                                ? "bg-emerald-500/15 text-emerald-400"
-                                : emailPendingVerify
-                                  ? "bg-amber-500/15 text-amber-400"
-                                  : "bg-rose-500/15 text-rose-400"
-                        )}
-                    >
-                        {isEmailVerified ? (
-                            <>
-                                <CheckCircle2 className="size-3" />
-                                <span>{t("settings.account.verified", { defaultValue: "Đã xác minh" })}</span>
-                            </>
+                <SectionHeader
+                    icon={<Mail className="size-4 text-primary" />}
+                    title={t("settings.account.emailCardTitle", { defaultValue: "Email tài khoản" })}
+                    action={
+                        isEmailVerified ? (
+                            <Badge variant="success" size="xs" icon={<CheckCircle2 className="size-3" />}>
+                                {t("settings.account.verified", { defaultValue: "Đã xác minh" })}
+                            </Badge>
                         ) : emailPendingVerify ? (
-                            <>
-                                <Clock className="size-3" />
-                                <span>{t("settings.account.pendingVerify", { defaultValue: "Chờ xác nhận" })}</span>
-                            </>
+                            <Badge variant="warning" size="xs" icon={<Clock className="size-3" />}>
+                                {t("settings.account.pendingVerify", { defaultValue: "Chờ xác nhận" })}
+                            </Badge>
                         ) : (
-                            <>
-                                <AlertCircle className="size-3" />
-                                <span>{t("settings.account.unverified", { defaultValue: "Chưa xác minh" })}</span>
-                            </>
-                        )}
-                    </span>
-                </div>
+                            <Badge variant="danger" size="xs" icon={<AlertCircle className="size-3" />}>
+                                {t("settings.account.unverified", { defaultValue: "Chưa xác minh" })}
+                            </Badge>
+                        )
+                    }
+                />
 
                 <div className="p-3.5 rounded-xl bg-surface flex items-center justify-between gap-3 shadow-xs">
                     <div className="min-w-0">
@@ -147,7 +131,7 @@ export function EmailManagementCard({
                             title={t("settings.account.copyEmail", { defaultValue: "Sao chép địa chỉ email" })}
                             className="size-7 rounded-lg hover:bg-surface-hover text-text-muted hover:text-text cursor-pointer flex items-center justify-center transition-colors"
                         >
-                            {copiedEmail ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
+                            {copiedEmail ? <Check weight="bold" className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
                         </button>
                     )}
                 </div>
@@ -173,7 +157,7 @@ export function EmailManagementCard({
                                         disabled={isCheckingVerify}
                                         className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold shadow-xs"
                                     >
-                                        {isCheckingVerify && <Loader2 className="size-3.5 animate-spin" />}
+                                        {isCheckingVerify && <Spinner size={14} />}
                                         <span>{t("settings.account.confirmVerifiedBtn", { defaultValue: "Tôi đã xác minh" })}</span>
                                     </Button>
                                     <Button
@@ -184,7 +168,7 @@ export function EmailManagementCard({
                                         disabled={isSendingVerifyEmail || verifyCooldownSeconds > 0}
                                         className="flex-1 bg-surface text-amber-300 hover:text-amber-200"
                                     >
-                                        {isSendingVerifyEmail && <Loader2 className="size-3.5 animate-spin" />}
+                                        {isSendingVerifyEmail && <Spinner size={14} />}
                                         <span>
                                             {t("settings.account.resendVerificationEmail", { defaultValue: "Gửi lại email" })}
                                             {verifyCooldownSeconds > 0 ? ` (${verifyCooldownSeconds}s)` : ""}
@@ -199,7 +183,7 @@ export function EmailManagementCard({
                                     disabled={isSendingVerifyEmail || verifyCooldownSeconds > 0}
                                     className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-xs"
                                 >
-                                    {isSendingVerifyEmail && <Loader2 className="size-3.5 animate-spin" />}
+                                    {isSendingVerifyEmail && <Spinner size={14} />}
                                     <span>
                                         {t("settings.account.sendVerificationEmail", { defaultValue: "Gửi email xác thực" })}
                                         {verifyCooldownSeconds > 0 ? ` (${verifyCooldownSeconds}s)` : ""}
@@ -212,11 +196,9 @@ export function EmailManagementCard({
             </div>
 
             <div className="pt-3 border-t border-border/50 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-text">
-                        {t("settings.account.changeEmailTitle", { defaultValue: "Đổi địa chỉ Email" })}
-                    </span>
-                </div>
+                <SectionHeader
+                    title={t("settings.account.changeEmailTitle", { defaultValue: "Đổi địa chỉ Email" })}
+                />
 
                 {emailSuccessMsg && (
                     <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 text-xs font-bold flex items-center gap-2">
@@ -270,7 +252,7 @@ export function EmailManagementCard({
                                             }}
                                             className="text-[10px] font-bold"
                                         >
-                                            {isCancellingEmailChange && <Loader2 className="size-3 animate-spin" />}
+                                            {isCancellingEmailChange && <Spinner size="xs" />}
                                             <span>{t("common.confirm", { defaultValue: "Xác nhận" })}</span>
                                         </Button>
                                     </div>
@@ -283,7 +265,7 @@ export function EmailManagementCard({
                                         onClick={() => setConfirmingCancelEmail(true)}
                                         className="shrink-0 text-[10px] font-bold"
                                     >
-                                        {isCancellingEmailChange && <Loader2 className="size-3 animate-spin" />}
+                                        {isCancellingEmailChange && <Spinner size="xs" />}
                                         <span>{t("common.cancel", { defaultValue: "Hủy" })}</span>
                                     </Button>
                                 )
@@ -297,15 +279,16 @@ export function EmailManagementCard({
                     </div>
                 )}
 
-                <form onSubmit={onChangeEmailSubmit} className="space-y-2.5">
+                <form onSubmit={onChangeEmailSubmit} autoComplete="off" className="space-y-2.5">
                     <div>
                         <label className="text-[11px] font-semibold text-text-muted block mb-1">
                             {t("settings.account.newEmailLabel", { defaultValue: "Địa chỉ Email mới" })}
                         </label>
                         <input
                             type="email"
+                            name="new-email-address"
                             required
-                            autoComplete="email"
+                            autoComplete="off"
                             value={newEmail}
                             onChange={(e) => onNewEmailChange(e.target.value)}
                             placeholder={t("settings.account.newEmailPlaceholder", { defaultValue: "example@domain.com" })}
@@ -317,25 +300,15 @@ export function EmailManagementCard({
                         <label className="text-[11px] font-semibold text-text-muted block mb-1">
                             {t("settings.account.confirmCurrentPasswordLabel")}
                         </label>
-                        <div className="relative">
-                            <input
-                                type={showEmailConfirmPwd ? "text" : "password"}
-                                required
-                                autoComplete="current-password"
-                                value={emailPasswordConfirm}
-                                onChange={(e) => onEmailPasswordConfirmChange(e.target.value)}
-                                placeholder={t("settings.account.currentPasswordPlaceholder", { defaultValue: "Nhập mật khẩu hiện tại..." })}
-                                className="w-full bg-surface rounded-xl pl-3.5 pr-9 py-2 text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowEmailConfirmPwd(!showEmailConfirmPwd)}
-                                aria-label={showEmailConfirmPwd ? "Hide password" : "Show password"}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text cursor-pointer"
-                            >
-                                {showEmailConfirmPwd ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                            </button>
-                        </div>
+                        <PasswordInput
+                            name="email-change-confirm-password"
+                            required
+                            autoComplete="new-password"
+                            value={emailPasswordConfirm}
+                            onChange={(e) => onEmailPasswordConfirmChange(e.target.value)}
+                            placeholder={t("settings.account.currentPasswordPlaceholder", { defaultValue: "Nhập mật khẩu hiện tại..." })}
+                            className="bg-surface border-0 py-2 text-xs shadow-xs focus:ring-1 focus:ring-primary"
+                        />
                     </div>
 
                     <Button
@@ -346,7 +319,7 @@ export function EmailManagementCard({
                     >
                         {isChangingEmail ? (
                             <>
-                                <Loader2 className="size-3.5 animate-spin" />
+                                <Spinner size={14} />
                                 <span>{t("settings.account.sendingEmailChange", { defaultValue: "Đang gửi xác nhận..." })}</span>
                             </>
                         ) : (

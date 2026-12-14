@@ -282,10 +282,8 @@ export const useCommunitiesStore = create<ExtendedCommunitiesState>((set, get) =
                 name: data.name,
                 logo: data.logo,
                 backdrop: data.backdrop,
-                category: data.category,
                 description: data.description,
                 tags: data.tags,
-                featured: data.featured,
             }).catch(() => {
                 // Keep local changes
             });

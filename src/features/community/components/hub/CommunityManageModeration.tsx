@@ -1,7 +1,7 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useState, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { UserAvatar, TabBar, ConfirmDialog, EmptyState, Badge } from "@/shared/components/ui";
 import { Check as faCheck, X as faXmark, UserPlus as faUserPlus, CheckCircle as faCircleCheck } from "@phosphor-icons/react";
 import {
     useCommunityMembersQuery,
@@ -161,7 +161,7 @@ export const CommunityManageModeration = ({
 
     // 2. Reports Query & Mutations (scoped to current community)
     const { data: reportsData } = useReportsQuery(
-        (communityId ? { communityId } : undefined) as Parameters<typeof useReportsQuery>[0],
+        communityId ? { communityId } : undefined,
         { enabled: Boolean(communityId) }
     );
 
@@ -203,10 +203,10 @@ export const CommunityManageModeration = ({
             const targetTitle =
                 r.post?.title ||
                 (targetType === "user"
-                    ? t("hub.reportedUserTitle", { target: r.targetId || t("hub.accountFallback") })
-                    : r.postId
-                    ? t("hub.postNumber", { id: r.postId.slice(0, 8) })
-                    : t("hub.commentNumber", { id: (r.commentId || r.id).slice(0, 8) }));
+                    ? t("hub.reportedUserTitle", { target: r.targetUser?.username || r.targetId || t("hub.accountFallback") })
+                    : targetType === "post"
+                    ? t("hub.postNumber", { id: (r.post?.id || r.postId || r.targetId || r.id).slice(0, 8) })
+                    : t("hub.commentNumber", { id: (r.comment?.id || r.commentId || r.targetId || r.id).slice(0, 8) }));
             const targetExcerpt =
                 r.post?.content?.slice(0, 120) ||
                 r.comment?.content?.slice(0, 120) ||
@@ -268,16 +268,21 @@ export const CommunityManageModeration = ({
 
     const [isPromoteModalOpen, setIsPromoteModalOpen] = useState(false);
     const [promoteCandidateId, setPromoteCandidateId] = useState("");
+    const [pendingDemoteMod, setPendingDemoteMod] = useState<{ id: string; name: string } | null>(null);
 
-    const handleDemoteModerator = async (id: string, name: string) => {
+    const handleDemoteModerator = (id: string, name: string) => {
         if (!isOwner) {
             showToast(t('hub.communitymanagemoderation_90'));
             return;
         }
         if (!communityId) return;
-        if (!window.confirm(t("hub.confirmDemoteMod", { name }))) {
-            return;
-        }
+        setPendingDemoteMod({ id, name });
+    };
+
+    const handleConfirmDemoteModerator = async () => {
+        if (!isOwner || !communityId || !pendingDemoteMod) return;
+        const { id, name } = pendingDemoteMod;
+        setPendingDemoteMod(null);
         try {
             await changeRoleMutation.mutateAsync({ communityId, memberId: id, role: "member" });
             await refetchMembers();
@@ -309,23 +314,39 @@ export const CommunityManageModeration = ({
     const { data: logsResponse } = useCommunityModerationLogsQuery(communityId || "");
     const modHistory: ModHistoryItem[] = useMemo(() => {
         if (!logsResponse?.data) return [];
-        return logsResponse.data.map((log) => ({
-            id: log.id,
-            actor: log.moderatorId ? t("hub.modWithId", { id: log.moderatorId.slice(0, 6) }) : t("hub.communitymanagemoderation_122"),
-            action: log.action,
-            target: log.targetUserId ? `@${log.targetUserId.slice(0, 8)}` : (log.targetPostId ? t("hub.postNumber", { id: log.targetPostId }) : ""),
-            reason: log.reason,
-            timestamp: new Date(log.createdAt).toLocaleDateString(dateLocale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-        }));
-    }, [logsResponse, t, dateLocale]);
+        return logsResponse.data.map((log) => {
+            const rawLog = log as typeof log & {
+                moderator?: { name?: string | null; username?: string | null } | null;
+                targetUser?: { name?: string | null; username?: string | null } | null;
+            };
+            const actorProfile = rawLog.moderator || (log.moderatorId ? profilesMap.get(log.moderatorId) : undefined);
+            const targetProfile = rawLog.targetUser || (log.targetUserId ? profilesMap.get(log.targetUserId) : undefined);
+            const actorLabel = actorProfile?.username
+                ? `@${actorProfile.username}`
+                : actorProfile?.name || (log.moderatorId ? t("hub.modWithId", { id: log.moderatorId.slice(0, 6) }) : t("hub.communitymanagemoderation_122"));
+            const targetLabel = targetProfile?.username
+                ? `@${targetProfile.username}`
+                : targetProfile?.name || (log.targetUserId ? `@${log.targetUserId.slice(0, 8)}` : (log.targetPostId ? t("hub.postNumber", { id: log.targetPostId }) : ""));
+            return {
+                id: log.id,
+                actor: actorLabel,
+                action: log.action,
+                target: targetLabel,
+                reason: log.reason,
+                timestamp: new Date(log.createdAt).toLocaleDateString(dateLocale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+            };
+        });
+    }, [logsResponse, profilesMap, t, dateLocale]);
 
     const pendingRequestsCount = joinRequests.filter((r) => r.status === "pending").length;
+    const pendingReportsCount = reports ? reports.filter((r) => r.status === "pending").length : 0;
+    const queueTotalCount = pendingRequestsCount + pendingReportsCount;
 
     return (
-        <div className="w-full flex flex-col gap-6 animate-fade-in text-text select-none">
+        <div className="w-full flex flex-col gap-5 animate-fade-in text-text select-none">
             {/* Toast Feedback */}
             {toastMessage && (
-                <div className="p-3 bg-primary/10 border border-primary/40 rounded-[6px] text-xs font-semibold text-primary flex items-center justify-between animate-fade-in shadow-sm">
+                <div className="p-3 bg-primary/10 border border-primary/30 rounded-xl text-xs font-semibold text-primary flex items-center justify-between animate-fade-in shadow-xs">
                     <div className="flex items-center gap-2">
                         <FontAwesomeIcon icon={faCircleCheck} className="text-sm" />
                         <span>{toastMessage}</span>
@@ -340,93 +361,63 @@ export const CommunityManageModeration = ({
                 </div>
             )}
 
-
-
             {/* Subtabs Bar */}
-            <div className="flex items-center gap-4 text-xs font-bold border-b border-divider-primary/40 pb-2">
-                <button
-                    type="button"
-                    onClick={() => setSubTabOverride("queue")}
-                    className={`flex items-center gap-2 pb-2 -mb-2 border-b-2 transition-colors cursor-pointer ${
-                        subTab === "queue"
-                            ? "border-primary text-text"
-                            : "border-transparent text-text-muted hover:text-text"
-                    }`}
-                >
-                    <span className="uppercase tracking-wider">{t("hub.modTabQueue")}</span>
-                    {(pendingRequestsCount > 0 || (reports && reports.filter(r => r.status === 'pending').length > 0)) && (
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] ${subTab === "queue" ? "bg-primary/20 text-primary" : "bg-rose-500/10 text-rose-500"}`}>
-                            {pendingRequestsCount + (reports ? reports.filter(r => r.status === 'pending').length : 0)}
-                        </span>
-                    )}
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setSubTabOverride("requests")}
-                    className={`flex items-center gap-2 pb-2 -mb-2 border-b-2 transition-colors cursor-pointer ${
-                        subTab === "requests"
-                            ? "border-primary text-text"
-                            : "border-transparent text-text-muted hover:text-text"
-                    }`}
-                >
-                    <span className="uppercase tracking-wider">{t("hub.communitymanagemoderation_94")}</span>
-                    {pendingRequestsCount > 0 && (
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] ${subTab === "requests" ? "bg-primary/20 text-primary" : "bg-surface-inner text-text-faint"}`}>
-                            {pendingRequestsCount}
-                        </span>
-                    )}
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setSubTabOverride("moderators")}
-                    className={`flex items-center gap-2 pb-2 -mb-2 border-b-2 transition-colors cursor-pointer ${
-                        subTab === "moderators"
-                            ? "border-primary text-text"
-                            : "border-transparent text-text-muted hover:text-text"
-                    }`}
-                >
-                    <span className="uppercase tracking-wider">{t("hub.communitymanagemoderation_96")}</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setSubTabOverride("history")}
-                    className={`flex items-center gap-2 pb-2 -mb-2 border-b-2 transition-colors cursor-pointer ${
-                        subTab === "history"
-                            ? "border-primary text-text"
-                            : "border-transparent text-text-muted hover:text-text"
-                    }`}
-                >
-                    <span className="uppercase tracking-wider">{t("hub.auditLog")}</span>
-                </button>
+            <div className="pb-1">
+                <TabBar<"queue" | "requests" | "moderators" | "history">
+                    items={[
+                        {
+                            id: "queue",
+                            label: t("hub.modTabQueue"),
+                            badge: queueTotalCount > 0 ? queueTotalCount : undefined,
+                        },
+                        {
+                            id: "requests",
+                            label: t("hub.communitymanagemoderation_94"),
+                            badge: pendingRequestsCount > 0 ? pendingRequestsCount : undefined,
+                        },
+                        {
+                            id: "moderators",
+                            label: t("hub.communitymanagemoderation_96"),
+                        },
+                        {
+                            id: "history",
+                            label: t("hub.auditLog"),
+                        },
+                    ]}
+                    value={subTab}
+                    onChange={(nextTab) => setSubTabOverride(nextTab)}
+                    ariaLabel={t("hub.modTabQueue")}
+                    variant="segmented"
+                    layout="scroll"
+                    size="sm"
+                    className="w-fit self-start"
+                />
             </div>
 
             {/* TAB CONTENT 0: QUEUE */}
             {subTab === "queue" && (
-                <div className="flex flex-col gap-6 animate-fade-in">
-                    <div className="flex flex-col gap-1">
-                        <h2 className="text-sm font-bold text-text uppercase tracking-wider">
+                <div className="flex flex-col gap-5 animate-fade-in">
+                    <div className="flex flex-col gap-0.5">
+                        <h2 className="text-base font-extrabold text-text">
                             {t("hub.modQueueTitle")}
                         </h2>
                         <p className="text-xs text-text-muted">
-                            {t("hub.itemsNeedAttention", { count: pendingRequestsCount + (reports ? reports.filter(r => r.status === 'pending').length : 0) })}
+                            {t("hub.itemsNeedAttention", { count: queueTotalCount })}
                         </p>
                     </div>
 
-                    <div className="flex flex-col gap-3">
-                        <h3 className="text-xs font-bold text-text-faint uppercase tracking-wider mb-1">
+                    <div className="flex flex-col gap-2.5">
+                        <h3 className="text-xs font-bold text-text-muted uppercase tracking-wider">
                             {t("hub.pendingReportsTitle")}
                         </h3>
-                        {reports && reports.filter(r => r.status === 'pending').length > 0 ? (
+                        {pendingReportsCount > 0 ? (
                             reports.filter(r => r.status === 'pending').slice(0, 3).map((report) => (
-                                <div key={report.id} className="p-3 bg-surface border border-divider-primary/30 rounded-lg flex flex-col gap-2">
-                                    <div className="flex justify-between items-center text-[10px] font-mono text-text-faint">
-                                        <span className="uppercase text-amber-500 font-bold">
+                                <div key={report.id} className="p-4 bg-surface-inner/60 border border-border/60 rounded-2xl flex flex-col gap-2">
+                                    <div className="flex justify-between items-center text-[11px] text-text-faint">
+                                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold capitalize">
                                             {t("hub.reportedTarget", { type: report.targetType })}
                                         </span>
-                                        <span>{report.createdAt}</span>
+                                        <span className="tabular-nums">{report.createdAt}</span>
                                     </div>
                                     <p className="text-xs text-text line-clamp-2">"{report.targetExcerpt}"</p>
                                     <button
@@ -436,30 +427,38 @@ export const CommunityManageModeration = ({
                                                 onNavigateReports();
                                             }
                                         }}
-                                        className="text-xs font-bold text-primary self-start hover:underline mt-1 cursor-pointer"
+                                        className="text-xs font-semibold text-primary self-start hover:underline mt-0.5 cursor-pointer"
                                     >
                                         {t("hub.reviewReportArrow")}
                                     </button>
                                 </div>
                             ))
                         ) : (
-                            <p className="text-xs text-text-muted">{t("hub.noPendingReports")}</p>
+                            <div className="p-4 rounded-2xl bg-surface-inner/40 border border-border/50 text-xs text-text-muted">
+                                {t("hub.noPendingReports")}
+                            </div>
                         )}
                     </div>
 
-                    <div className="flex flex-col gap-3 mt-2">
-                        <h3 className="text-xs font-bold text-text-faint uppercase tracking-wider mb-1">
+                    <div className="flex flex-col gap-2">
+                        <h3 className="text-xs font-bold text-text-muted uppercase tracking-wider">
                             {t("hub.communitymanagemoderation_94")}
                         </h3>
                         {pendingRequestsCount > 0 ? (
-                            <p className="text-xs text-text-muted">
-                                {t("hub.usersWaitingToJoin", { count: pendingRequestsCount })}{" "}
-                                <button onClick={() => setSubTabOverride("requests")} className="text-primary font-bold hover:underline">
+                            <div className="p-4 rounded-2xl bg-surface-inner/60 border border-border/60 text-xs text-text-muted flex items-center justify-between gap-3">
+                                <span>{t("hub.usersWaitingToJoin", { count: pendingRequestsCount })}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSubTabOverride("requests")}
+                                    className="px-3 py-1.5 rounded-lg bg-primary/12 hover:bg-primary/20 text-primary font-semibold cursor-pointer transition-colors shrink-0"
+                                >
                                     {t("hub.reviewRequestsArrow")}
                                 </button>
-                            </p>
+                            </div>
                         ) : (
-                            <p className="text-xs text-text-muted">{t("hub.communitymanagemoderation_100")}</p>
+                            <div className="p-4 rounded-2xl bg-surface-inner/40 border border-border/50 text-xs text-text-muted">
+                                {t("hub.communitymanagemoderation_100")}
+                            </div>
                         )}
                     </div>
                 </div>
@@ -469,40 +468,42 @@ export const CommunityManageModeration = ({
             {subTab === "requests" && (
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between text-xs text-text-muted px-1">
-                        <span>{joinRequests.filter((r) => r.status === "pending").length} {t('hub.communitymanagemoderation_98')}</span>
+                        <span>{pendingRequestsCount} {t('hub.communitymanagemoderation_98')}</span>
                         <span className="text-text-faint text-[11px]">{t('hub.communitymanagemoderation_99')}</span>
                     </div>
 
                     {joinRequests.length === 0 ? (
-                        <div className="p-8 text-center bg-surface-inner/40 rounded-[6px] border border-divider-primary/40">
-                            <p className="text-xs text-text-muted">{t('hub.communitymanagemoderation_100')}</p>
-                        </div>
+                        <EmptyState
+                            variant="inner"
+                            title={t('hub.communitymanagemoderation_100')}
+                            className="py-10"
+                        />
                     ) : (
-                        <div className="divide-y divide-divider-primary/30 border border-divider-primary/50 bg-surface-inner/40 rounded-[6px] overflow-hidden">
+                        <div className="divide-y divide-border/40 border border-border/60 bg-surface-inner/40 rounded-2xl overflow-hidden">
                             {joinRequests.map((req) => (
                                 <div
                                     key={req.id}
-                                    className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-hover/30 transition-colors"
+                                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-hover/40 transition-colors"
                                 >
                                     <div className="flex items-start gap-3 min-w-0">
                                         <UserAvatar
                                             src={req.avatar}
                                             name={req.username || req.handle}
-                                            className="w-9 h-9"
+                                            className="w-10 h-10"
                                             textClassName="text-xs"
                                         />
                                         <div className="flex flex-col min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-xs font-bold text-text truncate">
+                                                <span className="text-sm font-semibold text-text truncate">
                                                     {req.username}
                                                 </span>
-                                                <span className="text-[11px] font-mono text-text-muted">
+                                                <span className="text-xs text-text-muted">
                                                     {req.handle}
                                                 </span>
-                                                <span className="px-1.5 py-0.2 rounded bg-surface border border-divider-primary text-[10px] font-mono text-text-muted">
+                                                <span className="px-2 py-0.5 rounded-full bg-surface border border-border/60 text-[10px] font-medium text-text-muted">
                                                     {req.playtime}
                                                 </span>
-                                                <span className="text-text-faint text-[10px] font-mono">
+                                                <span className="text-text-faint text-[11px] tabular-nums">
                                                     · {req.appliedAt}
                                                 </span>
                                             </div>
@@ -519,7 +520,7 @@ export const CommunityManageModeration = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRejectRequest(req.id, req.username)}
-                                                    className="px-2.5 py-1.5 rounded-[4px] bg-surface hover:bg-rose-500/10 hover:border-rose-500/40 border border-divider-primary text-xs font-semibold text-rose-400 transition-colors cursor-pointer flex items-center gap-1.5"
+                                                    className="px-3 py-1.5 rounded-xl bg-surface hover:bg-rose-500/12 border border-border/60 hover:border-rose-500/40 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors cursor-pointer flex items-center gap-1.5"
                                                 >
                                                     <FontAwesomeIcon icon={faXmark} className="text-xs" />
                                                     <span>{t('hub.communitymanagemoderation_101')}</span>
@@ -527,19 +528,19 @@ export const CommunityManageModeration = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleApproveRequest(req.id, req.username)}
-                                                    className="px-3 py-1.5 rounded-[4px] bg-primary hover:bg-primary/90 text-xs font-bold text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                                                    className="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
                                                 >
                                                     <FontAwesomeIcon icon={faCheck} className="text-xs" />
                                                     <span>{t('hub.communitymanagemoderation_102')}</span>
                                                 </button>
                                             </>
                                         ) : req.status === "approved" ? (
-                                            <span className="text-xs font-mono font-bold text-emerald-400 flex items-center gap-1 px-2 py-1 bg-emerald-500/10 rounded">
+                                            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 px-2.5 py-1 bg-emerald-500/12 rounded-full">
                                                 <FontAwesomeIcon icon={faCheck} className="text-[10px]" />
                                                 <span>{t('hub.communitymanagemoderation_103')}</span>
                                             </span>
                                         ) : (
-                                            <span className="text-xs font-mono font-bold text-text-faint flex items-center gap-1 px-2 py-1 bg-surface-hover rounded">
+                                            <span className="text-xs font-semibold text-text-faint flex items-center gap-1 px-2.5 py-1 bg-surface-hover rounded-full">
                                                 <FontAwesomeIcon icon={faXmark} className="text-[10px]" />
                                                 <span>{t('hub.communitymanagemoderation_104')}</span>
                                             </span>
@@ -555,11 +556,11 @@ export const CommunityManageModeration = ({
             {/* TAB CONTENT 3: MODERATORS TEAM */}
             {subTab === "moderators" && (
                 <div className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-3">
                         <div>
-                            <span className="text-xs font-mono font-bold uppercase tracking-wider text-text">
+                            <h3 className="text-sm font-bold text-text">
                                 {t("hub.communityModeratorsHeading", { count: moderators.length })}
-                            </span>
+                            </h3>
                             <p className="text-xs text-text-muted mt-0.5">
                                 {t('hub.communitymanagemoderation_118')}
                             </p>
@@ -569,7 +570,7 @@ export const CommunityManageModeration = ({
                             <button
                                 type="button"
                                 onClick={() => setIsPromoteModalOpen(true)}
-                                className="px-3 py-1.5 rounded-[4px] bg-primary hover:bg-primary/90 text-xs font-bold text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                                className="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                             >
                                 <FontAwesomeIcon icon={faUserPlus} className="text-xs" />
                                 <span>{t('hub.communitymanagemoderation_119')}</span>
@@ -578,40 +579,38 @@ export const CommunityManageModeration = ({
                     </div>
 
                     {moderators.length === 0 ? (
-                        <div className="p-8 text-center bg-surface-inner/40 rounded-[6px] border border-divider-primary/40">
-                            <p className="text-xs text-text-muted">{t('hub.communitymanagemoderation_120')}</p>
-                        </div>
+                        <EmptyState
+                            variant="inner"
+                            title={t('hub.communitymanagemoderation_120')}
+                            className="py-10"
+                        />
                     ) : (
-                        <div className="divide-y divide-divider-primary/30 border border-divider-primary/50 bg-surface-inner/40 rounded-[6px] overflow-hidden">
+                        <div className="divide-y divide-border/40 border border-border/60 bg-surface-inner/40 rounded-2xl overflow-hidden">
                             {moderators.map((mod, idx) => (
                                 <div
                                     key={`${mod.id}-${idx}`}
-                                    className="p-3.5 flex items-center justify-between gap-3 hover:bg-surface-hover/30 transition-colors"
+                                    className="p-4 flex items-center justify-between gap-3 hover:bg-surface-hover/40 transition-colors"
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
                                         <UserAvatar
                                             src={mod.avatar}
                                             name={mod.name || mod.handle}
-                                            className="w-9 h-9"
+                                            className="w-10 h-10"
                                             textClassName="text-xs"
                                         />
                                         <div className="flex flex-col min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-bold text-text truncate">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="text-sm font-semibold text-text truncate">
                                                     {mod.name}
                                                 </span>
-                                                <span className="text-[11px] font-mono text-text-muted">
+                                                <span className="text-xs text-text-muted">
                                                     {mod.handle}
                                                 </span>
-                                                <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-bold ${
-                                                    mod.role === "Owner"
-                                                        ? "bg-amber-500/15 border border-amber-500/30 text-amber-400"
-                                                        : "bg-primary/15 border border-primary/30 text-primary"
-                                                }`}>
+                                                <Badge variant={mod.role === "Owner" ? "gold" : "primary"}>
                                                     {mod.role === "Owner" ? t("hub.roleOwner") : t("hub.communitymanagemoderation_122")}
-                                                </span>
+                                                </Badge>
                                             </div>
-                                            <span className="text-[11px] font-mono text-text-faint mt-0.5">
+                                            <span className="text-[11px] text-text-faint mt-0.5 tabular-nums">
                                                 {t("hub.appointedDate", { date: mod.assignedAt })}
                                             </span>
                                         </div>
@@ -623,17 +622,17 @@ export const CommunityManageModeration = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleDemoteModerator(mod.id, mod.name)}
-                                                    className="px-2.5 py-1 rounded bg-surface hover:bg-rose-500/10 hover:border-rose-500/30 border border-divider-primary text-[11px] font-semibold text-rose-400 transition-colors cursor-pointer"
+                                                    className="px-3 py-1.5 rounded-lg bg-surface hover:bg-rose-500/12 border border-border/60 hover:border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
                                                 >
                                                     {t('hub.communitymanagemoderation_121')}
                                                 </button>
                                             ) : (
-                                                <span className="text-[11px] font-mono text-text-faint px-2">
+                                                <span className="text-xs text-text-faint px-2">
                                                     {t('hub.communitymanagemoderation_122')}
                                                 </span>
                                             )
                                         ) : (
-                                            <span className="text-[11px] font-mono text-text-faint italic px-2">
+                                            <span className="text-xs text-text-faint px-2">
                                                 {t('hub.communitymanagemoderation_123')}
                                             </span>
                                         )}
@@ -645,8 +644,8 @@ export const CommunityManageModeration = ({
 
                     {/* Inline Promote Modal */}
                     {isPromoteModalOpen && isOwner && (
-                        <div className="p-4 rounded-[6px] border border-primary/40 bg-surface-inner flex flex-col gap-3 animate-fade-in">
-                            <span className="text-xs font-bold text-text">
+                        <div className="p-4 rounded-2xl border border-primary/40 bg-surface-inner flex flex-col gap-3 animate-fade-in">
+                            <span className="text-sm font-bold text-text">
                                 {t('hub.communitymanagemoderation_124')}
                             </span>
                             <p className="text-xs text-text-muted">
@@ -656,7 +655,7 @@ export const CommunityManageModeration = ({
                                 <select
                                     value={promoteCandidateId}
                                     onChange={(e) => setPromoteCandidateId(e.target.value)}
-                                    className="flex-1 h-8 px-3 rounded-[4px] bg-surface border border-divider-primary text-xs text-text focus:outline-none focus:border-primary"
+                                    className="flex-1 h-9 px-3 rounded-xl bg-surface border border-border/70 text-xs text-text focus:outline-none focus:border-primary/70"
                                 >
                                     <option value="">
                                         {promotableMembers.length === 0
@@ -673,14 +672,14 @@ export const CommunityManageModeration = ({
                                     type="button"
                                     disabled={!promoteCandidateId || changeRoleMutation.isPending}
                                     onClick={handlePromoteCandidate}
-                                    className="px-3.5 h-8 rounded-[4px] bg-primary text-xs font-bold text-white hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                                    className="px-4 h-9 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white disabled:opacity-50 cursor-pointer transition-colors"
                                 >
                                     {t('hub.communitymanagemoderation_126')}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setIsPromoteModalOpen(false)}
-                                    className="px-3 h-8 rounded-[4px] bg-surface hover:bg-surface-hover text-xs font-medium text-text-muted cursor-pointer"
+                                    className="px-3.5 h-9 rounded-xl bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted cursor-pointer transition-colors"
                                 >
                                     {t('hub.communitymanagemoderation_127')}
                                 </button>
@@ -699,28 +698,30 @@ export const CommunityManageModeration = ({
                     </div>
 
                     {modHistory.length === 0 ? (
-                        <div className="p-8 text-center bg-surface-inner/40 rounded-[6px] border border-divider-primary/40">
-                            <p className="text-xs text-text-muted">{t('hub.communitymanagemoderation_130')}</p>
-                        </div>
+                        <EmptyState
+                            variant="inner"
+                            title={t('hub.communitymanagemoderation_130')}
+                            className="py-10"
+                        />
                     ) : (
-                        <div className="divide-y divide-divider-primary/30 border border-divider-primary/50 bg-surface-inner/40 rounded-[6px] overflow-hidden text-xs">
+                        <div className="divide-y divide-border/40 border border-border/60 bg-surface-inner/40 rounded-2xl overflow-hidden text-xs">
                             {modHistory.map((item) => (
                                 <div
                                     key={item.id}
-                                    className="p-3 flex items-center justify-between gap-3 hover:bg-surface-hover/30 transition-colors"
+                                    className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-surface-hover/40 transition-colors"
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0">
                                         <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="font-bold text-text">{item.actor}</span>
+                                            <span className="font-semibold text-text">{item.actor}</span>
                                             <span className="text-text-muted">{item.action}</span>
-                                            <span className="font-mono text-primary">{item.target}</span>
+                                            <span className="font-medium text-primary">{item.target}</span>
                                             {item.reason && (
                                                 <span className="text-text-faint text-[11px]">({item.reason})</span>
                                             )}
                                         </div>
                                     </div>
-                                    <span className="font-mono text-text-faint text-[11px] shrink-0">
+                                    <span className="text-text-faint text-[11px] shrink-0 tabular-nums">
                                         {item.timestamp}
                                     </span>
                                 </div>
@@ -729,6 +730,21 @@ export const CommunityManageModeration = ({
                     )}
                 </div>
             )}
+            <ConfirmDialog
+                isOpen={pendingDemoteMod !== null}
+                onClose={() => setPendingDemoteMod(null)}
+                onConfirm={() => void handleConfirmDemoteModerator()}
+                title={t('hub.communitymanagemoderation_121')}
+                description={
+                    pendingDemoteMod
+                        ? t("hub.confirmDemoteMod", { name: pendingDemoteMod.name })
+                        : undefined
+                }
+                confirmLabel={t('hub.communitymanagemoderation_121')}
+                cancelLabel={t("common.cancel", { defaultValue: "Hủy" })}
+                variant="danger"
+                isLoading={changeRoleMutation.isPending}
+            />
         </div>
     );
 };

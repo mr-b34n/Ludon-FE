@@ -191,3 +191,61 @@ export function useTimedToast(durationMs = 3500) {
 
     return { message, isError, showToast, clearToast };
 }
+
+/**
+ * Only platform admins or moderators may create new communities.
+ */
+export function canCreatePlatformCommunity(
+    user?: { role?: string | null } | null
+): boolean {
+    if (!user?.role) return false;
+    const role = String(user.role).toLowerCase();
+    return role === "admin" || role === "moderator";
+}
+
+/**
+ * Normalizes community privacy to a restricted badge kind, or null for public communities.
+ */
+export function getRestrictedPrivacyType(
+    privacy?: string | null
+): "private" | "invite_only" | null {
+    const normalized = String(privacy || "").toLowerCase().trim();
+    if (normalized === "private") return "private";
+    if (normalized === "invite_only" || normalized === "invite-only") return "invite_only";
+    return null;
+}
+
+/**
+ * Merges active, pending, muted, and banned community member lists without duplicates,
+ * preserving explicit penalty/pending statuses cleanly.
+ */
+export function mergeManagedMemberLists<
+    T extends { userId?: string; status?: string }
+>(params: {
+    active?: T[];
+    pending?: T[];
+    muted?: T[];
+    banned?: T[];
+}): T[] {
+    const byUserId = new Map<string, T>();
+    const unnamed: T[] = [];
+
+    const insertGroup = (items: T[] | undefined, forcedStatus?: string) => {
+        if (!items?.length) return;
+        for (const item of items) {
+            const normalized = forcedStatus ? { ...item, status: forcedStatus } : item;
+            if (!item.userId) {
+                unnamed.push(normalized);
+                continue;
+            }
+            byUserId.set(item.userId, normalized);
+        }
+    };
+
+    insertGroup(params.active);
+    insertGroup(params.pending, "pending");
+    insertGroup(params.muted, "muted");
+    insertGroup(params.banned, "banned");
+
+    return [...byUserId.values(), ...unnamed];
+}

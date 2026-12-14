@@ -1,13 +1,8 @@
-import type { ComponentType, CSSProperties, MouseEventHandler } from "react";
+import type { CSSProperties, MouseEventHandler } from "react";
 import type { IconWeight } from "@phosphor-icons/react";
+import { resolveDefaultIconWeight, type AppIconComponent } from "./iconUtils";
 
-export type AppIconComponent = ComponentType<{
-    size?: string | number;
-    className?: string;
-    weight?: IconWeight;
-    style?: CSSProperties;
-    "aria-hidden"?: boolean;
-}>;
+export type { AppIconComponent };
 
 export interface AppIconProps {
     icon: AppIconComponent;
@@ -22,7 +17,7 @@ export interface AppIconProps {
 }
 
 /**
- * Lightweight Phosphor solid icon wrapper matching 1em sizing semantics.
+ * Lightweight Phosphor icon wrapper matching 1em sizing semantics.
  * Keeps individual icons 100% tree-shakable while supporting dynamic `icon` props.
  */
 export function AppIcon({
@@ -31,10 +26,11 @@ export function AppIcon({
     spin = false,
     fixedWidth: _fixedWidth,
     size = "1em",
-    weight = "fill",
+    weight,
     style,
     ...rest
 }: AppIconProps) {
+    const resolvedWeight = weight ?? resolveDefaultIconWeight(Icon);
     const classes = [
         "inline-block shrink-0 align-[-0.125em]",
         spin ? "animate-spin" : "",
@@ -46,7 +42,7 @@ export function AppIcon({
     return (
         <Icon
             size={size}
-            weight={weight}
+            weight={resolvedWeight}
             className={classes}
             style={style}
             aria-hidden={true}

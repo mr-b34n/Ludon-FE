@@ -71,12 +71,12 @@ export function getLastSeenOutgoingMessageId(
 }
 
 const PEER_GRADIENTS = [
-    "from-sky-900 via-blue-950 to-slate-950",
-    "from-indigo-900 via-slate-900 to-zinc-950",
-    "from-emerald-900 via-teal-950 to-slate-950",
-    "from-violet-900 via-purple-950 to-slate-950",
-    "from-cyan-900 via-sky-950 to-slate-950",
-    "from-rose-950 via-slate-900 to-zinc-950",
+    "from-sky-100 via-blue-50 to-slate-100 dark:from-sky-900 dark:via-blue-950 dark:to-slate-950",
+    "from-indigo-100 via-slate-100 to-zinc-100 dark:from-indigo-900 dark:via-slate-900 dark:to-zinc-950",
+    "from-emerald-100 via-teal-50 to-slate-100 dark:from-emerald-900 dark:via-teal-950 dark:to-slate-950",
+    "from-violet-100 via-purple-50 to-slate-100 dark:from-violet-900 dark:via-purple-950 dark:to-slate-950",
+    "from-cyan-100 via-sky-50 to-slate-100 dark:from-cyan-900 dark:via-sky-950 dark:to-slate-950",
+    "from-rose-100 via-slate-100 to-zinc-100 dark:from-rose-950 dark:via-slate-900 dark:to-zinc-950",
 ];
 
 function getLocalDateKey(date: Date): string {

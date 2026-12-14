@@ -292,16 +292,19 @@ export function MessagesPage() {
                 const totalPages = res?.meta?.totalPages ?? 1;
                 setHasMoreMessages(1 < totalPages);
 
-                // Mark conversation as read
+                // Mark conversation as read only if unread messages exist
                 const targetConv = conversationsRef.current.find((c) => c.id === selectedConvId);
-                if (targetConv && targetConv.unreadCount > 0) {
+                const hasUnreadInMessages = list.some(
+                    (m) => m.recipientId === currentUser.id && !m.readAt
+                );
+                if ((targetConv && targetConv.unreadCount > 0) || hasUnreadInMessages) {
                     setConversations((prev) =>
                         prev.map((c) =>
                             c.id === selectedConvId ? { ...c, unreadCount: 0 } : c
                         )
                     );
+                    void messagesApi.markAsRead(selectedConvId).catch(() => {});
                 }
-                void messagesApi.markAsRead(selectedConvId).catch(() => {});
             })
             .catch((err: unknown) => {
                 if (!cancelled) {
@@ -792,7 +795,7 @@ export function MessagesPage() {
     if (!authLoading && !currentUser) {
         return (
             <div className="w-full h-full flex items-center justify-center bg-bg px-6">
-                <div className="max-w-md w-full p-8 rounded-3xl bg-surface text-center space-y-4">
+                <div className="max-w-md w-full p-8 rounded-[26px] bg-surface ring-1 ring-border dark:ring-white/[0.08] text-center space-y-4">
                     <div className="w-14 h-14 rounded-2xl bg-primary-soft text-primary flex items-center justify-center mx-auto">
                         <ChatCircleDots className="size-7" />
                     </div>
@@ -807,7 +810,7 @@ export function MessagesPage() {
                     <button
                         type="button"
                         onClick={() => navigate({ to: "/auth" })}
-                        className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold cursor-pointer"
+                        className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("messages.authGate.signInButton")}
                     </button>
@@ -845,7 +848,6 @@ export function MessagesPage() {
                 searchingUsers={searchingUsers}
                 hasSearchedUsers={hasSearchedUsers}
                 searchUsersError={searchUsersError}
-                quickFriends={quickFriends}
                 onSelectConversation={handleSelectConversation}
                 onStartChatWithUserId={(id) => void openConversationByUserId(id)}
             />

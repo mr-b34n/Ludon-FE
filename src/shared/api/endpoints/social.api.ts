@@ -29,11 +29,21 @@ export const bookmarksApi = {
     create: (data: CreateBookmarkDto) =>
         apiRequest<BookmarkDto>("/bookmarks", { method: "POST", body: data }),
 
-    getAll: () =>
-        apiRequest<BookmarkDto[]>("/bookmarks", { method: "GET" }),
+    getAll: async (params?: { targetType?: string; page?: number; limit?: number }): Promise<BookmarkDto[]> => {
+        const res = await apiRequest<BookmarkDto[] | { data?: BookmarkDto[]; items?: BookmarkDto[] }>("/bookmarks", {
+            method: "GET",
+            params,
+        });
+        if (Array.isArray(res)) return res;
+        if (res && typeof res === "object") {
+            if (Array.isArray(res.data)) return res.data;
+            if (Array.isArray(res.items)) return res.items;
+        }
+        return [];
+    },
 
-    getMyBookmarks: () =>
-        bookmarksApi.getAll(),
+    getMyBookmarks: (params?: { targetType?: string; page?: number; limit?: number }) =>
+        bookmarksApi.getAll(params),
 
     check: (params: CheckBookmarkParams) =>
         apiRequest<{ bookmarked: boolean; id?: string }>("/bookmarks/check", { method: "GET", params }),

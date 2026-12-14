@@ -117,21 +117,21 @@ export const communityMembersApi = {
                 { method: "GET" }
             ),
 
-    getBannedMembers: (communityId: string) =>
-        apiRequest<CommunityMemberDto[]>(
+    getBannedMembers: (communityId: string, params?: GetCommunityMembersParams) =>
+        apiRequest<CommunityMembersResponseDto | CommunityMemberDto[]>(
                 `/communities/${encodeURIComponent(communityId)}/members/banned`,
-                { method: "GET" }
+                { method: "GET", params: sanitizePaginationParams(params, 50) }
             ),
 
-    getMutedMembers: (communityId: string) =>
-        apiRequest<CommunityMemberDto[]>(
+    getMutedMembers: (communityId: string, params?: GetCommunityMembersParams) =>
+        apiRequest<CommunityMembersResponseDto | CommunityMemberDto[]>(
                 `/communities/${encodeURIComponent(communityId)}/members/muted`,
-                { method: "GET" }
+                { method: "GET", params: sanitizePaginationParams(params, 50) }
             ),
 
-    sendInvite: (communityId: string, data: CreateCommunityInviteDto) =>
-        apiRequest<CommunityInviteDto>(
-                `/communities/${encodeURIComponent(communityId)}/members/invites`,
+    sendInvite: (communityId: string, data: CreateCommunityInviteDto | { userId?: string; username?: string }) =>
+        apiRequest<{ success: boolean; userId: string; communityId: string; status: string }>(
+                `/communities/${encodeURIComponent(communityId)}/members/invite`,
                 { method: "POST", body: data }
             ),
 
@@ -182,7 +182,17 @@ export const communityMembersApi = {
             ),
 
     banMember: (communityId: string, memberId: string, dataOrReason?: string | { reason?: string; durationMinutes?: number }) => {
-        const body = typeof dataOrReason === "string" ? { reason: dataOrReason } : dataOrReason;
+        const body =
+            typeof dataOrReason === "string"
+                ? { reason: dataOrReason }
+                : dataOrReason
+                  ? {
+                        ...(dataOrReason.reason !== undefined ? { reason: dataOrReason.reason } : {}),
+                        ...(dataOrReason.durationMinutes !== undefined
+                            ? { durationMinutes: dataOrReason.durationMinutes }
+                            : {}),
+                    }
+                  : undefined;
         return apiRequest<{ message?: string; success?: boolean }>(
                 `/communities/${encodeURIComponent(communityId)}/members/${encodeURIComponent(memberId)}/ban`,
                 { method: "PATCH", body }

@@ -27,7 +27,7 @@ export {
     type PostDraftData,
     type CommentDraftData,
 } from "./helpers/draftStorage";
-export { formatFileSize, validateAttachment, isBlobUrl, MAX_ATTACHMENT_SIZE, MAX_FILES, MAX_IMAGES, IMAGE_ACCEPT, FILE_ACCEPT } from "./helpers/postAttachmentLimits";
+export { formatFileSize, validateAttachment, isBlobUrl, MAX_ATTACHMENT_SIZE, MAX_IMAGES, IMAGE_ACCEPT } from "./helpers/postAttachmentLimits";
 export { type EditableAttachment, postToEditableAttachments, prepareAttachmentsForSave, attachmentsToPostData, createAttachmentFromFile, revokeAttachmentUrl, revokeAttachmentUrls } from "./helpers/postAttachments";
 export { useFeedNavigationStore } from "./store/useFeedNavigationStore";
 

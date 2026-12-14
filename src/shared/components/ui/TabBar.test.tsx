@@ -12,7 +12,7 @@ const sampleItems: TabBarItem<SampleTab>[] = [
 ];
 
 describe("TabBar", () => {
-    it("renders accessible tablist, borderless tray, bold white active tab, and muted inactive text", () => {
+    it("renders accessible tablist, borderless tray, bold gray active tab, and muted inactive text", () => {
         const html = renderToStaticMarkup(
             <TabBar
                 items={sampleItems}
@@ -33,17 +33,18 @@ describe("TabBar", () => {
 
         expect(html).toContain("bg-surface-hover");
         expect(html).toContain("font-bold");
-        expect(html).toContain("bg-brand-600 dark:bg-brand-700 text-white");
+        expect(html).toContain("bg-surface dark:bg-border-strong text-text");
         expect(html).toContain("text-text-muted");
         expect(html).toContain("rounded-full");
         expect(html).not.toContain("border-border");
         expect(html).not.toContain("ring-1");
+        expect(html).not.toContain("bg-brand-600");
 
-        // Inactive badgeDot uses bg-primary
+        // badgeDot uses bg-primary
         expect(html).toContain("bg-primary");
     });
 
-    it("renders active badgeDot in white so it remains visible on the blue active tab", () => {
+    it("supports equal-width layout with badgeDot on active gray tab", () => {
         const html = renderToStaticMarkup(
             <TabBar
                 items={sampleItems}
@@ -55,7 +56,7 @@ describe("TabBar", () => {
         );
 
         expect(html).toContain("grid-flow-col auto-cols-fr");
-        expect(html).toContain("bg-white");
+        expect(html).toContain("bg-primary");
     });
 
     it("supports segmented variant and wrap layout", () => {
@@ -74,6 +75,40 @@ describe("TabBar", () => {
         expect(html).toContain("rounded-lg");
         expect(html).toContain("flex-wrap");
         expect(html).toContain("text-text-muted");
+    });
+
+    it("supports underline variant, numeric badges, and hideLabel icon-only mode", () => {
+        const underlineHtml = renderToStaticMarkup(
+            <TabBar
+                items={[
+                    { id: "overview", label: "Overview", badge: 5 },
+                    { id: "updates", label: "Updates" },
+                ]}
+                value="overview"
+                onChange={vi.fn()}
+                variant="underline"
+            />
+        );
+
+        expect(underlineHtml).toContain("border-b-2");
+        expect(underlineHtml).toContain("border-primary");
+        expect(underlineHtml).toContain(">5<");
+        expect(underlineHtml).not.toContain("bg-surface-hover");
+
+        const iconOnlyHtml = renderToStaticMarkup(
+            <TabBar
+                items={[
+                    { id: "grid", label: "Grid view", icon: <span>G</span>, hideLabel: true },
+                    { id: "list", label: "List view", icon: <span>L</span>, hideLabel: true },
+                ]}
+                value="grid"
+                onChange={vi.fn()}
+                variant="segmented"
+            />
+        );
+
+        expect(iconOnlyHtml).toContain('aria-label="Grid view"');
+        expect(iconOnlyHtml).toContain('class="sr-only"');
     });
 });
 

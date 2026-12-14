@@ -8,7 +8,7 @@ export interface ErrorStateProps {
   onRetry?: () => void;
   retryLabel?: string;
   icon?: React.ReactNode;
-  variant?: "default" | "rose" | "dashed" | "plain";
+  variant?: "default" | "rose" | "dashed" | "plain" | "compact";
   className?: string;
 }
 
@@ -21,6 +21,8 @@ const variantClasses: Record<NonNullable<ErrorStateProps["variant"]>, string> = 
     "w-full py-12 px-4 text-center flex flex-col items-center justify-center gap-3 border border-dashed border-border/30 rounded-2xl bg-surface/10 animate-fade-in",
   plain:
     "w-full flex flex-col items-center justify-center py-24 px-4 text-center gap-3 animate-fade-in",
+  compact:
+    "w-full rounded-xl bg-rose-500/5 border border-rose-500/20 px-3.5 py-3 text-center flex flex-col items-center justify-center gap-2 animate-fade-in",
 };
 
 /**
@@ -37,7 +39,12 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className={cn(variantClasses[variant], className)} role="alert">
-      <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center text-2xl shrink-0">
+      <div
+        className={cn(
+          "bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0",
+          variant === "compact" ? "w-8 h-8 rounded-xl text-base" : "w-12 h-12 rounded-2xl text-2xl"
+        )}
+      >
         {icon ?? <WarningCircle weight="fill" />}
       </div>
       {title && <h4 className="text-base font-bold text-text">{title}</h4>}
