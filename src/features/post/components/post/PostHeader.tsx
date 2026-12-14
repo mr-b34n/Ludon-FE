@@ -1,9 +1,14 @@
-import React, { memo, useEffect, useId, useRef } from "react";
+import React, { memo, useCallback, useId, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon, type AppIconComponent as IconDefinition } from "@/shared/components/ui/Icon";
-import { Chat as faComment, DotsThree as faEllipsis, EyeSlash as faEyeSlash, Flag as faFlag, Trash as faTrash, Pen as faPen, ChatSlash as faCommentSlash, PushPin as faThumbtack, Warning as faTriangleExclamation } from "@phosphor-icons/react";
+import { Chat as faComment, EyeSlash as faEyeSlash, Flag as faFlag, Lock as faLock, LockOpen as faLockOpen, Trash as faTrash, Pen as faPen, ChatSlash as faCommentSlash, PushPin as faThumbtack, Warning as faTriangleExclamation } from "@phosphor-icons/react";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { Badge, DropdownMenu, type DropdownMenuItem, UserAvatar } from "@/shared/components/ui";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
+
+const NOOP_MOUSE_EVENT = {
+    stopPropagation: () => {},
+    preventDefault: () => {},
+} as unknown as React.MouseEvent;
 
 export interface PostHeaderProps {
     authorName: string;
@@ -25,9 +30,11 @@ export interface PostHeaderProps {
     } | null;
     gameTag?: string;
     timeAgo: string;
+    timestamp?: string | number;
     onAuthorClick: (e: React.MouseEvent) => void;
     onCommunityClick?: (e: React.MouseEvent) => void;
     isOwner: boolean;
+    canDelete?: boolean;
     showActionMenu: boolean;
     setShowActionMenu: React.Dispatch<React.SetStateAction<boolean>>;
     setShowShareMenu: React.Dispatch<React.SetStateAction<boolean>>;
@@ -36,11 +43,14 @@ export interface PostHeaderProps {
     handleReport: (e: React.MouseEvent) => void;
     allowComments?: boolean;
     onToggleAllowComments?: (e: React.MouseEvent) => void;
+    locked?: boolean;
+    onToggleLock?: (e: React.MouseEvent) => void;
     isSpoiler?: boolean;
     onToggleSpoiler?: (e: React.MouseEvent) => void;
     isNsfw?: boolean;
     onToggleNsfw?: (e: React.MouseEvent) => void;
     pinned?: boolean;
+    showPinnedBadge?: boolean;
     onTogglePin?: (e: React.MouseEvent) => void;
     t: (key: string, options?: Record<string, unknown>) => string;
     language?: string;
@@ -52,9 +62,11 @@ export const PostHeader = memo(({
     authorAvatar,
     postCommunity,
     timeAgo,
+    timestamp,
     onAuthorClick,
     onCommunityClick,
     isOwner,
+    canDelete,
     showActionMenu,
     setShowActionMenu,
     setShowShareMenu,
@@ -63,34 +75,229 @@ export const PostHeader = memo(({
     handleReport,
     allowComments = true,
     onToggleAllowComments,
+    locked = false,
+    onToggleLock,
     isSpoiler = false,
     onToggleSpoiler,
     isNsfw = false,
     onToggleNsfw,
     pinned = false,
+    showPinnedBadge = false,
     onTogglePin,
     t,
 }: PostHeaderProps) => {
     const menuId = useId();
-    const actionMenuRef = useRef<HTMLDivElement>(null);
+    const fullTimestamp = (() => {
+        if (timestamp === undefined || timestamp === null || timestamp === "") return undefined;
+        const parsed = new Date(timestamp);
+        return Number.isNaN(parsed.getTime()) ? undefined : parsed.toLocaleString();
+    })();
+
+    const handleCloseMenu = useCallback(() => setShowActionMenu(false), [setShowActionMenu]);
 
     useRegisterOverlay({
         id: `post-action-menu-${menuId}`,
         isOpen: showActionMenu,
-        onClose: () => setShowActionMenu(false),
+        onClose: handleCloseMenu,
         priority: 40,
     });
 
-    useEffect(() => {
-        if (!showActionMenu) return;
-        const handleClickOutside = (e: MouseEvent) => {
-            if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) {
-                setShowActionMenu(false);
+    const menuItems = useMemo<DropdownMenuItem[]>(() => {
+        const items: DropdownMenuItem[] = [];
+        if (isOwner) {
+            items.push({
+                id: "edit",
+                label: t('post.edit'),
+                icon: <FontAwesomeIcon icon={faPen} className="w-3.5 text-text-faint" />,
+                onClick: () => handleEdit(NOOP_MOUSE_EVENT),
+            });
+
+            let hasDividerAfterEdit = false;
+            const takeDivider = () => {
+                if (hasDividerAfterEdit) return false;
+                hasDividerAfterEdit = true;
+                return true;
+            };
+
+            if (onToggleAllowComments) {
+                items.push({
+                    id: "toggle-comments",
+                    label: allowComments ? t('post.disableComments') : t('post.enableComments'),
+                    icon: (
+                        <FontAwesomeIcon
+                            icon={allowComments ? faCommentSlash : faComment}
+                            className={`w-3.5 ${allowComments ? "text-text-faint" : "text-primary"}`}
+                        />
+                    ),
+                    trailing: !allowComments ? (
+                        <Badge variant="danger" size="xs">{t('post.disabled')}</Badge>
+                    ) : undefined,
+                    dividerBefore: takeDivider(),
+                    onClick: () => onToggleAllowComments(NOOP_MOUSE_EVENT),
+                });
             }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [showActionMenu, setShowActionMenu]);
+
+            if (onToggleSpoiler) {
+                items.push({
+                    id: "toggle-spoiler",
+                    label: isSpoiler ? t('post.unmarkSpoiler') : t('post.markSpoiler'),
+                    icon: (
+                        <FontAwesomeIcon
+                            icon={faEyeSlash}
+                            className={`w-3.5 ${isSpoiler ? "text-amber-400" : "text-text-faint"}`}
+                        />
+                    ),
+                    trailing: isSpoiler ? (
+                        <Badge variant="warning" size="xs">{t('post.spoilerBadge')}</Badge>
+                    ) : undefined,
+                    dividerBefore: takeDivider(),
+                    onClick: () => onToggleSpoiler(NOOP_MOUSE_EVENT),
+                });
+            }
+
+            if (onToggleNsfw) {
+                items.push({
+                    id: "toggle-nsfw",
+                    label: isNsfw ? t('post.unmarkNsfw') : t('post.markNsfw'),
+                    icon: (
+                        <FontAwesomeIcon
+                            icon={faTriangleExclamation}
+                            className={`w-3.5 ${isNsfw ? "text-rose-400" : "text-text-faint"}`}
+                        />
+                    ),
+                    trailing: isNsfw ? (
+                        <Badge variant="danger" size="xs">{t('post.nsfwMiniBadge')}</Badge>
+                    ) : undefined,
+                    dividerBefore: takeDivider(),
+                    onClick: () => onToggleNsfw(NOOP_MOUSE_EVENT),
+                });
+            }
+
+            if (onTogglePin) {
+                items.push({
+                    id: "toggle-pin",
+                    label: pinned ? t('post.unpin') : t('post.pin'),
+                    icon: (
+                        <FontAwesomeIcon
+                            icon={faThumbtack}
+                            className={`w-3.5 ${pinned ? "text-primary" : "text-text-faint"}`}
+                        />
+                    ),
+                    trailing: pinned ? (
+                        <Badge variant="primary" size="xs">{t('post.pinned')}</Badge>
+                    ) : undefined,
+                    dividerBefore: takeDivider(),
+                    onClick: () => onTogglePin(NOOP_MOUSE_EVENT),
+                });
+            }
+
+            if (onToggleLock) {
+                items.push({
+                    id: "toggle-lock",
+                    label: locked
+                        ? t('post.unlockPost', { defaultValue: 'Unlock post' })
+                        : t('post.lockPost', { defaultValue: 'Lock post' }),
+                    icon: (
+                        <FontAwesomeIcon
+                            icon={locked ? faLockOpen : faLock}
+                            className={`w-3.5 ${locked ? "text-amber-400" : "text-text-faint"}`}
+                        />
+                    ),
+                    trailing: locked ? (
+                        <Badge variant="warning" size="xs">
+                            {t('post.locked', { defaultValue: 'Locked' })}
+                        </Badge>
+                    ) : undefined,
+                    dividerBefore: takeDivider(),
+                    onClick: () => onToggleLock(NOOP_MOUSE_EVENT),
+                });
+            }
+
+            items.push({
+                id: "delete",
+                label: t('post.delete'),
+                icon: <FontAwesomeIcon icon={faTrash} className="w-3.5" />,
+                tone: "danger",
+                dividerBefore: true,
+                onClick: () => handleDelete(NOOP_MOUSE_EVENT),
+            });
+        } else {
+            if (onTogglePin) {
+                items.push({
+                    id: "toggle-pin",
+                    label: pinned ? t('post.unpin') : t('post.pin'),
+                    icon: (
+                        <FontAwesomeIcon
+                            icon={faThumbtack}
+                            className={`w-3.5 ${pinned ? "text-primary" : "text-text-faint"}`}
+                        />
+                    ),
+                    trailing: pinned ? (
+                        <Badge variant="primary" size="xs">{t('post.pinned')}</Badge>
+                    ) : undefined,
+                    onClick: () => onTogglePin(NOOP_MOUSE_EVENT),
+                });
+            }
+
+            if (onToggleLock) {
+                items.push({
+                    id: "toggle-lock",
+                    label: locked
+                        ? t('post.unlockPost', { defaultValue: 'Unlock post' })
+                        : t('post.lockPost', { defaultValue: 'Lock post' }),
+                    icon: (
+                        <FontAwesomeIcon
+                            icon={locked ? faLockOpen : faLock}
+                            className={`w-3.5 ${locked ? "text-amber-400" : "text-text-faint"}`}
+                        />
+                    ),
+                    trailing: locked ? (
+                        <Badge variant="warning" size="xs">
+                            {t('post.locked', { defaultValue: 'Locked' })}
+                        </Badge>
+                    ) : undefined,
+                    onClick: () => onToggleLock(NOOP_MOUSE_EVENT),
+                });
+            }
+
+            if (canDelete) {
+                items.push({
+                    id: "delete",
+                    label: t('post.delete'),
+                    icon: <FontAwesomeIcon icon={faTrash} className="w-3.5" />,
+                    tone: "danger",
+                    onClick: () => handleDelete(NOOP_MOUSE_EVENT),
+                });
+            }
+
+            items.push({
+                id: "report",
+                label: t('post.report'),
+                icon: <FontAwesomeIcon icon={faFlag} className="w-3.5" />,
+                dividerBefore: items.length > 0,
+                onClick: () => handleReport(NOOP_MOUSE_EVENT),
+            });
+        }
+
+        return items;
+    }, [
+        isOwner,
+        canDelete,
+        allowComments,
+        isSpoiler,
+        isNsfw,
+        pinned,
+        locked,
+        handleEdit,
+        handleDelete,
+        handleReport,
+        onToggleAllowComments,
+        onToggleSpoiler,
+        onToggleNsfw,
+        onTogglePin,
+        onToggleLock,
+        t,
+    ]);
 
     return (
         <div className="flex flex-row items-center justify-between gap-3 mb-3">
@@ -113,7 +320,7 @@ export const PostHeader = memo(({
                 {/* Author Information */}
                 <div className="flex flex-col min-w-0 leading-tight">
                     {/* Line 1: Name & Community */}
-                    <div className="flex flex-row items-center gap-1.5 flex-wrap">
+                    <div className="flex flex-row items-center gap-x-1.5 gap-y-0.5 flex-wrap">
                         <button
                             type="button"
                             onClick={onAuthorClick}
@@ -124,7 +331,7 @@ export const PostHeader = memo(({
 
                         {postCommunity && (
                             <>
-                                <span className="text-text-muted text-xs select-none">·</span>
+                                <span aria-hidden="true" className="hidden sm:inline text-text-muted text-xs select-none">·</span>
                                 <button
                                     type="button"
                                     onClick={onCommunityClick}
@@ -135,9 +342,11 @@ export const PostHeader = memo(({
                                         <img
                                             src={postCommunity.logo}
                                             alt={postCommunity.name}
+                                            width={14}
+                                            height={14}
                                             loading="lazy"
                                             decoding="async"
-                                            className="w-3.5 h-3.5 rounded-[4px] object-cover shrink-0 ring-1 ring-white/10"
+                                            className="w-3.5 h-3.5 rounded-[4px] object-cover shrink-0 ring-1 ring-border/60"
                                             onError={(e) => {
                                                 (e.currentTarget as HTMLImageElement).style.display = "none";
                                             }}
@@ -166,195 +375,37 @@ export const PostHeader = memo(({
                         )}
 
                         {authorUsername && <span className="select-none">·</span>}
-                        <span className="text-xs text-text-muted shrink-0">{formatTimeAgo(timeAgo, t)}</span>
+                        <span className="text-xs text-text-muted shrink-0" title={fullTimestamp}>
+                            {formatTimeAgo(timeAgo, t)}
+                        </span>
+                        {pinned && showPinnedBadge && (
+                            <Badge
+                                variant="primary"
+                                size="xs"
+                                icon={<FontAwesomeIcon icon={faThumbtack} className="text-[10px]" />}
+                                title={t('post.pinned')}
+                            >
+                                {t('post.pinned')}
+                            </Badge>
+                        )}
                     </div>
                 </div>
             </div>
 
             {/* More button: 32x32 */}
-            <div className="relative shrink-0" ref={actionMenuRef}>
-                <button
-                    type="button"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        setShowActionMenu((prev) => !prev);
-                        setShowShareMenu(false);
-                    }}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-hover/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-                    aria-label={t('post.moreOptions')}
-                    aria-expanded={showActionMenu}
-                    aria-haspopup="menu"
-                >
-                    <FontAwesomeIcon icon={faEllipsis} className="text-xs" />
-                </button>
-
-                {showActionMenu && (
-                    <div
-                        role="menu"
-                        className="absolute right-0 top-full mt-1 w-52 sm:w-56 bg-surface border border-border/80 rounded-xl shadow-xl z-50 overflow-hidden animate-dropdown py-1 text-xs"
-                    >
-                            {isOwner ? (
-                                <>
-                                    <button
-                                        onClick={handleEdit}
-                                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer font-medium"
-                                    >
-                                        <FontAwesomeIcon icon={faPen} className="w-3.5 text-text-faint" />
-                                        <span>{t('post.edit')}</span>
-                                    </button>
-
-                                    <div className="h-px bg-border/50 my-1" />
-
-                                    {/* Quick Setting: Allow Comments */}
-                                    {onToggleAllowComments && (
-                                        <button
-                                            onClick={onToggleAllowComments}
-                                            className="w-full flex items-center justify-between px-3.5 py-2 text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                        >
-                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                <FontAwesomeIcon
-                                                    icon={allowComments ? faCommentSlash : faComment}
-                                                    className={`w-3.5 ${allowComments ? "text-text-faint" : "text-primary"}`}
-                                                />
-                                                <span className="truncate">
-                                                    {allowComments
-                                                        ? t('post.disableComments')
-                                                        : t('post.enableComments')}
-                                                </span>
-                                            </div>
-                                            {!allowComments && (
-                                                <span className="text-[10px] bg-rose-500/15 text-rose-400 font-bold px-1.5 py-0.5 rounded ml-1 shrink-0">
-                                                    {t('post.disabled')}
-                                                </span>
-                                            )}
-                                        </button>
-                                    )}
-
-                                    {/* Quick Setting: Spoiler */}
-                                    {onToggleSpoiler && (
-                                        <button
-                                            onClick={onToggleSpoiler}
-                                            className="w-full flex items-center justify-between px-3.5 py-2 text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                        >
-                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                <FontAwesomeIcon
-                                                    icon={faEyeSlash}
-                                                    className={`w-3.5 ${isSpoiler ? "text-amber-400" : "text-text-faint"}`}
-                                                />
-                                                <span className="truncate">
-                                                    {isSpoiler
-                                                        ? t('post.unmarkSpoiler')
-                                                        : t('post.markSpoiler')}
-                                                </span>
-                                            </div>
-                                            {isSpoiler && (
-                                                <span className="text-[10px] bg-amber-500/15 text-amber-400 font-bold px-1.5 py-0.5 rounded ml-1 shrink-0">
-                                                    {t('post.spoilerBadge')}
-                                                </span>
-                                            )}
-                                        </button>
-                                    )}
-
-                                    {/* Quick Setting: NSFW */}
-                                    {onToggleNsfw && (
-                                        <button
-                                            onClick={onToggleNsfw}
-                                            className="w-full flex items-center justify-between px-3.5 py-2 text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                        >
-                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                <FontAwesomeIcon
-                                                    icon={faTriangleExclamation}
-                                                    className={`w-3.5 ${isNsfw ? "text-rose-400" : "text-text-faint"}`}
-                                                />
-                                                <span className="truncate">
-                                                    {isNsfw
-                                                        ? t('post.unmarkNsfw')
-                                                        : t('post.markNsfw')}
-                                                </span>
-                                            </div>
-                                            {isNsfw && (
-                                                <span className="text-[10px] bg-rose-500/15 text-rose-400 font-bold px-1.5 py-0.5 rounded ml-1 shrink-0">
-                                                    {t('post.nsfwMiniBadge')}
-                                                </span>
-                                            )}
-                                        </button>
-                                    )}
-
-                                    {/* Quick Setting: Pin */}
-                                    {onTogglePin && (
-                                        <button
-                                            onClick={onTogglePin}
-                                            className="w-full flex items-center justify-between px-3.5 py-2 text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                        >
-                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                <FontAwesomeIcon
-                                                    icon={faThumbtack}
-                                                    className={`w-3.5 ${pinned ? "text-primary" : "text-text-faint"}`}
-                                                />
-                                                <span className="truncate">
-                                                    {pinned
-                                                        ? t('post.unpin')
-                                                        : t('post.pin')}
-                                                </span>
-                                            </div>
-                                            {pinned && (
-                                                <span className="text-[10px] bg-primary/15 text-primary font-bold px-1.5 py-0.5 rounded ml-1 shrink-0">
-                                                    {t('post.pinned')}
-                                                </span>
-                                            )}
-                                        </button>
-                                    )}
-
-                                    <div className="h-px bg-border/50 my-1" />
-
-                                    <button
-                                        onClick={handleDelete}
-                                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-500 hover:bg-surface-hover transition-colors text-left font-medium cursor-pointer"
-                                    >
-                                        <FontAwesomeIcon icon={faTrash} className="w-3.5" />
-                                        <span>{t('post.delete')}</span>
-                                    </button>
-                                </>
-                            ) : (
-                                <>
-                                    {onTogglePin && (
-                                        <>
-                                            <button
-                                                type="button"
-                                                onClick={onTogglePin}
-                                                className="w-full flex items-center justify-between px-3.5 py-2 text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-left cursor-pointer"
-                                            >
-                                                <div className="flex items-center gap-2.5 min-w-0">
-                                                    <FontAwesomeIcon
-                                                        icon={faThumbtack}
-                                                        className={`w-3.5 ${pinned ? "text-primary" : "text-text-faint"}`}
-                                                    />
-                                                    <span className="truncate">
-                                                        {pinned ? t('post.unpin') : t('post.pin')}
-                                                    </span>
-                                                </div>
-                                                {pinned && (
-                                                    <span className="text-[10px] bg-primary/15 text-primary font-bold px-1.5 py-0.5 rounded ml-1 shrink-0">
-                                                        {t('post.pinned')}
-                                                    </span>
-                                                )}
-                                            </button>
-                                            <div className="h-px bg-border/50 my-1" />
-                                        </>
-                                    )}
-                                    <button
-                                        type="button"
-                                        onClick={handleReport}
-                                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-text-muted hover:text-rose-500 hover:bg-surface-hover transition-colors text-left cursor-pointer font-medium"
-                                    >
-                                        <FontAwesomeIcon icon={faFlag} className="w-3.5" />
-                                        <span>{t('post.report')}</span>
-                                    </button>
-                                </>
-                            )}
-                    </div>
-                )}
-            </div>
+            <DropdownMenu
+                className="shrink-0"
+                items={menuItems}
+                open={showActionMenu}
+                onOpenChange={(open) => {
+                    setShowActionMenu(open);
+                    if (open) setShowShareMenu(false);
+                }}
+                stopPropagation
+                triggerAriaLabel={t('post.moreOptions')}
+                triggerClassName="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                menuClassName="w-52 sm:w-56"
+            />
         </div>
     );
 });

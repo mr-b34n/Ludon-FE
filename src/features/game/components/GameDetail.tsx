@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { ArrowClockwise, ArrowLeft, CircleNotch as faSpinner, GameController, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, GameController } from "@phosphor-icons/react";
+import { ErrorState, Skeleton, Spinner } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useGameStore } from "../store/useGameStore";
 import { usePostsStore, type PostData } from "@/features/post";
@@ -387,15 +387,15 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
         return (
             <div className="w-full pb-24 animate-fade-in bg-background min-h-screen text-text">
                 <div className="w-full py-1.5 bg-primary/10 text-primary text-xs font-medium text-center flex items-center justify-center gap-2">
-                    <FontAwesomeIcon icon={faSpinner} className="animate-spin text-[11px]" />
+                    <Spinner size="xs" />
                     <span>{t("game.syncingGameData")}</span>
                 </div>
-                <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 flex flex-col gap-8 animate-pulse">
-                    <div className="h-72 rounded-2xl bg-surface/40 border border-border/15" />
-                    <div className="h-10 w-80 rounded-lg bg-surface/40" />
+                <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 flex flex-col gap-8">
+                    <Skeleton className="h-72 rounded-2xl border border-border/15" />
+                    <Skeleton className="h-10 w-80 rounded-lg" />
                     <div className="flex flex-col lg:flex-row gap-10">
-                        <div className="flex-1 h-80 rounded-xl bg-surface/35" />
-                        <div className="w-full lg:w-80 h-64 rounded-xl bg-surface/35" />
+                        <Skeleton className="flex-1 h-80 rounded-xl" />
+                        <Skeleton className="w-full lg:w-80 h-64 rounded-xl" />
                     </div>
                 </div>
             </div>
@@ -405,36 +405,23 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
     if (isNotFoundOrFailed) {
         return (
             <div className="w-full pb-24 animate-fade-in bg-background min-h-[70vh] flex items-center justify-center px-4">
-                <div className="max-w-md w-full p-8 rounded-2xl bg-surface/40 border border-border/25 text-center flex flex-col items-center gap-3.5">
-                    <div className="w-14 h-14 rounded-full bg-surface border border-border/30 flex items-center justify-center text-rose-400">
-                        {is404Error ? <GameController className="w-7 h-7" /> : <WarningCircle className="w-7 h-7" />}
-                    </div>
-                    <h1 className="text-lg font-bold text-text">
-                        {is404Error ? t("game.notFoundTitle") : t("game.myGames.loadErrorTitle")}
-                    </h1>
-                    <p className="text-xs text-text-muted leading-relaxed">
-                        {is404Error ? t("game.notFoundDesc") : t("game.loadErrorDesc")}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-                        {!is404Error && (
-                            <button
-                                type="button"
-                                onClick={handleRetryLoad}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                                <ArrowClockwise className="w-3.5 h-3.5" />
-                                <span>{t("game.myGames.retry")}</span>
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => navigate({ to: "/game" })}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface hover:bg-surface-hover text-text border border-border/30 text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>{t("game.backToHub")}</span>
-                        </button>
-                    </div>
+                <div className="max-w-md w-full flex flex-col items-center gap-3">
+                    <ErrorState
+                        variant="default"
+                        icon={is404Error ? <GameController className="w-6 h-6" /> : undefined}
+                        title={is404Error ? t("game.notFoundTitle") : t("game.myGames.loadErrorTitle")}
+                        message={is404Error ? t("game.notFoundDesc") : t("game.loadErrorDesc")}
+                        onRetry={!is404Error ? handleRetryLoad : undefined}
+                        retryLabel={t("game.myGames.retry")}
+                    />
+                    <button
+                        type="button"
+                        onClick={() => navigate({ to: "/game" })}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface hover:bg-surface-hover text-text border border-border/30 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                        <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
+                        <span>{t("game.backToHub")}</span>
+                    </button>
                 </div>
             </div>
         );
@@ -447,7 +434,7 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
             {/* Syncing Indicator when partial DB data is ready and Steam detail is loading */}
             {isSyncingUnified && (
                 <div className="w-full py-1.5 bg-primary/10 text-primary text-xs font-medium text-center flex items-center justify-center gap-2">
-                    <FontAwesomeIcon icon={faSpinner} className="animate-spin text-[11px]" />
+                    <Spinner size="xs" />
                     <span>{t("game.syncingGameData")}</span>
                 </div>
             )}
@@ -459,7 +446,7 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
                     onClick={() => navigate({ to: "/game" })}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
                 >
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
                     <span>{t("game.backToHub", { defaultValue: "Back to Games" })}</span>
                 </button>
             </div>

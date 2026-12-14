@@ -206,7 +206,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                     className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black/65 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/90 cursor-pointer"
                                     title={t("game.previousImage")}
                                 >
-                                    <FontAwesomeIcon icon={faChevronLeft} className="text-xs" />
+                                    <FontAwesomeIcon weight="bold" icon={faChevronLeft} className="text-xs" />
                                 </button>
                                 <button
                                     type="button"
@@ -216,7 +216,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                     className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black/65 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/90 cursor-pointer"
                                     title={t("game.nextImage")}
                                 >
-                                    <FontAwesomeIcon icon={faChevronRight} className="text-xs" />
+                                    <FontAwesomeIcon weight="bold" icon={faChevronRight} className="text-xs" />
                                 </button>
                             </>
                         )}

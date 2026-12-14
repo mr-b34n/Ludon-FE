@@ -10,6 +10,7 @@ import { GamePatchNotesTab } from "./GamePatchNotesTab";
 import { GameSidebar } from "./GameSidebar";
 import { GameTabs } from "./GameTabs";
 import { LibraryGameCard } from "./LibraryGameCard";
+import { LibraryGameModal } from "./LibraryGameModal";
 import { MyGamesToolbar } from "./MyGamesToolbar";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -25,6 +26,10 @@ vi.mock("@/shared/api/useQueries", async (importOriginal) => {
             isLoading: false,
             isError: false,
             refetch: vi.fn(),
+        }),
+        useSearchGamesQuery: () => ({
+            data: undefined,
+            isFetching: false,
         }),
     };
 });
@@ -53,62 +58,93 @@ const sampleLibraryEntry: LibraryGameDto = {
 };
 
 describe("My Games UI Components & Store", () => {
-    it("renders MyGamesToolbar with Library, Following, Discover tabs and Add Game button", () => {
+    it("renders MyGamesToolbar with Add Game button only and without filter input or scale animation", () => {
         const html = renderToStaticMarkup(
             <MyGamesToolbar
-                activeTab="library"
-                onTabChange={vi.fn()}
                 isLoggedIn={true}
-                searchQuery=""
-                onSearchChange={vi.fn()}
-                libraryFilter="all"
-                onLibraryFilterChange={vi.fn()}
-                librarySort="hours_desc"
-                onLibrarySortChange={vi.fn()}
-                catalogFilter="all"
-                onCatalogFilterChange={vi.fn()}
-                catalogSort="default"
-                onCatalogSortChange={vi.fn()}
                 onOpenAddModal={vi.fn()}
             />
         );
 
-        expect(html).toContain(translate("game.myGames.tabLibrary"));
-        expect(html).toContain(translate("game.myGames.tabFollowing"));
-        expect(html).toContain(translate("game.myGames.tabDiscover"));
         expect(html).toContain(translate("game.myGames.addGame"));
+        expect(html).not.toContain("<input");
+        expect(html).not.toContain("active:scale-95");
+        expect(html).not.toContain("<select");
+
+        const guestHtml = renderToStaticMarkup(
+            <MyGamesToolbar
+                isLoggedIn={false}
+                onOpenAddModal={vi.fn()}
+            />
+        );
+        expect(guestHtml).toBe("");
     });
 
-    it("renders LibraryGameCard with playtime, rank, 100% completion, and Community Hub link", () => {
+    it("renders LibraryGameModal in Add mode with search picker only, keeping stat inputs in Edit mode", () => {
+        const addHtml = renderToStaticMarkup(
+            <LibraryGameModal
+                isOpen={true}
+                onClose={vi.fn()}
+                editingEntry={null}
+                catalogGames={[sampleGame]}
+                existingLibraryGames={[]}
+                isSubmitting={false}
+                onSave={vi.fn()}
+            />
+        );
+
+        expect(addHtml).toContain(translate("game.myGames.searchCatalogPlaceholder"));
+        expect(addHtml).toContain("Counter-Strike 2");
+        expect(addHtml).toContain(translate("common.save"));
+        expect(addHtml).not.toContain(translate("game.myGames.hoursLabel"));
+        expect(addHtml).not.toContain(translate("game.myGames.rankLabel"));
+        expect(addHtml).not.toContain(translate("game.myGames.achievementsUnlockedLabel"));
+        expect(addHtml).not.toContain(translate("game.myGames.coverUrlLabel"));
+
+        const editHtml = renderToStaticMarkup(
+            <LibraryGameModal
+                isOpen={true}
+                onClose={vi.fn()}
+                editingEntry={sampleLibraryEntry}
+                catalogGames={[sampleGame]}
+                existingLibraryGames={[sampleLibraryEntry]}
+                isSubmitting={false}
+                onSave={vi.fn()}
+            />
+        );
+
+        expect(editHtml).toContain(translate("game.myGames.hoursLabel"));
+        expect(editHtml).toContain(translate("game.myGames.rankLabel"));
+        expect(editHtml).toContain(translate("game.myGames.achievementsUnlockedLabel"));
+        expect(editHtml).toContain(translate("game.myGames.coverUrlLabel"));
+    });
+
+    it("renders LibraryGameCard as a compact list row without Pin, Follow, or Edit buttons", () => {
         const html = renderToStaticMarkup(
             <LibraryGameCard
                 entry={sampleLibraryEntry}
                 catalogGames={[sampleGame]}
-                isPinned={true}
-                isFollowing={true}
-                onTogglePin={vi.fn()}
-                onToggleFollow={vi.fn()}
-                onEdit={vi.fn()}
                 onDelete={vi.fn()}
             />
         );
 
+        expect(html).toContain("flex items-center");
         expect(html).toContain("Counter-Strike 2");
         expect(html).toContain("420h");
         expect(html).toContain("Premier 18k");
         expect(html).toContain("100%");
+        expect(html).toContain("1/1 (100%)");
         expect(html).toContain(translate("game.hubShort"));
-        expect(html).toContain(translate("common.edit"));
+        expect(html).not.toContain(translate("common.edit"));
+        expect(html).not.toContain(translate("game.myGames.pinSidebar"));
+        expect(html).not.toContain(translate("game.myGames.unpinSidebar"));
+        expect(html).not.toContain(translate("game.followGame"));
     });
 
-    it("renders GameCard with quick actions for Pin, Follow, and Owned/Add to Library", () => {
+    it("renders GameCard without top-left Pin or Follow overlay buttons", () => {
         const ownedHtml = renderToStaticMarkup(
             <GameCard
                 game={sampleGame}
-                isFollowing={true}
-                onToggleFollow={vi.fn()}
-                isPinned={false}
-                onTogglePin={vi.fn()}
                 isInLibrary={true}
                 onAddToLibrary={vi.fn()}
             />
@@ -116,6 +152,8 @@ describe("My Games UI Components & Store", () => {
 
         expect(ownedHtml).toContain("Counter-Strike 2");
         expect(ownedHtml).toContain(translate("game.myGames.inLibraryShort"));
+        expect(ownedHtml).not.toContain(translate("game.myGames.pinSidebar"));
+        expect(ownedHtml).not.toContain(translate("game.followGame"));
 
         const unownedHtml = renderToStaticMarkup(
             <GameCard
@@ -198,11 +236,6 @@ describe("My Games UI Components & Store", () => {
             <LibraryGameCard
                 entry={sampleLibraryEntry}
                 catalogGames={[sampleGame]}
-                isPinned={false}
-                isFollowing={false}
-                onTogglePin={vi.fn()}
-                onToggleFollow={vi.fn()}
-                onEdit={vi.fn()}
                 onDelete={vi.fn()}
             />
         );

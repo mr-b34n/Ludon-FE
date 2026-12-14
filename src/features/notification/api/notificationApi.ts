@@ -47,13 +47,11 @@ export const notificationApi = {
         items = response.items;
       }
 
-      if (items.length > 0) {
-        const mapped = items.map((item) =>
-          mapBackendNotificationToItem(item, userId),
-        );
-        useNotificationStore.getState().setNotifications(mapped);
-        return mapped;
-      }
+      const mapped = items.map((item) =>
+        mapBackendNotificationToItem(item, userId),
+      );
+      useNotificationStore.getState().setNotifications(mapped);
+      return mapped;
     } catch {
       // Fallback to client-side Zustand store if server API not reachable
     }

@@ -42,7 +42,6 @@ export function usePostOperations({
             title: post.title,
             content: post.content,
             images: post.images,
-            files: post.files,
             tags: post.tags,
             gameTag: post.gameTag,
             pinned: post.pinned,
@@ -174,6 +173,18 @@ export function usePostOperations({
         );
     }, [isLoggedIn, requireVerifiedEmail, setShowActionMenu, post.pinned, applyUpdateWithRollback]);
 
+    const handleToggleLock = useCallback(async (e?: React.MouseEvent) => {
+        if (e) e.stopPropagation();
+        if (!isLoggedIn) return;
+        if (!requireVerifiedEmail(translate("post.actionToggleComments"))) return;
+        setShowActionMenu(false);
+        const nextLocked = !post.locked;
+        await applyUpdateWithRollback(
+            { locked: nextLocked },
+            { locked: nextLocked },
+        );
+    }, [isLoggedIn, requireVerifiedEmail, setShowActionMenu, post.locked, applyUpdateWithRollback]);
+
     return {
         handleDelete,
         handleEdit,
@@ -182,5 +193,6 @@ export function usePostOperations({
         handleToggleSpoiler,
         handleToggleNsfw,
         handleTogglePin,
+        handleToggleLock,
     };
 }

@@ -83,17 +83,13 @@ export function SearchUsersSection({
                             className="group flex items-center justify-between p-3 rounded-xl bg-surface hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
                             <div className="flex items-center gap-3 min-w-0">
-                                <div className="relative w-10 h-10 shrink-0">
-                                    <UserAvatar
-                                        src={user.avatarUrl || user.avatar}
-                                        name={user.name || user.username}
-                                        className="w-10 h-10"
-                                        textClassName="text-sm"
-                                    />
-                                    {user.isOnline && (
-                                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface" />
-                                    )}
-                                </div>
+                                <UserAvatar
+                                    src={user.avatarUrl || user.avatar}
+                                    name={user.name || user.username}
+                                    status={Boolean(user.isOnline)}
+                                    className="w-10 h-10"
+                                    textClassName="text-sm"
+                                />
                                 <div className="flex flex-col min-w-0">
                                     <div className="flex items-center gap-1.5">
                                         <h3 className="text-xs sm:text-sm font-semibold text-text truncate">{user.name}</h3>

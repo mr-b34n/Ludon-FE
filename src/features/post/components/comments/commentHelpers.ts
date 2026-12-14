@@ -3,6 +3,19 @@ import { translate } from "@/shared/hooks/useTranslate";
 import type { CommentEntity } from "@/shared/api/types";
 import type { CommentData, CommentPatchMap } from "./types";
 
+export const MAX_COMMENT_DEPTH = 3;
+export const MAX_UI_REPLY_DEPTH = 2;
+
+/**
+ * Returns whether a comment at `uiDepth` (0-indexed in UI) can receive replies
+ * without exceeding the backend's MAX_COMMENT_DEPTH (3).
+ */
+export function canReplyToComment(uiDepth: number, commentDepth?: number): boolean {
+    if (uiDepth >= MAX_UI_REPLY_DEPTH) return false;
+    if (commentDepth !== undefined && commentDepth >= MAX_COMMENT_DEPTH) return false;
+    return true;
+}
+
 export const DELETED_COMMENT_TOMBSTONE = "[Comment deleted]";
 export const DELETED_COMMENT_TOMBSTONE_VI = "[Bình luận đã bị xóa]";
 export const DELETED_COMMENT_TOMBSTONES = new Set<string>([

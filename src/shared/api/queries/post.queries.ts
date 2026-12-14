@@ -1,6 +1,6 @@
 import { commentsApi, postsApi, reportsApi, votesApi } from "../endpoints/post.api";
 import { extractPostList } from "../extractors";
-import type { CreateCommentDto, CreatePostDto, CreateReportDto, ResolveReportDto, UpdatePostDto, VoteType } from "../types/post.types";
+import type { CreateCommentDto, CreatePostDto, CreateReportDto, GetReportsParams, ResolveReportDto, UpdatePostDto, VoteType } from "../types/post.types";
 import { QUERY_KEYS } from "./queryKeys";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -174,6 +174,31 @@ export function useReplyCommentsQuery(parentId: string | number, cursor?: string
     });
 }
 
+export function useInfiniteReplyCommentsQuery(parentId: string | number, limit = 5, enabled = false) {
+    const parentIdStr = String(parentId ?? "").trim();
+    const isValidParentId =
+        parentIdStr.length > 0 &&
+        !parentIdStr.startsWith("temp-root-") &&
+        !parentIdStr.startsWith("sub-") &&
+        parentIdStr !== "undefined" &&
+        parentIdStr !== "null";
+    return useInfiniteQuery({
+        queryKey: [...QUERY_KEYS.commentReplies(parentIdStr), "infinite", limit],
+        queryFn: ({ pageParam }) =>
+            commentsApi.getReplyComments({
+                parentId: parentIdStr,
+                cursor: pageParam as string | undefined,
+                limit,
+            }),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) =>
+            lastPage?.meta?.hasNextPage && lastPage.meta.nextCursor
+                ? lastPage.meta.nextCursor
+                : undefined,
+        enabled: isValidParentId && enabled,
+    });
+}
+
 export function useCreateCommentMutation() {
     return useMutation({
         meta: { suppressGlobalToast: true },
@@ -200,17 +225,11 @@ export function useDeleteCommentMutation() {
 // 5. Hooks for Reports
 // -------------------------------------------------------------
 export function useReportsQuery(
-    params?: {
-        postId?: string;
-        reporterId?: string;
-        reason?: string;
-        page?: number;
-        limit?: number;
-    },
+    params?: GetReportsParams,
     options?: { enabled?: boolean }
 ) {
     return useQuery({
-        queryKey: QUERY_KEYS.reports(params),
+        queryKey: QUERY_KEYS.reports(params as Record<string, unknown> | undefined),
         queryFn: () => reportsApi.getAll(params),
         enabled: options?.enabled ?? true,
     });
@@ -362,6 +381,16 @@ export function useLockPostMutation(postId: string | number) {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: () => postsApi.lockPost(postId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["posts"] });
+        },
+    });
+}
+
+export function useUnlockPostMutation(postId: string | number) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: () => postsApi.unlockPost(postId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["posts"] });
         },

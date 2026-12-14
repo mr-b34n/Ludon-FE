@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { BookmarkSimple as faBookmark, Check as faCheck, CircleNotch as faSpinner, ThumbsUp as faThumbsUp, ArrowSquareOut as faArrowUpRightFromSquare, Clock as faClock, Users as faUsers, Plus as faPlus, Books as faBooks } from "@phosphor-icons/react";
+import { Spinner } from "@/shared/components/ui";
+import { BookmarkSimple as faBookmark, Check as faCheck, ThumbsUp as faThumbsUp, ArrowSquareOut as faArrowUpRightFromSquare, Clock as faClock, Users as faUsers, Plus as faPlus, Books as faBooks } from "@phosphor-icons/react";
 import { SteamBrandIcon as faSteam } from "@/shared/components/ui/BrandIcons";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { type GameData } from "../types";
@@ -168,10 +169,14 @@ export const GameHero: React.FC<GameHeroProps> = ({
                                         : "bg-primary text-white hover:bg-primary-hover shadow-primary/20 hover:shadow-primary/30"
                                 }`}
                             >
-                                <FontAwesomeIcon
-                                    icon={isTogglingCommunity ? faSpinner : isCommunityJoined ? faCheck : faUsers}
-                                    className={`text-xs ${isTogglingCommunity ? "animate-spin" : ""}`}
-                                />
+                                {isTogglingCommunity ? (
+                                    <Spinner size="xs" />
+                                ) : (
+                                    <FontAwesomeIcon
+                                        icon={isCommunityJoined ? faCheck : faUsers}
+                                        className="text-xs"
+                                    />
+                                )}
                                 <span>
                                     {isCommunityJoined
                                         ? t("game.joinedCommunity")
@@ -213,10 +218,14 @@ export const GameHero: React.FC<GameHeroProps> = ({
                                             : "bg-surface/85 text-text-muted hover:text-text border-border/40 hover:border-border/70 backdrop-blur-sm"
                                     }`}
                                 >
-                                    <FontAwesomeIcon
-                                        icon={isAddingToLibrary ? faSpinner : isInLibrary ? faBooks : faPlus}
-                                        className={`text-xs ${isAddingToLibrary ? "animate-spin" : ""}`}
-                                    />
+                                    {isAddingToLibrary ? (
+                                        <Spinner size="xs" />
+                                    ) : (
+                                        <FontAwesomeIcon
+                                            icon={isInLibrary ? faBooks : faPlus}
+                                            className="text-xs"
+                                        />
+                                    )}
                                     <span>
                                         {isInLibrary
                                             ? t("game.myGames.inLibrary")

@@ -1,8 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon as FontAwesomeIcon, type AppIconComponent as IconDefinition } from "@/shared/components/ui/Icon";
 import { X } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
+import { overlayManager, useRegisterOverlay } from "@/shared/utils/overlayManager";
+import { cn } from "@/shared/utils/cn";
 
 export type ModalVariant = "default" | "security" | "admin" | "danger";
 
@@ -16,6 +18,13 @@ export interface AppModalProps {
     maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
     children: React.ReactNode;
     footer?: React.ReactNode;
+    overlayId?: string;
+    overlayPriority?: number;
+    closeOnBackdrop?: boolean;
+    showCloseButton?: boolean;
+    bodyClassName?: string;
+    footerClassName?: string;
+    panelClassName?: string;
 }
 
 const maxWidthClasses = {
@@ -37,17 +46,34 @@ export const AppModal: React.FC<AppModalProps> = ({
     maxWidth = "md",
     children,
     footer,
+    overlayId,
+    overlayPriority = 95,
+    closeOnBackdrop = true,
+    showCloseButton = true,
+    bodyClassName,
+    footerClassName,
+    panelClassName,
 }) => {
     const { t } = useTranslation();
+    const autoId = useId();
+    const resolvedOverlayId = overlayId ?? `app-modal-${autoId}`;
+    const titleId = `app-modal-title-${autoId}`;
     const modalRef = useRef<HTMLDivElement>(null);
     const previousFocusRef = useRef<HTMLElement | null>(null);
+
+    // Register with global LIFO overlay stack so Escape & shortcuts coordinate properly
+    useRegisterOverlay({
+        id: resolvedOverlayId,
+        isOpen,
+        onClose,
+        priority: overlayPriority,
+    });
 
     // Save previous focus on open and restore on close
     useEffect(() => {
         if (isOpen) {
             previousFocusRef.current = document.activeElement as HTMLElement | null;
 
-            // Focus the modal or first focusable element
             const timer = setTimeout(() => {
                 if (modalRef.current) {
                     const focusable = modalRef.current.querySelectorAll<HTMLElement>(
@@ -70,14 +96,16 @@ export const AppModal: React.FC<AppModalProps> = ({
         }
     }, [isOpen]);
 
-    // Handle Escape key and focus trap
+    // Handle focus trap + fallback Escape when global shortcuts aren't mounted (e.g. /auth)
     useEffect(() => {
         if (!isOpen) return;
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
-                e.preventDefault();
-                onClose();
+                if (!e.defaultPrevented && overlayManager.getTopOverlay()?.id === resolvedOverlayId) {
+                    e.preventDefault();
+                    overlayManager.handleEscape();
+                }
                 return;
             }
 
@@ -106,11 +134,10 @@ export const AppModal: React.FC<AppModalProps> = ({
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, onClose]);
+    }, [isOpen, resolvedOverlayId]);
 
     if (!isOpen) return null;
 
-    // Icon surface styles per variant
     let iconBg: string;
 
     switch (variant) {
@@ -131,19 +158,22 @@ export const AppModal: React.FC<AppModalProps> = ({
     const modalContent = (
         <div
             className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-fade-in font-sans"
-            onClick={onClose}
+            onClick={closeOnBackdrop ? onClose : undefined}
             aria-hidden={!isOpen}
         >
             <div
                 ref={modalRef}
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="app-modal-title"
+                aria-labelledby={titleId}
                 tabIndex={-1}
-                className={`relative w-full ${maxWidthClasses[maxWidth]} bg-surface rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-text animate-modal outline-none`}
+                className={cn(
+                    "relative w-full bg-surface rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-text animate-modal outline-none",
+                    maxWidthClasses[maxWidth],
+                    panelClassName
+                )}
                 onClick={(e) => e.stopPropagation()}
             >
-                {/* Standardized Header (No top accent line or harsh borders) */}
                 <div className="flex items-center justify-between px-6 pt-5 pb-3 bg-surface shrink-0">
                     <div className="flex items-center gap-3 min-w-0">
                         {icon && (
@@ -156,7 +186,7 @@ export const AppModal: React.FC<AppModalProps> = ({
                             </div>
                         )}
                         <div className="min-w-0">
-                            <h3 id="app-modal-title" className="text-base font-black text-text tracking-tight truncate leading-tight">
+                            <h3 id={titleId} className="text-base font-black text-text tracking-tight truncate leading-tight">
                                 {title}
                             </h3>
                             {subtitle && (
@@ -167,24 +197,24 @@ export const AppModal: React.FC<AppModalProps> = ({
                         </div>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label={t("common.closeDialog")}
-                        className="w-8 h-8 rounded-full bg-surface-inner text-text-muted hover:text-text hover:bg-surface-hover flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-3"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
+                    {showCloseButton && (
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label={t("common.closeDialog")}
+                            className="w-8 h-8 rounded-full bg-surface-inner text-text-muted hover:text-text hover:bg-surface-hover flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-3"
+                        >
+                            <X weight="bold" className="w-4 h-4" />
+                        </button>
+                    )}
                 </div>
 
-                {/* Content Area */}
-                <div className="px-6 pb-6 pt-2 overflow-y-auto custom-scrollbar space-y-4">
+                <div className={cn("px-6 pb-6 pt-2 overflow-y-auto custom-scrollbar space-y-4", bodyClassName)}>
                     {children}
                 </div>
 
-                {/* Optional Footer */}
                 {footer && (
-                    <div className="px-6 py-4 bg-surface-inner shrink-0 flex items-center justify-end gap-3">
+                    <div className={cn("px-6 py-4 bg-surface-inner shrink-0 flex items-center justify-end gap-3", footerClassName)}>
                         {footer}
                     </div>
                 )}

@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { GameController as Gamepad2, ArrowCounterClockwise as RotateCcw, ArrowLeft } from '@phosphor-icons/react';
+import { GameController as Gamepad2, ArrowLeft } from '@phosphor-icons/react';
 import { useCommunitiesStore } from '@/features/community';
 import { useGameStore } from '@/features/game';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 import { useAuthStore } from '@/features/auth';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
+import { TabBar, ErrorState, Skeleton } from '@/shared/components/ui';
 import { toast } from '@/shared/store/useToastStore';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -257,24 +258,27 @@ export function CommunityDetailPage() {
     }, [meMembershipData]);
 
     const isPlatformAdmin = user?.role === "admin";
+    const isPlatformMod = user?.role === "moderator";
 
-    // Derived Community Role State based on /members/me response or platform admin status
+    // Derived Community Role State based on /members/me response or platform admin/mod status
     const userRole = useMemo<"owner" | "moderator" | "member">(() => {
         if (isPlatformAdmin) return "owner";
-        if (!meMembership) return "member";
-        const roleLower = String(meMembership.role || "").toLowerCase();
+        const roleLower = String(meMembership?.role || "").toLowerCase();
         if (roleLower === "owner" || roleLower === "admin") return "owner";
-        if (roleLower === "moderator" || roleLower === "mod") return "moderator";
+        if (roleLower === "moderator" || roleLower === "mod" || isPlatformMod) return "moderator";
         return "member";
-    }, [isPlatformAdmin, meMembership]);
+    }, [isPlatformAdmin, isPlatformMod, meMembership]);
 
-    const isStaff = isPlatformAdmin || userRole === "owner" || userRole === "moderator";
+    const isStaff = isPlatformAdmin || isPlatformMod || userRole === "owner" || userRole === "moderator";
 
     // Fetch pending members for staff (GET /communities/{id}/members/pending)
     const { data: pendingMembersQueryData } = usePendingMembersQuery(safeCommunityId, undefined, { enabled: isStaff && Boolean(safeCommunityId) });
 
-    // Fetch reports for staff (GET /reports)
-    const { data: reportsQueryData } = useReportsQuery(undefined, { enabled: isStaff && Boolean(safeCommunityId) });
+    // Fetch reports for staff (GET /reports?communityId=...)
+    const { data: reportsQueryData } = useReportsQuery(
+        { communityId: safeCommunityId },
+        { enabled: isStaff && Boolean(safeCommunityId) }
+    );
 
     const pendingCount = useMemo(() => {
         if (!isStaff) return 0;
@@ -284,7 +288,11 @@ export function CommunityDetailPage() {
     const reportsCount = useMemo(() => {
         if (!isStaff) return 0;
         const list = extractReportList(reportsQueryData);
-        return list.filter((r) => !r.communityId || String(r.communityId) === safeCommunityId).length;
+        return list.filter(
+            (r) =>
+                r.status === "pending" &&
+                (!r.communityId || String(r.communityId) === safeCommunityId)
+        ).length;
     }, [isStaff, reportsQueryData, safeCommunityId]);
 
     const membershipStatus = meMembership ? String(meMembership.status || "active").toLowerCase() : "";
@@ -399,7 +407,7 @@ export function CommunityDetailPage() {
         }));
     }, [realMembersList, profilesData, t]);
 
-    const displayMembersCount = realMembersList.length > 0 ? realMembersList.length : (community?.members ?? 1);
+    const displayMembersCount = community?.membersCount ?? community?.members ?? (realMembersList.length || 1);
     const modsCount = useMemo(() => {
         if (realMembersList.length > 0) {
             return realMembersList.filter((m) => m.role === "admin" || m.role === "moderator").length || 1;
@@ -601,14 +609,14 @@ export function CommunityDetailPage() {
 
     if (!community && isCommunityLoading) {
         return (
-            <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 pb-16 animate-pulse">
-                <div className="h-9 w-full rounded-lg bg-surface-inner/60" />
+            <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 pb-16">
+                <Skeleton className="h-9 w-full rounded-lg" />
                 <div className="flex flex-col md:flex-row gap-6">
-                    <div className="hidden md:block w-[220px] h-72 rounded-xl bg-surface-inner/50 shrink-0" />
+                    <Skeleton className="hidden md:block w-[220px] h-72 rounded-xl shrink-0" />
                     <div className="flex-1 flex flex-col gap-4">
-                        <div className="h-56 w-full rounded-2xl bg-surface-inner/60" />
-                        <div className="h-20 w-full rounded-xl bg-surface-inner/50" />
-                        <div className="h-44 w-full rounded-xl bg-surface-inner/40" />
+                        <Skeleton className="h-56 w-full rounded-2xl" />
+                        <Skeleton className="h-20 w-full rounded-xl" />
+                        <Skeleton className="h-44 w-full rounded-xl" />
                     </div>
                 </div>
             </div>
@@ -617,38 +625,24 @@ export function CommunityDetailPage() {
 
     if (!community) {
         return (
-            <div className="w-full max-w-2xl mx-auto py-20 px-4 flex flex-col items-center justify-center text-center gap-3">
-                <div className="w-14 h-14 rounded-2xl bg-surface-inner flex items-center justify-center text-text-faint mb-1">
-                    <Gamepad2 className="w-7 h-7 opacity-50" />
-                </div>
-                <h2 className="text-lg font-bold text-text">
-                    {isCommunityError
-                        ? t("community.notFoundTitle", { defaultValue: "Không tìm thấy cộng đồng" })
-                        : t("community.notFoundTitle", { defaultValue: "Không tìm thấy cộng đồng" })}
-                </h2>
-                <p className="text-xs text-text-muted max-w-md">
-                    {t("community.notFoundDesc", { defaultValue: "Cộng đồng này có thể đã bị xóa, đang ở chế độ riêng tư hoặc đường dẫn không hợp lệ." })}
-                </p>
-                <div className="flex items-center gap-2.5 mt-3">
-                    <button
-                        type="button"
-                        onClick={() => navigate({ to: "/community" })}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
-                    >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        <span>{t("community.backToList", { defaultValue: "Về danh sách cộng đồng" })}</span>
-                    </button>
-                    {isCommunityError && (
-                        <button
-                            type="button"
-                            onClick={() => void refetchCommunity()}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-inner hover:bg-surface-hover text-text text-xs font-semibold cursor-pointer transition-colors"
-                        >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>{t("common.retry", { defaultValue: "Thử lại" })}</span>
-                        </button>
-                    )}
-                </div>
+            <div className="w-full max-w-2xl mx-auto py-16 px-4 flex flex-col items-center justify-center gap-3">
+                <ErrorState
+                    variant="plain"
+                    icon={<Gamepad2 className="w-7 h-7" />}
+                    title={t("community.notFoundTitle", { defaultValue: "Không tìm thấy cộng đồng" })}
+                    message={t("community.notFoundDesc", { defaultValue: "Cộng đồng này có thể đã bị xóa, đang ở chế độ riêng tư hoặc đường dẫn không hợp lệ." })}
+                    onRetry={isCommunityError ? () => void refetchCommunity() : undefined}
+                    retryLabel={t("common.retry", { defaultValue: "Thử lại" })}
+                    className="py-6"
+                />
+                <button
+                    type="button"
+                    onClick={() => navigate({ to: "/community" })}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-inner hover:bg-surface-hover text-text text-xs font-semibold cursor-pointer transition-colors"
+                >
+                    <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
+                    <span>{t("community.backToList", { defaultValue: "Về danh sách cộng đồng" })}</span>
+                </button>
             </div>
         );
     }
@@ -748,9 +742,9 @@ export function CommunityDetailPage() {
                     )}
 
                     {/* MOBILE NAVIGATION PILLS (Visible on mobile < md only) */}
-                    <div className="md:hidden w-full overflow-x-auto scrollbar-none py-1 -mt-1">
-                        <div className="inline-flex items-center gap-1.5 px-0.5">
-                            {[
+                    <div className="md:hidden w-full py-1 -mt-1">
+                        <TabBar
+                            items={[
                                 { id: "home", label: t("hub.navHome") },
                                 { id: "pinned", label: t("hub.navPinned") },
                                 { id: "media", label: t("hub.navMedia") },
@@ -763,33 +757,21 @@ export function CommunityDetailPage() {
                                 ...(isStaff
                                     ? [{ id: "manage-overview", label: t("hub.navManage") }]
                                     : []),
-                            ].map((item) => {
-                                const isActive =
-                                    activeNav === item.id ||
-                                    (item.id === "manage-overview" && isManageView);
-                                return (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => handleNavChange(item.id)}
-                                        className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                                            isActive
-                                                ? "bg-primary text-white shadow-xs"
-                                                : "bg-surface hover:bg-surface-hover text-text-muted hover:text-text border border-border/60"
-                                        }`}
-                                    >
-                                        {item.label}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                            ]}
+                            value={isManageView ? "manage-overview" : activeNav}
+                            onChange={handleNavChange}
+                            ariaLabel={t("hub.sidebarCommunity")}
+                            variant="pill"
+                            layout="scroll"
+                            size="sm"
+                        />
                     </div>
 
                     {/* MOBILE MANAGE SUB-NAVIGATION (Visible on mobile when inside manage views) */}
                     {isStaff && isManageView && (
-                        <div className="md:hidden w-full overflow-x-auto scrollbar-none pb-1 -mt-2">
-                            <div className="inline-flex items-center gap-1.5 px-0.5">
-                                {[
+                        <div className="md:hidden w-full pb-1 -mt-2">
+                            <TabBar
+                                items={[
                                     { id: "manage-overview", label: t("hub.communitymanageoverview_131") },
                                     { id: "manage-moderation", label: t("hub.communitymanageoverview_132") },
                                     { id: "manage-members", label: t("hub.communitymanageoverview_133") },
@@ -798,21 +780,15 @@ export function CommunityDetailPage() {
                                     ...(userRole === "owner"
                                         ? [{ id: "manage-settings", label: t("hub.communitymanageoverview_135") }]
                                         : []),
-                                ].map((sub) => (
-                                    <button
-                                        key={sub.id}
-                                        type="button"
-                                        onClick={() => handleNavChange(sub.id)}
-                                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                                            activeNav === sub.id
-                                                ? "bg-surface-hover text-text"
-                                                : "text-text-muted hover:text-text bg-surface-inner/60"
-                                        }`}
-                                    >
-                                        {sub.label}
-                                    </button>
-                                ))}
-                            </div>
+                                ]}
+                                value={activeNav}
+                                onChange={handleNavChange}
+                                ariaLabel={t("hub.sidebarManage", { defaultValue: "Quản lý cộng đồng" })}
+                                variant="segmented"
+                                layout="scroll"
+                                size="sm"
+                                className="w-fit"
+                            />
                         </div>
                     )}
 

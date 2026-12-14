@@ -1,6 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { X as faXmark, CircleNotch as faSpinner, Warning as faTriangleExclamation } from "@phosphor-icons/react";
+import { X as faXmark, Warning as faTriangleExclamation } from "@phosphor-icons/react";
+import { Spinner, TagsInput } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useCommunitiesStore } from "@/features/community";
@@ -29,7 +30,6 @@ import { mapPostDtoToPostData } from "@/shared/api";
 import { toast } from "@/shared/store/useToastStore";
 import { HASHTAG_REGEX } from "@/features/feed/constants";
 import { CommunitySelector } from "./CommunitySelector";
-import { TagsInput } from "./TagsInput";
 import { PostSettingsSection } from "./PostSettingsSection";
 
 export type { CreatePostPayload };
@@ -225,7 +225,7 @@ export const CreatePostModal = ({
         const files = e.target.files;
         if (!files || files.length === 0) return;
 
-        const currentImages = attachments.filter((a) => a.kind === "image").length;
+        const currentImages = attachments.length;
         const remaining = MAX_IMAGES - currentImages;
         if (remaining <= 0) {
             toast.error(t("post.attachment.maxImages", { max: MAX_IMAGES }));
@@ -239,12 +239,12 @@ export const CreatePostModal = ({
                 toast.error(t("post.attachment.onlyImagesAllowed", { max: MAX_IMAGES }));
                 break;
             }
-            const validationError = validateAttachment(file, "image");
+            const validationError = validateAttachment(file);
             if (validationError) {
                 toast.error(validationError);
                 continue;
             }
-            newAttachments.push(createAttachmentFromFile(file, "image"));
+            newAttachments.push(createAttachmentFromFile(file));
         }
 
         if (newAttachments.length > 0) {
@@ -256,8 +256,8 @@ export const CreatePostModal = ({
     const titleLen = title.trim().length;
     const contentLen = content.trim().length;
     const isTitleValid = titleLen === 0 || (titleLen >= 6 && titleLen <= 200);
-    const isContentValid = (contentLen >= 6 || (contentLen === 0 && attachments.length > 0)) && contentLen <= 10000;
-    const hasValidContent = isTitleValid && isContentValid && (titleLen > 0 || contentLen > 0 || attachments.length > 0);
+    const isContentValid = contentLen >= 10 && contentLen <= 10000;
+    const hasValidContent = isTitleValid && isContentValid;
     const canPost = communityId !== null && communityId !== undefined && hasValidContent && !isPosting;
 
     const requireVerifiedEmail = useAuthStore((state) => state.requireVerifiedEmail);
@@ -300,7 +300,7 @@ export const CreatePostModal = ({
                 await onPostCreated(payload);
             } else {
                 // Direct fallback submission
-                const { images, files } = await prepareAttachmentsForSave(attachments);
+                const { images } = await prepareAttachmentsForSave(attachments);
                 const comm = getCommunityById(communityId);
                 const currentAuthor = getCurrentAuthor();
 
@@ -322,7 +322,6 @@ export const CreatePostModal = ({
                     title: title.trim() || content.slice(0, 80) + (content.length > 80 ? "..." : ""),
                     content: content.trim(),
                     images: images.length > 0 ? images : undefined,
-                    files: files.length > 0 ? files : undefined,
                     tags: combinedTags,
                     likes: 0,
                     upvotes: 0,
@@ -343,7 +342,6 @@ export const CreatePostModal = ({
                         content: content.trim(),
                         images: images.length > 0 ? images : undefined,
                         tags: combinedTags,
-                        pinned,
                         allowComments,
                     });
                     if (created) {
@@ -484,16 +482,16 @@ export const CreatePostModal = ({
                             variant="seamless"
                             minHeight="200px"
                         />
-                        {submitAttempted && contentLen === 0 && attachments.length === 0 && (
+                        {submitAttempted && contentLen === 0 && (
                             <p className="text-[11px] text-rose-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
-                                <span>{t('feed.contentMinLenError', { min: 6, current: 0 })}</span>
+                                <span>{t('feed.contentMinLenError', { min: 10, current: 0 })}</span>
                             </p>
                         )}
-                        {content.trim().length > 0 && content.trim().length < 6 && attachments.length === 0 && (
+                        {content.trim().length > 0 && content.trim().length < 10 && (
                             <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
-                                <span>{t('feed.contentMinLenError', { min: 6, current: content.trim().length })}</span>
+                                <span>{t('feed.contentMinLenError', { min: 10, current: content.trim().length })}</span>
                             </p>
                         )}
                         {content.trim().length > 10000 && (
@@ -529,6 +527,14 @@ export const CreatePostModal = ({
                         onSpoilerChange={setIsSpoiler}
                         isNsfw={isNsfw}
                         onNsfwChange={setIsNsfw}
+                        canPin={
+                            user?.role === "admin" ||
+                            (() => {
+                                const c = communityId ? getCommunityById(communityId) : undefined;
+                                const role = (c as { myRole?: string | null } | undefined)?.myRole?.toUpperCase();
+                                return role === "OWNER" || role === "MODERATOR";
+                            })()
+                        }
                     />
                 </div>
 
@@ -564,7 +570,7 @@ export const CreatePostModal = ({
                         >
                             {isPosting ? (
                                 <>
-                                    <FontAwesomeIcon icon={faSpinner} className="animate-spin text-xs" />
+                                    <Spinner size="xs" />
                                     <span>{t('common.loading')}</span>
                                 </>
                             ) : (

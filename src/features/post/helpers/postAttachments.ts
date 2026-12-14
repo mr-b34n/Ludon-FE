@@ -1,5 +1,4 @@
-
-import type { PostData, PostFileAttachment } from "../types";
+import type { PostData } from "../types";
 import { isApiEnabled } from "@/shared/api/client";
 import { uploadImageToR2 } from "@/shared/services/upload-service";
 import { isBlobUrl } from "./postAttachmentLimits";
@@ -10,47 +9,33 @@ export interface EditableAttachment {
     url: string;
     size: number;
     mimeType: string;
-    kind: "image" | "file";
 }
 
-export function postToEditableAttachments(post: Pick<PostData, "images" | "files">): EditableAttachment[] {
-    const images: EditableAttachment[] = (post.images ?? []).map((url, index) => ({
+export function postToEditableAttachments(post: Pick<PostData, "images">): EditableAttachment[] {
+    return (post.images ?? []).map((url, index) => ({
         id: `existing-image-${index}`,
         name: `image-${index + 1}.jpg`,
         url,
         size: 0,
         mimeType: "image/jpeg",
-        kind: "image",
     }));
-
-    const files: EditableAttachment[] = (post.files ?? []).map((file) => ({
-        ...file,
-        kind: "file",
-    }));
-
-    return [...images, ...files];
 }
 
 export function attachmentsToPostData(attachments: EditableAttachment[]): {
     images: string[];
-    files: PostFileAttachment[];
 } {
     return {
-        images: attachments.filter((a) => a.kind === "image").map((a) => a.url),
-        files: attachments
-            .filter((a) => a.kind === "file")
-            .map(({ id, name, url, size, mimeType }) => ({ id, name, url, size, mimeType })),
+        images: attachments.map((a) => a.url),
     };
 }
 
-export function createAttachmentFromFile(file: File, kind: "image" | "file"): EditableAttachment {
+export function createAttachmentFromFile(file: File): EditableAttachment {
     return {
-        id: `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: `image-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         name: file.name,
         url: URL.createObjectURL(file),
         size: file.size,
-        mimeType: file.type || "application/octet-stream",
-        kind,
+        mimeType: file.type || "image/jpeg",
     };
 }
 
@@ -77,7 +62,7 @@ async function blobUrlToDataUrl(blobUrl: string): Promise<string> {
 
 async function resolveAttachmentUrl(attachment: EditableAttachment): Promise<string> {
     if (isBlobUrl(attachment.url)) {
-        if (attachment.kind === "image" && isApiEnabled()) {
+        if (isApiEnabled()) {
             const response = await fetch(attachment.url);
             const blob = await response.blob();
             const file = new File([blob], attachment.name || "post-image.jpg", {
@@ -97,26 +82,13 @@ async function resolveAttachmentUrl(attachment: EditableAttachment): Promise<str
 
 export async function prepareAttachmentsForSave(attachments: EditableAttachment[]): Promise<{
     images: string[];
-    files: PostFileAttachment[];
 }> {
     const images: string[] = [];
-    const files: PostFileAttachment[] = [];
 
     for (const attachment of attachments) {
         const url = await resolveAttachmentUrl(attachment);
-
-        if (attachment.kind === "image") {
-            images.push(url);
-        } else {
-            files.push({
-                id: attachment.id,
-                name: attachment.name,
-                url,
-                size: attachment.size,
-                mimeType: attachment.mimeType,
-            });
-        }
+        images.push(url);
     }
 
-    return { images, files };
+    return { images };
 }

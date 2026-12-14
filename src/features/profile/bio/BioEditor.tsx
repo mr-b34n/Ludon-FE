@@ -621,7 +621,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                             <span className="text-[11px] font-bold truncate max-w-[56px]">
                                 {activeFontMeta.label}
                             </span>
-                            <FontAwesomeIcon icon={faChevronDown} className="text-[8px] opacity-70" />
+                            <FontAwesomeIcon weight="bold" icon={faChevronDown} className="text-[8px] opacity-70" />
                         </button>
 
                         {fontMenuOpen && (
@@ -664,7 +664,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                             <div
                                 className={`w-3 h-3 rounded-full ring-1 ring-border-strong shadow-xs ${activeColorMeta.bgClass}`}
                             />
-                            <FontAwesomeIcon icon={faChevronDown} className="text-[8px] opacity-70" />
+                            <FontAwesomeIcon weight="bold" icon={faChevronDown} className="text-[8px] opacity-70" />
                         </button>
 
                         {colorMenuOpen && (
@@ -776,7 +776,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                     >
                         <FontAwesomeIcon icon={faWandMagicSparkles} className="text-primary text-[10px]" />
                         <span>{t("profile.bio.presetsBtn")}</span>
-                        <FontAwesomeIcon icon={faChevronDown} className="text-[8px] opacity-70" />
+                        <FontAwesomeIcon weight="bold" icon={faChevronDown} className="text-[8px] opacity-70" />
                     </button>
 
                     {presetMenuOpen && (

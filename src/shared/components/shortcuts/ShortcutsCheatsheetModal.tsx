@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Keyboard as faKeyboard, X as faXmark, Compass as faCompass, Globe as faGlobe, Newspaper as faNewspaper, Images as faImages, Bell as faBell } from "@phosphor-icons/react";
+import { Keyboard as faKeyboard, Compass as faCompass, Globe as faGlobe, Newspaper as faNewspaper, Images as faImages, Bell as faBell } from "@phosphor-icons/react";
+import { AppModal } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useShortcutsStore } from "@/shared/store/useShortcutsStore";
 import { ENABLE_LANGUAGE_SWITCH } from "@/shared/store/useThemeStore";
 import { isMacSystem, formatKeyCap } from "@/shared/hooks/useHotkeys";
-import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 
 interface ShortcutDef {
     keys: string[][]; // Alternative combos or sequence
@@ -27,13 +27,6 @@ export const ShortcutsCheatsheetModal = () => {
 
     const isCheatsheetOpen = useShortcutsStore((state) => state.isCheatsheetOpen);
     const closeCheatsheet = useShortcutsStore((state) => state.closeCheatsheet);
-
-    useRegisterOverlay({
-        id: "shortcuts-cheatsheet-modal",
-        isOpen: isCheatsheetOpen,
-        onClose: closeCheatsheet,
-        priority: 200,
-    });
 
     const groups: ShortcutGroup[] = useMemo(() => [
         {
@@ -122,11 +115,11 @@ export const ShortcutsCheatsheetModal = () => {
                     descriptionKey: "shortcuts.items.navPosts",
                 },
                 {
-                    keys: [["A"], ["ArrowUp"]],
+                    keys: [["A"]],
                     descriptionKey: "shortcuts.items.upvotePost",
                 },
                 {
-                    keys: [["Z"], ["ArrowDown"]],
+                    keys: [["Z"]],
                     descriptionKey: "shortcuts.items.downvotePost",
                 },
                 {
@@ -170,8 +163,6 @@ export const ShortcutsCheatsheetModal = () => {
             ],
         },
     ], []);
-
-    if (!isCheatsheetOpen) return null;
 
     const renderKeycap = (key: string) => {
         const label = formatKeyCap(key, isMac);
@@ -243,67 +234,41 @@ export const ShortcutsCheatsheetModal = () => {
     );
 
     return (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 select-none animate-fade-in">
-            {/* Backdrop */}
-            <div
-                className="fixed inset-0 bg-black/70 backdrop-blur-sm cursor-pointer"
-                onClick={closeCheatsheet}
-            />
-
-            {/* Modal Box */}
-            <div className="relative w-full max-w-4xl max-h-[85vh] bg-surface border border-border/90 rounded-2xl shadow-2xl overflow-hidden flex flex-col z-10 animate-scale-up">
-                {/* Header (Clean, no search input) */}
-                <div className="px-6 py-4 border-b border-border bg-surface-inner flex items-center justify-between gap-4 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center text-base shrink-0">
-                            <FontAwesomeIcon icon={faKeyboard} />
-                        </div>
-                        <div>
-                            <h2 className="text-base sm:text-lg font-black text-text leading-tight">
-                                {t("shortcuts.title")}
-                            </h2>
-                            <p className="text-xs text-text-muted">
-                                {t("shortcuts.detectedOs", {
-                                    os: isMac ? "macOS (⌘ Cmd)" : "Windows / Linux (Ctrl)",
-                                })}
-                            </p>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={closeCheatsheet}
-                        className="w-8 h-8 rounded-lg bg-surface hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer"
-                        title={t("shortcuts.closeTitle")}
-                    >
-                        <FontAwesomeIcon icon={faXmark} className="text-sm" />
-                    </button>
-                </div>
-
-                {/* Body: 2-Column Responsive Layout */}
-                <div className="p-6 overflow-y-auto flex-1 scrollbar-thin">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                        {/* Column 1: Global + Feed */}
-                        <div className="space-y-6">
-                            {col1Groups.map(renderGroup)}
-                        </div>
-
-                        {/* Column 2: Go-to + Media + Tabs */}
-                        <div className="space-y-6">
-                            {col2Groups.map(renderGroup)}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Footer */}
-                <div className="px-6 py-3 border-t border-border bg-surface-inner flex items-center justify-between text-[11px] text-text-muted shrink-0">
+        <AppModal
+            isOpen={isCheatsheetOpen}
+            onClose={closeCheatsheet}
+            title={t("shortcuts.title")}
+            subtitle={t("shortcuts.detectedOs", {
+                os: isMac ? "macOS (⌘ Cmd)" : "Windows / Linux (Ctrl)",
+            })}
+            icon={<FontAwesomeIcon icon={faKeyboard} className="text-primary" />}
+            maxWidth="2xl"
+            overlayId="shortcuts-cheatsheet-modal"
+            overlayPriority={200}
+            panelClassName="select-none"
+            bodyClassName="p-6 scrollbar-thin space-y-0"
+            footerClassName="justify-between text-[11px] text-text-muted py-3"
+            footer={
+                <>
                     <div className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                         <span>{t("shortcuts.footerTip")}</span>
                     </div>
                     <span className="font-mono text-text-faint text-[10px]">{t("shortcuts.footerBrand")}</span>
+                </>
+            }
+        >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                {/* Column 1: Global + Feed */}
+                <div className="space-y-6">
+                    {col1Groups.map(renderGroup)}
+                </div>
+
+                {/* Column 2: Go-to + Media + Tabs */}
+                <div className="space-y-6">
+                    {col2Groups.map(renderGroup)}
                 </div>
             </div>
-        </div>
+        </AppModal>
     );
 };

@@ -1,8 +1,7 @@
-import { useState, useRef, useEffect } from "react";
-import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { CaretDown as faChevronDown, Check as faCheck } from "@phosphor-icons/react";
-import { CircleNotch as Loader2, CheckCircle as CheckCircle2 } from "@phosphor-icons/react";
+import { useRef, useEffect } from "react";
+import { TabBar, LoadMoreFooter, EmptyState } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
+import { useAuthStore } from "@/features/auth";
 import { Post, type PostData, usePostsStore, getCurrentAuthor } from "@/features/post";
 
 export type PostType = "discussion" | "question" | "guide" | "showcase" | "poll" | "event";
@@ -13,11 +12,15 @@ export interface CommunityFeedPost {
     title: string;
     content?: string;
     category?: string;
+    authorId?: string;
     authorName: string;
     authorHandle: string;
     authorAvatar: string;
     authorRank?: string;
     isPinned?: boolean;
+    allowComments?: boolean;
+    locked?: boolean;
+    gameTag?: string;
     createdAt: string;
     createdAtMs?: number;
     repliesCount: number;
@@ -68,6 +71,7 @@ function mapFeedPostToPostData(
     return {
         id: p.id,
         author: {
+            id: p.authorId,
             name: p.authorName,
             username: p.authorHandle ? p.authorHandle.replace(/^@/, "") : p.authorName,
             avatar: p.authorAvatar,
@@ -78,6 +82,7 @@ function mapFeedPostToPostData(
         content: p.content || "",
         images: p.images,
         tags: p.tags,
+        gameTag: p.gameTag,
         likes: upvotes,
         upvotes: upvotes,
         downvotes: downvotes,
@@ -85,6 +90,9 @@ function mapFeedPostToPostData(
         comments: p.repliesCount,
         commentsCount: p.repliesCount,
         pinned: p.isPinned,
+        allowComments: p.allowComments,
+        locked: p.locked,
+        isBookmarked: p.isBookmarked,
         privacy: "public",
         isSpoiler: p.isSpoiler,
         isNsfw: p.isNsfw,
@@ -110,8 +118,6 @@ export const CommunityHubFeed = ({
     const deletePost = usePostsStore((state) => state.deletePost);
     const updatePost = usePostsStore((state) => state.updatePost);
 
-    const [isSortOpen, setIsSortOpen] = useState(false);
-    const sortDropdownRef = useRef<HTMLDivElement>(null);
     const sentinelRef = useRef<HTMLDivElement>(null);
 
     // Infinite Scroll IntersectionObserver
@@ -133,87 +139,42 @@ export const CommunityHubFeed = ({
         return () => observer.disconnect();
     }, [hasNextPage, isFetchingNextPage, onLoadMore]);
 
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target as Node)) {
-                setIsSortOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-
     const sortOptions = [
         { id: "hot" as const, label: t("hub.sortHot") },
         { id: "new" as const, label: t("hub.sortNewest") },
     ];
-    const currentSort = sortOptions.find((o) => o.id === sortMode) || sortOptions[0];
 
     return (
         <div className="w-full flex flex-col gap-3">
-            {/* Feed Header: Sort Dropdown */}
+            {/* Feed Header: Sort Switcher */}
             <div className="flex items-center justify-between gap-3 pb-2 border-b border-border/50 select-none">
-                <div className="relative inline-block text-left" ref={sortDropdownRef}>
-                    <button
-                        type="button"
-                        onClick={() => setIsSortOpen((prev) => !prev)}
-                        className="flex items-center gap-1.5 text-xs font-bold text-brand-400 hover:text-brand-300 transition-colors cursor-pointer whitespace-nowrap py-0.5"
-                    >
-                        <span>{currentSort.label}</span>
-                        <FontAwesomeIcon
-                            icon={faChevronDown}
-                            className={`text-[10px] transition-transform duration-200 ${
-                                isSortOpen ? "rotate-180" : ""
-                            }`}
-                        />
-                    </button>
-
-                    {isSortOpen && (
-                        <div className="absolute left-0 top-full mt-1.5 w-44 bg-surface border border-border rounded-[6px] shadow-2xl z-50 p-1 flex flex-col gap-0.5 animate-fade-in">
-                            {sortOptions.map((opt) => {
-                                const isSelected = sortMode === opt.id;
-                                return (
-                                    <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => {
-                                            onSortChange(opt.id);
-                                            setIsSortOpen(false);
-                                        }}
-                                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-[4px] text-left text-xs transition-colors cursor-pointer ${
-                                            isSelected
-                                                ? "bg-primary/10 text-primary font-bold"
-                                                : "hover:bg-surface-hover text-text"
-                                        }`}
-                                    >
-                                        <span>{opt.label}</span>
-                                        {isSelected && (
-                                            <FontAwesomeIcon icon={faCheck} className="text-primary text-[10px] shrink-0" />
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
+                <TabBar
+                    items={sortOptions}
+                    value={sortMode === "new" ? "new" : "hot"}
+                    onChange={onSortChange}
+                    variant="segmented"
+                    size="sm"
+                />
             </div>
 
             {/* Posts Stream - Reusing standardized Post component */}
             {posts.length === 0 ? (
-                <div className="py-14 text-center text-xs text-text-muted font-mono bg-surface-inner/30 rounded-[6px] border border-dashed border-divider-primary/50">
-                    <p className="font-semibold text-text">{t('hub.communityhubfeed_23')}</p>
-                    <p className="text-[11px] text-text-faint mt-1">
-                        {t('hub.communityhubfeed_24')}
-                    </p>
-                </div>
+                <EmptyState
+                    variant="dashed"
+                    title={t('hub.communityhubfeed_23')}
+                    description={t('hub.communityhubfeed_24')}
+                />
             ) : (
                 <div className="flex flex-col">
                     {posts.map((feedPost, index) => {
                         const postData = mapFeedPostToPostData(feedPost, communityId, communityName);
-                        const isOwner =
+                        const currentUserId = useAuthStore.getState().user?.id;
+                        const isOwner = Boolean(
+                            (currentUserId && feedPost.authorId && String(currentUserId) === String(feedPost.authorId)) ||
                             feedPost.authorName === currentAuthor ||
                             feedPost.authorHandle === `@${currentAuthor}` ||
-                            feedPost.authorHandle === currentAuthor;
+                            feedPost.authorHandle === currentAuthor
+                        );
 
                         return (
                             <div key={feedPost.id} className="flex flex-col">
@@ -222,6 +183,7 @@ export const CommunityHubFeed = ({
                                     post={postData}
                                     isOwner={isOwner}
                                     hideCommunity={true}
+                                    showPinnedBadge={true}
                                     onDelete={(postId) => deletePost(postId)}
                                     onEdit={(postId, data) => updatePost(postId, data)}
                                 />
@@ -229,29 +191,15 @@ export const CommunityHubFeed = ({
                         );
                     })}
                     {/* Infinite Scroll Sentinel / Load More */}
-                    <div ref={sentinelRef} className="w-full py-4 flex flex-col items-center justify-center gap-2">
-                        {isFetchingNextPage && (
-                            <div className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-primary animate-pulse">
-                                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                                <span>{t("feed.loadingMore")}</span>
-                            </div>
-                        )}
-                        {!isFetchingNextPage && hasNextPage && onLoadMore && (
-                            <button
-                                type="button"
-                                onClick={() => onLoadMore()}
-                                className="px-4 py-1.5 text-xs font-bold text-text-muted hover:text-text bg-surface-hover hover:bg-surface-hover/80 rounded transition-colors cursor-pointer"
-                            >
-                                {t("hub.loadMorePosts")}
-                            </button>
-                        )}
-                        {!hasNextPage && posts.length > 0 && (
-                            <div className="flex items-center gap-2 text-xs text-text-faint py-3 font-medium">
-                                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                                <span>{t("feed.allLoaded")}</span>
-                            </div>
-                        )}
-                    </div>
+                    <LoadMoreFooter
+                        hasMore={Boolean(hasNextPage && onLoadMore)}
+                        isLoading={Boolean(isFetchingNextPage)}
+                        onLoadMore={() => onLoadMore?.()}
+                        loadMoreLabel={t("hub.loadMorePosts")}
+                        loadingLabel={t("feed.loadingMore")}
+                        endLabel={posts.length > 0 ? t("feed.allLoaded") : undefined}
+                        sentinelRef={sentinelRef}
+                    />
                 </div>
             )}
         </div>

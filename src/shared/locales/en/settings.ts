@@ -337,7 +337,7 @@ export const en_settings = {
         }
     },
     search: {
-        placeholder: "Search for games, communities, posts, users, or #hashtags...",
+        placeholder: "Search games, posts, people…",
         recent: "Recent searches",
         noResults: "No matching results found",
         clear: "Clear",

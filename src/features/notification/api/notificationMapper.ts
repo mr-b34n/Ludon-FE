@@ -1,5 +1,6 @@
 import { type NotificationItem, type NotificationType } from '../types';
 import { translate } from '@/shared/hooks/useTranslate';
+import { formatTimeAgo } from '@/shared/utils/formatTimeAgo';
 
 export interface BackendNotificationDto {
   id: string;
@@ -103,9 +104,7 @@ export function mapBackendNotificationToItem(
           actor: actorName,
           snippet: str(data.snippet),
         });
-      link = dto.actor?.username
-        ? `/profile/${dto.actor.username}?tab=guestbook`
-        : '/';
+      link = '/profile/me';
       break;
     case 'COMMUNITY_JOIN_REQUEST':
       type = 'community';
@@ -120,7 +119,7 @@ export function mapBackendNotificationToItem(
           ),
         });
       link = str(data.communityId)
-        ? `/community/${str(data.communityId)}/manage`
+        ? `/community/${str(data.communityId)}`
         : '/community';
       break;
     case 'COMMUNITY_ROLE_CHANGED':
@@ -169,6 +168,7 @@ export function mapBackendNotificationToItem(
     message,
     isRead: dto.isRead,
     createdAt: dto.createdAt,
+    timestamp: dto.createdAt ? formatTimeAgo(dto.createdAt, translate) : '',
     avatarUrl: dto.actor?.avatarUrl || undefined,
     link,
   };

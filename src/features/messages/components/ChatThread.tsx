@@ -1,19 +1,18 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
     ArrowLeft,
     ArrowDown,
     ChatCircleDots,
     Check,
-    CircleNotch,
     PaperPlaneRight,
     SidebarSimple,
-    UserCircle,
     ClockCounterClockwise,
     UsersThree,
     Prohibit,
 } from "@phosphor-icons/react";
 import type { ConversationDto, DirectMessageDto, SquadDto } from "@/shared/api/types";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { UserAvatar, Spinner, EmptyState } from "@/shared/components/ui";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import { sanitizeUrl } from "@/shared/utils/sanitizeHtml";
@@ -145,25 +144,11 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
     const [activeMobileTimeMsgId, setActiveMobileTimeMsgId] = useState<string | null>(null);
     const isInvitePickerOpen = Boolean(selectedConv && invitePickerConvId === selectedConv.id);
 
-    useEffect(() => {
-        if (!isInvitePickerOpen) return;
-        const onMouseDown = (e: MouseEvent) => {
-            if (invitePickerRef.current && !invitePickerRef.current.contains(e.target as Node)) {
-                setInvitePickerConvId(null);
-            }
-        };
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                setInvitePickerConvId(null);
-            }
-        };
-        document.addEventListener("mousedown", onMouseDown);
-        window.addEventListener("keydown", onKeyDown);
-        return () => {
-            document.removeEventListener("mousedown", onMouseDown);
-            window.removeEventListener("keydown", onKeyDown);
-        };
-    }, [isInvitePickerOpen]);
+    const closeInvitePicker = useCallback(() => {
+        setInvitePickerConvId(null);
+    }, []);
+
+    useClickOutside(invitePickerRef, closeInvitePicker, isInvitePickerOpen);
 
     const displayItems = useMemo(() => groupMessagesForDisplay(messages, undefined, t), [messages, t]);
     const lastSeenOutgoingId = useMemo(
@@ -301,54 +286,48 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
 
         return (
             <section className="hidden md:flex flex-1 min-w-0 flex-col items-center justify-center bg-bg px-8 text-center">
-                <div className="max-w-sm space-y-5">
+                <div className="max-w-sm w-full space-y-3">
                     {errorMsg && (
-                        <div className="px-4 py-2.5 rounded-2xl bg-accent-500/12 text-accent-400 text-xs font-medium">
+                        <div className="px-4 py-2.5 rounded-2xl bg-accent-500/12 text-red-600 dark:text-accent-400 text-xs font-medium">
                             {errorMsg}
                         </div>
                     )}
-                    <div className="w-16 h-16 rounded-full bg-primary-soft text-primary flex items-center justify-center mx-auto shadow-sm">
-                        <ChatCircleDots className="size-8" />
-                    </div>
-                    <div className="space-y-1.5">
-                        <h2 className="text-lg font-bold tracking-[-0.015em] text-text">
-                            {t("messages.thread.selectPromptTitle")}
-                        </h2>
-                        <p className="text-sm text-text-muted leading-relaxed">
-                            {t("messages.thread.selectPromptDesc")}
-                        </p>
-                    </div>
-
-                    {suggestedFriends.length > 0 && (
-                        <div className="pt-2 space-y-2.5">
-                            <p className="text-xs font-medium text-text-faint">
-                                {t("messages.thread.quickStartFriends")}
-                            </p>
-                            <div className="flex flex-wrap items-center justify-center gap-2">
-                                {suggestedFriends.map((friend) => (
-                                    <button
-                                        key={friend.id}
-                                        type="button"
-                                        onClick={() => onStartChatWithUserId(friend.id)}
-                                        className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-surface hover:bg-surface-hover ring-1 ring-border-subtle/70 dark:ring-white/[0.06] text-xs font-semibold text-text cursor-pointer"
-                                    >
-                                        <span className="relative">
-                                            <UserAvatar
-                                                src={friend.avatarUrl}
-                                                name={friend.name}
-                                                className="w-6 h-6"
-                                                textClassName="text-[10px]"
-                                            />
-                                            {friend.isOnline && (
-                                                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-success-500 ring-2 ring-surface" />
-                                            )}
-                                        </span>
-                                        <span className="max-w-[110px] truncate">{friend.name}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                    <EmptyState
+                        variant="default"
+                        className="px-6 py-7 rounded-[26px] ring-1 ring-border dark:ring-white/[0.08]"
+                        icon={<ChatCircleDots className="size-7" />}
+                        title={t("messages.thread.selectPromptTitle")}
+                        description={t("messages.thread.selectPromptDesc")}
+                        action={
+                            suggestedFriends.length > 0 ? (
+                                <div className="pt-3 mt-1 border-t border-border-subtle dark:border-white/[0.06] space-y-2.5 w-full">
+                                    <p className="text-[11px] font-semibold text-text-faint">
+                                        {t("messages.thread.quickStartFriends")}
+                                    </p>
+                                    <div className="flex flex-wrap items-center justify-center gap-2">
+                                        {suggestedFriends.map((friend) => (
+                                            <button
+                                                key={friend.id}
+                                                type="button"
+                                                onClick={() => onStartChatWithUserId(friend.id)}
+                                                className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-surface-inner hover:bg-surface-hover ring-1 ring-border/80 dark:ring-white/[0.08] text-xs font-semibold text-text cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                            >
+                                                <UserAvatar
+                                                    src={friend.avatarUrl}
+                                                    name={friend.name}
+                                                    className="w-6 h-6"
+                                                    textClassName="text-[10px]"
+                                                    status={friend.isOnline ? "online" : undefined}
+                                                    statusClassName="-bottom-0.5 -right-0.5 bg-success-500 ring-surface-inner"
+                                                />
+                                                <span className="max-w-[110px] truncate">{friend.name}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : undefined
+                        }
+                    />
                 </div>
             </section>
         );
@@ -362,43 +341,41 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                 className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-bg via-bg/70 to-transparent z-10"
             />
 
-            {/* FLOATING DYNAMIC ISLAND CONVERSATION HEADER (Telegram Liquid Glass Pill) */}
+            {/* FLOATING DYNAMIC ISLAND CONVERSATION HEADER */}
             <header className="pointer-events-none absolute top-3 inset-x-3 z-20 flex justify-center">
                 <div
                     className={cn(
                         "pointer-events-auto flex items-center justify-between gap-2.5 h-[54px] pl-2 pr-2 rounded-full",
-                        "bg-surface/88 dark:bg-[#12151B]/85 backdrop-blur-xl",
-                        "ring-1 ring-border/80 dark:ring-white/12",
-                        "shadow-[0_10px_28px_-10px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_38px_-10px_rgba(0,0,0,0.85)]",
-                        "w-full sm:w-auto sm:min-w-[330px] sm:max-w-[min(92%,520px)]"
+                        "bg-surface/90 dark:bg-surface/88 backdrop-blur-xl",
+                        "ring-1 ring-border dark:ring-white/[0.10]",
+                        "shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_38px_-10px_rgba(0,0,0,0.8)]",
+                        "w-full sm:w-auto sm:min-w-[300px] sm:max-w-[min(92%,500px)]"
                     )}
                 >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
                         <button
                             type="button"
                             onClick={onBack}
                             aria-label={t("messages.thread.backAria")}
-                            className="md:hidden w-9 h-9 rounded-full hover:bg-surface-hover flex items-center justify-center text-text-muted hover:text-text cursor-pointer shrink-0"
+                            className="md:hidden w-9 h-9 rounded-full hover:bg-surface-hover flex items-center justify-center text-text-muted hover:text-text cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
-                            <ArrowLeft className="size-4" />
+                            <ArrowLeft weight="bold" className="size-4" />
                         </button>
 
                         <button
                             type="button"
                             onClick={() => onOpenProfile(selectedConv.peer.username)}
-                            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer focus:outline-none pr-1"
+                            title={t("messages.thread.viewProfile")}
+                            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer rounded-full pr-2 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
-                            <div className="relative shrink-0">
-                                <UserAvatar
-                                    src={selectedConv.peer.avatarUrl}
-                                    name={selectedConv.peer.name}
-                                    className="w-9 h-9"
-                                    textClassName="text-xs"
-                                />
-                                {isPeerOnline && (
-                                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-surface bg-success-500" />
-                                )}
-                            </div>
+                            <UserAvatar
+                                src={selectedConv.peer.avatarUrl}
+                                name={selectedConv.peer.name}
+                                className="w-9 h-9"
+                                textClassName="text-xs"
+                                status={isPeerOnline ? "online" : undefined}
+                                statusClassName="bg-success-500"
+                            />
 
                             <div className="min-w-0">
                                 <p className="text-[14px] font-bold tracking-[-0.01em] text-text truncate leading-tight">
@@ -410,7 +387,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                             {t("messages.thread.typingStatus")}
                                         </span>
                                     ) : isPeerOnline ? (
-                                        <span className="text-success-500 font-medium inline-flex items-center gap-1">
+                                        <span className="text-emerald-700 dark:text-success-400 font-medium inline-flex items-center gap-1">
                                             <span className="w-1.5 h-1.5 rounded-full bg-success-500 inline-block" />
                                             {t("messages.thread.onlineStatus")}
                                         </span>
@@ -424,16 +401,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                         </button>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0 pl-2 border-l border-border-subtle/70 dark:border-white/10">
-                        <button
-                            type="button"
-                            onClick={() => onOpenProfile(selectedConv.peer.username)}
-                            aria-label={t("messages.thread.viewProfile")}
-                            title={t("messages.thread.viewProfile")}
-                            className="w-9 h-9 rounded-full hover:bg-surface-hover flex items-center justify-center text-text-muted hover:text-text cursor-pointer"
-                        >
-                            <UserCircle className="size-[19px]" />
-                        </button>
+                    <div className="flex items-center shrink-0 pl-2 border-l border-border-subtle dark:border-white/[0.08]">
                         <button
                             type="button"
                             onClick={onToggleDossier}
@@ -441,9 +409,9 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                             aria-pressed={isDossierOpen}
                             title={t("messages.thread.dossierTitle")}
                             className={cn(
-                                "w-9 h-9 rounded-full flex items-center justify-center cursor-pointer",
+                                "w-9 h-9 rounded-full flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                 isDossierOpen
-                                    ? "bg-primary text-white shadow-xs"
+                                    ? "bg-primary-soft text-primary dark:bg-primary/20 dark:text-primary"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover"
                             )}
                         >
@@ -457,13 +425,34 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
             <div
                 ref={scrollContainerRef}
                 onScroll={handleScroll}
-                className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-20 pb-24"
+                className={cn(
+                    "flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-20",
+                    errorMsg ? "pb-32" : "pb-24"
+                )}
             >
                 <div className="max-w-3xl mx-auto w-full min-h-full flex flex-col">
                     {loadingMsgs ? (
-                        <div className="flex-1 flex flex-col items-center justify-center gap-2.5 text-xs text-text-muted py-16">
-                            <CircleNotch className="size-5 text-primary animate-spin" />
-                            <span>{t("messages.thread.loadingMessages")}</span>
+                        <div
+                            aria-label={t("messages.thread.loadingMessages")}
+                            className="flex-1 flex flex-col justify-end gap-2.5 py-6"
+                        >
+                            <div className="flex items-end gap-2">
+                                <div className="w-7 h-7 rounded-full bg-surface-inner shrink-0" />
+                                <div className="h-9 w-48 rounded-[20px] rounded-bl-[4px] bg-surface dark:bg-surface-inner shadow-none ring-1 ring-border/70 dark:ring-white/[0.06]" />
+                            </div>
+                            <div className="flex items-end gap-2 pl-9">
+                                <div className="h-9 w-64 rounded-[20px] rounded-tl-[4px] bg-surface dark:bg-surface-inner shadow-none ring-1 ring-border/70 dark:ring-white/[0.06]" />
+                            </div>
+                            <div className="flex justify-end mt-2">
+                                <div className="h-9 w-52 rounded-[20px] rounded-br-[4px] bg-primary/20 dark:bg-primary/25" />
+                            </div>
+                            <div className="flex justify-end">
+                                <div className="h-9 w-36 rounded-[20px] rounded-tr-[4px] bg-primary/20 dark:bg-primary/25" />
+                            </div>
+                            <div className="flex items-end gap-2 mt-2">
+                                <div className="w-7 h-7 rounded-full bg-surface-inner shrink-0" />
+                                <div className="h-9 w-44 rounded-[20px] bg-surface dark:bg-surface-inner shadow-none ring-1 ring-border/70 dark:ring-white/[0.06]" />
+                            </div>
                         </div>
                     ) : (
                         <>
@@ -473,12 +462,12 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                         type="button"
                                         disabled={loadingOlder}
                                         onClick={() => void handleTriggerLoadOlder()}
-                                        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface/85 backdrop-blur-md hover:bg-surface-hover disabled:opacity-50 ring-1 ring-border-subtle/70 dark:ring-white/10 text-xs font-semibold text-text-muted hover:text-text cursor-pointer shadow-xs"
+                                        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface/90 dark:bg-surface-inner/90 shadow-none backdrop-blur-md hover:bg-surface-hover disabled:opacity-50 ring-1 ring-border dark:ring-white/[0.08] text-xs font-semibold text-text-muted hover:text-text cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                     >
                                         {loadingOlder ? (
-                                            <CircleNotch className="size-3.5 text-primary animate-spin" />
+                                            <Spinner size={14} className="text-primary" />
                                         ) : (
-                                            <ClockCounterClockwise className="size-3.5" />
+                                            <ClockCounterClockwise weight="bold" className="size-3.5" />
                                         )}
                                         <span>
                                             {loadingOlder
@@ -491,24 +480,23 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
 
                             {messages.length === 0 ? (
                                 <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
-                                    <div className="px-6 py-5 rounded-3xl bg-surface/80 dark:bg-surface/65 backdrop-blur-md ring-1 ring-border-subtle/60 dark:ring-white/[0.06] space-y-2.5 max-w-xs">
-                                        <UserAvatar
-                                            src={selectedConv.peer.avatarUrl}
-                                            name={selectedConv.peer.name}
-                                            className="w-14 h-14 mx-auto"
-                                            textClassName="text-base"
-                                        />
-                                        <div className="space-y-1">
-                                            <p className="text-[15px] font-bold text-text">
-                                                {selectedConv.peer.name}
-                                            </p>
-                                            <p className="text-xs text-text-muted leading-relaxed">
-                                                {t("messages.thread.emptyThread", {
-                                                    username: selectedConv.peer.username,
-                                                })}
-                                            </p>
-                                        </div>
-                                    </div>
+                                    <EmptyState
+                                        variant="default"
+                                        className="px-6 py-5 rounded-3xl dark:bg-surface-inner ring-1 ring-border dark:ring-white/[0.08] max-w-xs"
+                                        icon={
+                                            <UserAvatar
+                                                src={selectedConv.peer.avatarUrl}
+                                                name={selectedConv.peer.name}
+                                                className="w-14 h-14"
+                                                textClassName="text-base"
+                                            />
+                                        }
+                                        iconClassName="bg-transparent w-14 h-14 p-0"
+                                        title={selectedConv.peer.name}
+                                        description={t("messages.thread.emptyThread", {
+                                            username: selectedConv.peer.username,
+                                        })}
+                                    />
                                 </div>
                             ) : (
                                 <div className="flex-1 flex flex-col justify-end">
@@ -519,7 +507,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                                     key={item.key}
                                                     className="flex justify-center my-4 first:mt-1"
                                                 >
-                                                    <span className="px-3 py-1 rounded-full bg-surface/85 dark:bg-[#141820]/85 backdrop-blur-md ring-1 ring-border-subtle/60 dark:ring-white/8 text-text-muted text-[11px] font-semibold tabular-nums shadow-xs">
+                                                    <span className="px-3 py-1 rounded-full bg-surface/90 dark:bg-surface-inner/90 shadow-none backdrop-blur-md ring-1 ring-border/80 dark:ring-white/[0.08] text-text-muted text-[11px] font-semibold tabular-nums">
                                                         {item.label}
                                                     </span>
                                                 </div>
@@ -554,7 +542,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                             >
                                                 <div
                                                     className={cn(
-                                                        "group flex items-end gap-2 max-w-[84%] sm:max-w-[70%]",
+                                                        "group flex items-end gap-2 max-w-[82%] sm:max-w-[66%]",
                                                         isMine ? "justify-end" : "justify-start"
                                                     )}
                                                 >
@@ -603,7 +591,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                                                 getMessengerBubbleRadius(isMine, position),
                                                                 isMine
                                                                     ? "bg-primary text-white"
-                                                                    : "bg-surface text-text ring-1 ring-border-subtle/50 dark:ring-white/[0.06]"
+                                                                    : "bg-surface dark:bg-surface-inner shadow-none text-text ring-1 ring-border/75 dark:ring-white/[0.06]"
                                                             )}
                                                         >
                                                             {renderMessageContent(msg.content, isMine)}
@@ -649,7 +637,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                                         title={t("messages.thread.sentAria")}
                                                     >
                                                         <span className="w-4 h-4 rounded-full bg-surface-inner ring-1 ring-border-subtle/80 text-text-faint flex items-center justify-center">
-                                                            <Check className="size-2.5" />
+                                                            <Check weight="bold" className="size-2.5" />
                                                         </span>
                                                     </div>
                                                 )}
@@ -686,7 +674,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                                 textClassName="text-[10px]"
                                             />
                                         </div>
-                                        <div className="px-3.5 py-2 rounded-[20px] bg-surface text-text-muted ring-1 ring-border-subtle/50 dark:ring-white/[0.06] text-[13px] font-medium">
+                                        <div className="px-3.5 py-2 rounded-[20px] bg-surface dark:bg-surface-inner shadow-none text-text-muted ring-1 ring-border/75 dark:ring-white/[0.06] text-[13px] font-medium">
                                             {t("messages.thread.typingStatus")}
                                         </div>
                                     </div>
@@ -698,31 +686,31 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                 </div>
             </div>
 
-            {/* Jump-to-Bottom Floating Telegram Pill */}
+            {/* Jump-to-Bottom Floating Pill */}
             {(showJumpToBottom || hasUnseenBelow) && (
                 <div className="absolute bottom-20 right-5 z-20">
                     <button
                         type="button"
                         onClick={scrollToBottom}
                         aria-label={t("messages.thread.scrollBottomAria")}
-                        className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-surface/92 dark:bg-[#141820]/90 backdrop-blur-xl text-text shadow-lg ring-1 ring-border/75 dark:ring-white/12 hover:bg-surface-hover text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-surface/92 dark:bg-surface-inner/92 backdrop-blur-xl text-text shadow-[0_8px_22px_-6px_rgba(15,23,42,0.16)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.75)] ring-1 ring-border dark:ring-white/[0.10] hover:bg-surface-hover text-xs font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
-                        <ArrowDown className="size-4 text-primary" />
+                        <ArrowDown weight="bold" className="size-4 text-primary" />
                         {hasUnseenBelow && <span>{t("messages.thread.newMessages")}</span>}
                     </button>
                 </div>
             )}
 
-            {/* Telegram Floating Bottom Pill Composer + Squad Invite Picker + Circular Send Button */}
+            {/* Floating Bottom Pill Composer + Squad Invite Picker + Circular Send Button */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 px-3.5 sm:px-6 lg:px-8 pb-3.5 pt-6 bg-gradient-to-t from-bg via-bg/85 to-transparent z-20 space-y-2">
                 {errorMsg && (
-                    <div className="pointer-events-auto max-w-3xl mx-auto w-full flex items-center justify-between gap-2 px-4 py-2 rounded-2xl bg-surface/95 dark:bg-[#1A1318]/95 ring-1 ring-accent-500/35 text-accent-400 text-xs font-medium shadow-md">
+                    <div className="pointer-events-auto max-w-3xl mx-auto w-full flex items-center justify-between gap-2 px-4 py-2 rounded-2xl bg-surface/95 dark:bg-surface/95 ring-1 ring-accent-500/40 text-red-600 dark:text-accent-400 text-xs font-medium shadow-md">
                         <span className="truncate">{errorMsg}</span>
                         {onDismissError && (
                             <button
                                 type="button"
                                 onClick={onDismissError}
-                                className="text-[11px] font-bold text-accent-400 hover:underline shrink-0 cursor-pointer"
+                                className="text-[11px] font-bold text-red-600 dark:text-accent-400 hover:underline shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 rounded"
                             >
                                 ✕
                             </button>
@@ -731,8 +719,8 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                 )}
 
                 {isPeerBlocked ? (
-                    <div className="pointer-events-auto max-w-3xl mx-auto w-full rounded-[26px] bg-surface/95 dark:bg-[#12151B]/92 backdrop-blur-xl px-5 py-3 flex items-center justify-center gap-2 ring-1 ring-border/80 dark:ring-white/12 text-xs text-text-muted text-center">
-                        <Prohibit className="size-4 text-accent-400 shrink-0" />
+                    <div className="pointer-events-auto max-w-3xl mx-auto w-full rounded-[26px] bg-surface/95 dark:bg-surface/92 backdrop-blur-xl px-5 py-3 flex items-center justify-center gap-2 ring-1 ring-border dark:ring-white/[0.10] text-xs text-text-muted text-center">
+                        <Prohibit className="size-4 text-red-600 dark:text-accent-400 shrink-0" />
                         <span>{t("messages.thread.blockedComposer")}</span>
                     </div>
                 ) : (
@@ -747,11 +735,11 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                     >
                         <div
                             ref={invitePickerRef}
-                            className="flex-1 rounded-[26px] bg-surface/95 dark:bg-[#12151B]/92 backdrop-blur-xl pl-2 pr-4 py-1.5 flex items-end gap-2 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.16)] dark:shadow-[0_12px_30px_-8px_rgba(0,0,0,0.8)] ring-1 ring-border/80 dark:ring-white/12 focus-within:ring-primary/70 relative"
+                            className="flex-1 rounded-[26px] bg-surface/95 dark:bg-surface/92 backdrop-blur-xl pl-2 pr-4 py-1.5 flex items-end gap-2 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_30px_-8px_rgba(0,0,0,0.75)] ring-1 ring-border dark:ring-white/[0.10] focus-within:ring-primary/70 relative"
                         >
                             {/* Squad Lobby Invite Picker Popover */}
                             {isInvitePickerOpen && (
-                                <div className="absolute bottom-full left-0 mb-2.5 w-[290px] sm:w-[320px] max-h-[min(280px,calc(100dvh-200px))] flex flex-col rounded-2xl bg-surface dark:bg-[#12151B] ring-1 ring-border/80 dark:ring-white/12 shadow-2xl p-2.5 space-y-2 z-30">
+                                <div className="absolute bottom-full left-0 mb-2.5 w-[290px] sm:w-[320px] max-h-[min(280px,calc(100dvh-200px))] flex flex-col rounded-2xl bg-surface ring-1 ring-border dark:ring-white/[0.10] shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18)] dark:shadow-[0_18px_42px_-8px_rgba(0,0,0,0.85)] p-2.5 space-y-2 z-30">
                                     <p className="px-2 pt-0.5 text-xs font-bold text-text flex items-center gap-1.5 shrink-0">
                                         <UsersThree className="size-4 text-primary" />
                                         <span>{t("messages.thread.invitePickerTitle")}</span>
@@ -768,7 +756,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                                     setInvitePickerConvId(null);
                                                     onOpenSquad();
                                                 }}
-                                                className="w-full h-8 rounded-xl bg-primary-soft text-primary text-xs font-semibold cursor-pointer"
+                                                className="w-full h-8 rounded-xl bg-primary-soft text-primary text-xs font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                             >
                                                 {t("messages.thread.inviteCreateSquad")}
                                             </button>
@@ -785,7 +773,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                                         setInvitePickerConvId(null);
                                                         onSendSquadInvite(squad.id);
                                                     }}
-                                                    className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl bg-surface-inner hover:bg-surface-hover text-left cursor-pointer disabled:opacity-50"
+                                                    className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl bg-surface-inner hover:bg-surface-hover text-left cursor-pointer disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                                 >
                                                     <div className="min-w-0 flex-1">
                                                         <p className="text-xs font-bold text-text truncate">
@@ -819,9 +807,9 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                 aria-expanded={isInvitePickerOpen}
                                 title={t("messages.thread.inviteSquadTitle")}
                                 className={cn(
-                                    "w-9 h-9 rounded-full flex items-center justify-center shrink-0 mb-0.5 cursor-pointer disabled:opacity-50",
+                                    "w-9 h-9 rounded-full flex items-center justify-center shrink-0 mb-0.5 cursor-pointer disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                     isInvitePickerOpen
-                                        ? "bg-primary text-white"
+                                        ? "bg-primary-soft text-primary dark:bg-primary/20"
                                         : "text-text-muted hover:text-text hover:bg-surface-hover"
                                 )}
                             >
@@ -845,7 +833,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                     className={cn(
                                         "text-[11px] tabular-nums pb-2.5 shrink-0",
                                         draft.length >= 1950
-                                            ? "text-accent-400 font-semibold"
+                                            ? "text-red-600 dark:text-accent-400 font-semibold"
                                             : "text-text-faint"
                                     )}
                                 >
@@ -858,10 +846,10 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                             type="submit"
                             disabled={!draft.trim()}
                             aria-label={t("messages.thread.sendAria")}
-                            className="w-11 h-11 rounded-full bg-primary hover:bg-primary-hover disabled:opacity-40 text-white flex items-center justify-center shadow-md shadow-primary/25 cursor-pointer shrink-0 mb-0.5"
+                            className="w-11 h-11 rounded-full bg-primary hover:bg-primary-hover text-white shadow-md shadow-primary/20 disabled:bg-surface-inner disabled:text-text-disabled disabled:shadow-none disabled:ring-1 disabled:ring-border/80 dark:disabled:ring-white/[0.08] disabled:cursor-not-allowed flex items-center justify-center cursor-pointer shrink-0 mb-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
                             {sending ? (
-                                <CircleNotch className="size-4 animate-spin" />
+                                <Spinner size="sm" />
                             ) : (
                                 <PaperPlaneRight className="size-4" weight="fill" />
                             )}

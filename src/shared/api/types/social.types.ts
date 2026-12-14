@@ -89,6 +89,7 @@ export interface SquadDto {
     maxMembers: number;
     memberCount: number;
     status: SquadStatus;
+    expiresAt?: string | null;
     isJoined: boolean;
     isLeader: boolean;
     members: SquadMemberDto[];

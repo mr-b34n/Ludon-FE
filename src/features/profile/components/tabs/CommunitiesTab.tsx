@@ -1,8 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { EmptyState } from "@/shared/components/ui/EmptyState";
-import { SearchInput } from "@/shared/components/ui/SearchInput";
+import { Badge, EmptyState, SearchInput, Skeleton } from "@/shared/components/ui";
 import { Users, MagnifyingGlass, Check } from "@phosphor-icons/react";
 import type { CommunityReputation } from "../../types";
 import type { CommunityDto } from "@/shared/api/types";
@@ -42,7 +41,7 @@ export const CommunitiesTab = ({
                       icon: c.logo ? c.logo : "🎮",
                       banner: c.backdrop || c.banner || DEFAULT_BG,
                       members: membersCount,
-                      online: membersCount > 0 ? Math.floor(membersCount * 0.15) : 0,
+                      online: typeof (c as { onlineNow?: number }).onlineNow === "number" ? (c as { onlineNow?: number }).onlineNow! : 0,
                       tier: c.category || t("profile.defaultCommunityTier"),
                       role: (c as { role?: string }).role?.toUpperCase() === "ADMIN" ? "ADMIN" : "MEMBER",
                       joined: isOwnProfile || Boolean((c as { joined?: boolean }).joined),
@@ -56,7 +55,7 @@ export const CommunitiesTab = ({
                       icon: rep.icon,
                       banner: DEFAULT_BG,
                       members: count,
-                      online: count > 0 ? Math.floor(count * 0.15) : 0,
+                      online: 0,
                       tier: rep.tier,
                       role: "MEMBER",
                       joined: isOwnProfile,
@@ -90,10 +89,10 @@ export const CommunitiesTab = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {[1, 2, 3, 4].map((i) => (
                         <div key={i} className="h-44 rounded-2xl bg-surface overflow-hidden">
-                            <div className="h-20 w-full skeleton-fb" />
+                            <Skeleton className="h-20 w-full rounded-none" />
                             <div className="p-4 flex flex-col gap-2">
-                                <div className="h-4 w-36 rounded-lg skeleton-fb" />
-                                <div className="h-3 w-24 rounded-lg skeleton-fb" />
+                                <Skeleton className="h-4 w-36 rounded-lg" />
+                                <Skeleton className="h-3 w-24 rounded-lg" />
                             </div>
                         </div>
                     ))}
@@ -136,9 +135,14 @@ export const CommunitiesTab = ({
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
 
                                 {item.role === "ADMIN" && (
-                                    <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 text-[10px] font-bold backdrop-blur-sm">
+                                    <Badge
+                                        variant="gold"
+                                        size="xs"
+                                        uppercase
+                                        className="absolute top-2.5 right-2.5 backdrop-blur-sm"
+                                    >
                                         {t("profile.communityRoleAdmin")}
-                                    </span>
+                                    </Badge>
                                 )}
                             </div>
 

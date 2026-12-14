@@ -9,7 +9,7 @@ import { DeletePostConfirmModal } from "./post/DeletePostConfirmModal";
 import { useCommunitiesStore } from "@/features/community";
 import { getCurrentAuthor } from "../helpers/getCurrentAuthor";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { type PostFileAttachment, type PostData } from "../types";
+import { type PostData } from "../types";
 import { useBookmarkInteraction } from "../api/interaction-api";
 import { useFeedNavigationStore } from "../store/useFeedNavigationStore";
 import { usePostsStore } from "../store/usePostsStore";
@@ -31,7 +31,7 @@ import {
     type PostActionsProps,
 } from "./post";
 
-export type { PostData, PostFileAttachment };
+export type { PostData };
 export {
     PostHeader,
     type PostHeaderProps,
@@ -58,6 +58,7 @@ export interface PostProps {
     onUnfollowAuthor?: (author: string) => void;
     isDetailView?: boolean;
     hideCommunity?: boolean;
+    showPinnedBadge?: boolean;
 }
 
 /* =========================================================================
@@ -70,6 +71,7 @@ const PostComponent = ({
     onEdit,
     isDetailView = false,
     hideCommunity = false,
+    showPinnedBadge = false,
 }: PostProps) => {
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
@@ -97,9 +99,12 @@ const PostComponent = ({
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [linkCopied, setLinkCopied] = useState(false);
     const copyTimerRef = useRef<number | null>(null);
-    const warningSig = `${post.id}:${Boolean(post.isSpoiler)}:${Boolean(post.isNsfw)}`;
+    const hasNsfwTag = Array.isArray(post.tags) && post.tags.some((tag) => tag.replace(/^#/, "").toLowerCase() === "nsfw");
+    const hasNsfwTitle = /\bnsfw\b/i.test(post.title || "");
+    const effectiveIsNsfw = Boolean(post.isNsfw || hasNsfwTag || hasNsfwTitle);
+    const warningSig = `${post.id}:${Boolean(post.isSpoiler)}:${effectiveIsNsfw}`;
     const [revealedSig, setRevealedSig] = useState<string | null>(null);
-    const isRevealed = !(post.isSpoiler || post.isNsfw) || revealedSig === warningSig;
+    const isRevealed = !(post.isSpoiler || effectiveIsNsfw) || revealedSig === warningSig;
     const [isContentExpanded, setIsContentExpanded] = useState(isDetailView);
 
     const getCommunityById = useCommunitiesStore((state) => state.getCommunityById);
@@ -118,6 +123,7 @@ const PostComponent = ({
         handleToggleSpoiler,
         handleToggleNsfw,
         handleTogglePin,
+        handleToggleLock,
     } = usePostOperations({
         post,
         onDelete,
@@ -316,19 +322,19 @@ const PostComponent = ({
                 }
             }}
             className={`
-                w-full border-none transition-all duration-150
+                w-full transition-colors duration-150
                 ${(showActionMenu || showShareMenu) ? "!overflow-visible z-[100]" : "z-0"}
                 ${!isDetailView && !showActionMenu && !showShareMenu ? "[content-visibility:auto] [contain-intrinsic-size:auto_360px]" : ""}
-                ${isFocused && !isDetailView ? "ring-2 ring-primary/60 shadow-lg rounded-[14px]" : ""}
+                ${isFocused && !isDetailView ? "ring-2 ring-primary/60 shadow-lg rounded-2xl" : ""}
                 ${isDetailView 
-                    ? "py-4 pb-5 mb-0 relative" 
-                    : "cursor-pointer group px-3.5 sm:px-4 py-4 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:rounded-[14px]"
+                    ? "py-4 pb-5 mb-0 relative border-none" 
+                    : "cursor-pointer group px-4 sm:px-5 py-4 relative bg-surface border border-border/80 rounded-2xl dark:bg-transparent dark:border-none dark:rounded-none dark:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 }
             `}
         >
             {/* Hover Background Layer (scales up smoothly on hover like YouTube cards) */}
             {!isDetailView && (
-                <div className="absolute inset-0 pointer-events-none rounded-[12px] sm:rounded-[16px] bg-black/[0.06] dark:bg-white/[0.08] opacity-0 scale-95 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 motion-reduce:transition-opacity motion-reduce:group-hover:scale-95 z-0" />
+                <div className="absolute inset-0 pointer-events-none rounded-2xl bg-slate-900/[0.025] dark:bg-white/[0.08] opacity-0 scale-98 dark:scale-95 transition-[opacity,transform] duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 motion-reduce:transition-opacity z-0" />
             )}
 
             <div className="relative z-10 w-full flex flex-col">
@@ -340,6 +346,7 @@ const PostComponent = ({
                     postCommunity={hideCommunity ? undefined : postCommunity}
                     gameTag={post.gameTag}
                     timeAgo={post.timeAgo || ""}
+                    timestamp={post.timestamp ?? (post as { createdAt?: string | number }).createdAt}
                     onAuthorClick={handleAuthorClick}
                     onCommunityClick={(e) => {
                         e?.stopPropagation();
@@ -349,6 +356,7 @@ const PostComponent = ({
                         }
                     }}
                     isOwner={isOwner}
+                    canDelete={isOwner || canPin}
                     showActionMenu={showActionMenu}
                     setShowActionMenu={setShowActionMenu}
                     setShowShareMenu={setShowShareMenu}
@@ -367,13 +375,16 @@ const PostComponent = ({
                         }
                         setShowReportModal(true);
                     }}
-                    allowComments={post.allowComments !== false && !post.locked}
+                    allowComments={post.allowComments !== false}
                     onToggleAllowComments={handleToggleAllowComments}
+                    locked={Boolean(post.locked)}
+                    onToggleLock={canPin ? handleToggleLock : undefined}
                     isSpoiler={post.isSpoiler}
                     onToggleSpoiler={handleToggleSpoiler}
                     isNsfw={post.isNsfw}
                     onToggleNsfw={handleToggleNsfw}
                     pinned={post.pinned}
+                    showPinnedBadge={showPinnedBadge}
                     onTogglePin={canPin ? handleTogglePin : undefined}
                     t={t}
                 />
@@ -383,7 +394,7 @@ const PostComponent = ({
                     title={post.title}
                     isDetailView={isDetailView}
                     isSpoiler={post.isSpoiler}
-                    isNsfw={post.isNsfw}
+                    isNsfw={effectiveIsNsfw}
                 />
 
                 {/* 3. Content (14–15px / 1.5 leading / max 3–5 lines / ...more) */}
@@ -404,9 +415,9 @@ const PostComponent = ({
                 {/* 4. Media (1 ảnh full width, 2 ảnh 50/50, 3+ gallery, radius 8–10px) */}
                 <PostMedia
                     images={post.images}
-                    files={post.files}
+                    isDetailView={isDetailView}
                     isSpoiler={post.isSpoiler}
-                    isNsfw={post.isNsfw}
+                    isNsfw={effectiveIsNsfw}
                     isRevealed={isRevealed}
                     onRevealWarning={(e) => {
                         e.stopPropagation();
@@ -438,7 +449,18 @@ const PostComponent = ({
                     allowComments={post.allowComments !== false && !post.locked}
                     onCommentClick={(e) => {
                         e.stopPropagation();
-                        if (!isDetailView) handleNavigate();
+                        if (!isDetailView) {
+                            handleNavigate();
+                            return;
+                        }
+                        const commentsEl = document.getElementById("post-comments");
+                        commentsEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        const composerInput = document.querySelector<HTMLTextAreaElement>(
+                            "[data-main-comment-input]"
+                        );
+                        if (composerInput) {
+                            window.setTimeout(() => composerInput.focus(), 200);
+                        }
                     }}
                     showShareMenu={showShareMenu}
                     setShowShareMenu={setShowShareMenu}

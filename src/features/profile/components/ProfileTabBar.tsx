@@ -1,40 +1,46 @@
-import { useRef, useState } from "react";
 import type { ProfileTab } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { TabBar } from "@/shared/components/ui/TabBar";
-import { ShareNetwork, DotsThreeVertical, Link as LinkIcon, Flag } from "@phosphor-icons/react";
+import { DropdownMenu, TabBar, type DropdownMenuItem } from "@/shared/components/ui";
+import { ShareNetwork, Link as LinkIcon, Flag, Prohibit } from "@phosphor-icons/react";
 import { toast } from "@/shared/store/useToastStore";
-import { useClickOutside } from "../hooks/useClickOutside";
 
 interface ProfileTabBarProps {
     activeTab: ProfileTab;
     onChange: (tab: ProfileTab) => void;
+    showCommunities?: boolean;
+    showAchievements?: boolean;
+    showGuestbook?: boolean;
     showBookmarks?: boolean;
     isOwnProfile?: boolean;
+    isBlocked?: boolean;
+    onReportUser?: () => void;
+    onBlockUser?: () => void;
     t: TranslateFn;
 }
 
 export const ProfileTabBar = ({
     activeTab,
     onChange,
+    showCommunities = true,
+    showAchievements = true,
+    showGuestbook = true,
     showBookmarks = true,
     isOwnProfile = false,
+    isBlocked = false,
+    onReportUser,
+    onBlockUser,
     t,
 }: ProfileTabBarProps) => {
     const tabs: { id: ProfileTab; label: string }[] = [
         { id: "posts", label: t("profile.tabs.posts") },
         { id: "games", label: t("profile.tabs.library") },
-        { id: "communities", label: t("profile.tabs.communities") },
+        ...(showCommunities ? [{ id: "communities" as ProfileTab, label: t("profile.tabs.communities") }] : []),
         { id: "friends", label: t("profile.friendsWidgetTitle") },
-        { id: "achievements", label: t("profile.tabs.achievements") },
-        { id: "guestbook", label: t("profile.guestbookTitle") },
+        ...(showAchievements ? [{ id: "achievements" as ProfileTab, label: t("profile.tabs.achievements") }] : []),
+        ...(showGuestbook ? [{ id: "guestbook" as ProfileTab, label: t("profile.guestbookTitle") }] : []),
         ...(showBookmarks ? [{ id: "bookmarks" as ProfileTab, label: t("common.bookmark") }] : []),
     ];
-
-    const [showOverflowMenu, setShowOverflowMenu] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
-    useClickOutside(menuRef, () => setShowOverflowMenu(false), showOverflowMenu);
 
     const handleShare = async () => {
         const url = window.location.href;
@@ -63,6 +69,39 @@ export const ProfileTabBar = ({
         }
     };
 
+    const overflowMenuItems: DropdownMenuItem[] = [
+        {
+            id: "copy-link",
+            label: t("profile.copyProfileLink"),
+            icon: <AppIcon icon={LinkIcon} className="text-text-muted w-4" />,
+            onClick: () => {
+                void handleShare();
+            },
+        },
+        {
+            id: "report-user",
+            label: t("profile.reportUser"),
+            icon: <AppIcon icon={Flag} className="w-4" />,
+            tone: "danger",
+            onClick: () => {
+                onReportUser?.();
+            },
+        },
+        ...(!isBlocked && onBlockUser
+            ? [
+                  {
+                      id: "block-user",
+                      label: t("profile.blockUser", { defaultValue: "Block user" }),
+                      icon: <AppIcon icon={Prohibit} className="w-4" />,
+                      tone: "danger" as const,
+                      onClick: () => {
+                          onBlockUser();
+                      },
+                  },
+              ]
+            : []),
+    ];
+
     return (
         <div className="sticky top-3 z-30 flex items-center justify-between gap-2 w-full">
             <TabBar
@@ -88,43 +127,13 @@ export const ProfileTabBar = ({
                         <AppIcon icon={ShareNetwork} className="text-sm" />
                     </button>
                 ) : (
-                    <div className="relative" ref={menuRef}>
-                        <button
-                            type="button"
-                            onClick={() => setShowOverflowMenu((v) => !v)}
-                            aria-label={t("profile.moreOptions")}
-                            className="w-9 h-9 rounded-full bg-surface/95 backdrop-blur-md shadow-md flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
-                        >
-                            <AppIcon icon={DotsThreeVertical} className="text-sm" />
-                        </button>
-
-                        {showOverflowMenu && (
-                            <div className="absolute right-0 top-full mt-2 w-48 bg-surface ring-1 ring-border-subtle rounded-xl p-1.5 z-50 animate-fade-in flex flex-col gap-0.5 shadow-2xl">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowOverflowMenu(false);
-                                        handleShare();
-                                    }}
-                                    className="flex items-center gap-2.5 px-3 py-2 w-full text-left text-xs font-semibold text-text hover:bg-surface-hover rounded-lg transition-colors cursor-pointer"
-                                >
-                                    <AppIcon icon={LinkIcon} className="text-text-muted w-4" />
-                                    <span>{t("profile.copyProfileLink")}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowOverflowMenu(false);
-                                        toast.info(t("profile.reportUser", { defaultValue: "Báo cáo người dùng" }));
-                                    }}
-                                    className="flex items-center gap-2.5 px-3 py-2 w-full text-left text-xs font-semibold text-accent-400 hover:bg-accent-500/12 rounded-lg transition-colors cursor-pointer"
-                                >
-                                    <AppIcon icon={Flag} className="w-4" />
-                                    <span>{t("profile.reportUser")}</span>
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                    <DropdownMenu
+                        items={overflowMenuItems}
+                        triggerVariant="vertical"
+                        triggerAriaLabel={t("profile.moreOptions")}
+                        triggerClassName="w-9 h-9 bg-surface/95 backdrop-blur-md shadow-md"
+                        menuClassName="w-48"
+                    />
                 )}
             </div>
         </div>

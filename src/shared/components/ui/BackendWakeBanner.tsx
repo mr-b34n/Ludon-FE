@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { CircleNotch as Loader2 } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
+import { Spinner } from "./Spinner";
 
 /**
  * Displays a subtle, non-blocking status pill when the backend (Render Free tier)
@@ -33,7 +33,7 @@ export const BackendWakeBanner = () => {
             aria-live="polite"
             className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-surface border border-border-strong shadow-lg text-xs font-medium text-text animate-slide-up"
         >
-            <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" />
+            <Spinner size={14} className="text-primary" />
             <span>{t("common.backendWaking")}</span>
         </div>
     );

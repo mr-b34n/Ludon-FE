@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { votesApi, bookmarksApi, type VoteType } from '@/shared/api';
+import { votesApi, bookmarksApi, postsApi, type PostPollDto, type VoteType } from '@/shared/api';
 import { QUERY_KEYS } from '@/shared/api/queries/queryKeys';
 
 export const usePostVoteInteraction = (postId: string | number) => {
@@ -64,6 +64,70 @@ export const useBookmarkInteraction = (postId: string | number) => {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
       void queryClient.invalidateQueries({ queryKey: ['bookmarks', 'check', 'post', String(postId)] });
+    },
+  });
+};
+
+function patchPostPollInUnknownData(data: unknown, targetPostId: string, poll: PostPollDto): unknown {
+  if (!data || typeof data !== 'object') return data;
+
+  if (Array.isArray(data)) {
+    let changed = false;
+    const next = data.map((item) => {
+      const patched = patchPostPollInUnknownData(item, targetPostId, poll);
+      if (patched !== item) changed = true;
+      return patched;
+    });
+    return changed ? next : data;
+  }
+
+  const record = data as Record<string, unknown>;
+
+  if ('pages' in record && Array.isArray(record.pages)) {
+    const nextPages = patchPostPollInUnknownData(record.pages, targetPostId, poll);
+    return nextPages === record.pages ? data : { ...record, pages: nextPages };
+  }
+
+  if ('data' in record && Array.isArray(record.data)) {
+    const nextData = patchPostPollInUnknownData(record.data, targetPostId, poll);
+    return nextData === record.data ? data : { ...record, data: nextData };
+  }
+
+  if ('items' in record && Array.isArray(record.items)) {
+    const nextItems = patchPostPollInUnknownData(record.items, targetPostId, poll);
+    return nextItems === record.items ? data : { ...record, items: nextItems };
+  }
+
+  if ('target' in record && record.target && typeof record.target === 'object') {
+    const nextTarget = patchPostPollInUnknownData(record.target, targetPostId, poll);
+    return nextTarget === record.target ? data : { ...record, target: nextTarget };
+  }
+
+  if ('id' in record && String(record.id) === targetPostId && ('poll' in record || record.type === 'poll')) {
+    return { ...record, poll };
+  }
+
+  return data;
+}
+
+export const useVotePollMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { suppressGlobalToast: true },
+    mutationFn: async ({ postId, optionIds }: { postId: string | number; optionIds: string[] }) => {
+      return postsApi.votePoll(postId, optionIds);
+    },
+    onSuccess: (updatedPoll, { postId }) => {
+      const pid = String(postId);
+      queryClient.setQueryData(QUERY_KEYS.postById(pid), (old: unknown) =>
+        patchPostPollInUnknownData(old, pid, updatedPoll)
+      );
+      queryClient.setQueriesData({ queryKey: ['posts'] }, (old: unknown) =>
+        patchPostPollInUnknownData(old, pid, updatedPoll)
+      );
+      queryClient.setQueriesData({ queryKey: ['bookmarks'] }, (old: unknown) =>
+        patchPostPollInUnknownData(old, pid, updatedPoll)
+      );
     },
   });
 };

@@ -12,7 +12,11 @@ export function extractFriendEntry(item: unknown, currentUserId?: string): Frien
     let targetUser: Record<string, unknown> | null = null;
     const friendshipId = typeof obj.id === "string" ? obj.id : undefined;
 
-    if (obj.user && typeof obj.user === "object") {
+    if (obj.friend && typeof obj.friend === "object") {
+        targetUser = obj.friend as Record<string, unknown>;
+    } else if (obj.blockedUser && typeof obj.blockedUser === "object") {
+        targetUser = obj.blockedUser as Record<string, unknown>;
+    } else if (obj.user && typeof obj.user === "object") {
         targetUser = obj.user as Record<string, unknown>;
     } else if (obj.requester && typeof obj.requester === "object" && obj.requesterId && obj.requesterId !== currentUserId) {
         targetUser = obj.requester as Record<string, unknown>;
@@ -35,6 +39,12 @@ export function extractFriendEntry(item: unknown, currentUserId?: string): Frien
     const avatar = (targetUser.avatarUrl || targetUser.avatar_url || targetUser.avatar) as string | undefined;
     const game = typeof targetUser.title === "string" ? targetUser.title : null;
 
+    const rawStatus = typeof targetUser.status === "string" ? targetUser.status.toLowerCase() : "offline";
+    const status: FriendEntry["status"] =
+        rawStatus === "online" || rawStatus === "in-game" || rawStatus === "offline"
+            ? rawStatus
+            : "offline";
+
     return {
         id: rawId,
         userId: typeof targetUser.id === "string" ? targetUser.id : undefined,
@@ -44,7 +54,7 @@ export function extractFriendEntry(item: unknown, currentUserId?: string): Frien
         avatar,
         logo: avatar || null,
         game,
-        status: "online",
+        status,
         isFriend: true,
     };
 }

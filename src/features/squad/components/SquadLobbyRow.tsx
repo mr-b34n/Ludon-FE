@@ -4,11 +4,10 @@ import {
     DiscordLogo,
     Globe,
     Trophy,
-    CircleNotch,
     SignIn,
     SignOut,
     Trash,
-    X,
+    UserMinus,
     ChatCircleDots,
     Crown,
     LockKey,
@@ -16,7 +15,7 @@ import {
     CaretDown,
 } from "@phosphor-icons/react";
 import type { SquadDto, UpdateSquadAccessDto } from "@/shared/api/types";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { Spinner, UserAvatar } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
 import { cn } from "@/shared/utils/cn";
@@ -97,7 +96,7 @@ const SquadDeleteControl: React.FC<SquadDeleteControlProps> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={handleCancelConfirm}
-                    className="h-7 px-2.5 rounded-full bg-white/10 hover:bg-white/16 text-white/80 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="h-7 px-2.5 rounded-full bg-slate-200/80 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/16 dark:text-white/80 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                     {cancelLabel}
                 </button>
@@ -121,10 +120,75 @@ const SquadDeleteControl: React.FC<SquadDeleteControlProps> = ({
             type="button"
             disabled={isBusy}
             onClick={handleStartConfirm}
-            className="h-7 px-3 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            className="h-7 px-3 rounded-full bg-rose-500/12 hover:bg-rose-500/20 text-rose-700 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
         >
             <Trash className="size-3.5" />
             <span>{deleteLabel}</span>
+        </button>
+    );
+};
+
+interface SquadKickControlProps {
+    memberName: string;
+    isBusy: boolean;
+    onConfirmKick: () => void;
+    kickLabel: string;
+    confirmLabel: string;
+    cancelLabel: string;
+    kickTitle: string;
+    kickAria: string;
+}
+
+const SquadKickControl: React.FC<SquadKickControlProps> = ({
+    memberName,
+    isBusy,
+    onConfirmKick,
+    kickLabel,
+    confirmLabel,
+    cancelLabel,
+    kickTitle,
+    kickAria,
+}) => {
+    const [confirming, setConfirming] = useState(false);
+
+    if (confirming) {
+        return (
+            <div className="inline-flex items-center gap-1 ml-0.5">
+                <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setConfirming(false)}
+                    className="h-5 px-2 rounded-full bg-slate-200/85 hover:bg-slate-200 text-slate-700 dark:bg-white/12 dark:hover:bg-white/20 dark:text-white/85 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                    {cancelLabel}
+                </button>
+                <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => {
+                        setConfirming(false);
+                        onConfirmKick();
+                    }}
+                    aria-label={kickAria}
+                    className="h-5 px-2 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                    {confirmLabel}
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => setConfirming(true)}
+            title={kickTitle}
+            aria-label={kickAria || memberName}
+            className="h-5 px-2 ml-0.5 rounded-full bg-rose-500/12 hover:bg-rose-500/22 text-rose-700 dark:bg-rose-500/18 dark:hover:bg-rose-500/30 dark:text-rose-300 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+        >
+            <UserMinus weight="bold" className="size-3" />
+            <span>{kickLabel}</span>
         </button>
     );
 };
@@ -147,11 +211,13 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
 }) => {
     const { t } = useTranslation();
 
+    const isLeader = Boolean(squad.isLeader || (currentUserId && squad.leaderId === currentUserId));
+    const isJoined = squad.isJoined || isLeader;
     const slots = buildSlotTelemetry(squad.memberCount, squad.maxMembers, squad.status);
     const voiceMeta = parseSquadVoiceMeta(squad.micRequired, squad.description, t, squad.voiceChannel);
 
     const handlePrimaryAction = () => {
-        if (squad.isJoined) {
+        if (isJoined) {
             onLeave(squad.id);
         } else if (squad.status === "open") {
             onJoin(squad.id);
@@ -165,7 +231,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                 squad.status === "closed" && "opacity-70"
             )}
         >
-            {/* Clean Color Backdrop (No Left Border Line, Zero Shadows) */}
+            {/* Unified Borderless Tonal Gradient Backdrop (No Border, No Left Stripe, Zero Shadows) */}
             <div className={cn("absolute inset-0 bg-gradient-to-r", visual.gradientClass)} aria-hidden="true" />
 
             {/* Collapsed Header: Clear 2-Zone Hierarchy (Left: Title + Clean Meta | Right: Slots + Flat Action) */}
@@ -179,39 +245,39 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                     {/* Focus Zone 1: Room Title (Primary) + Soft Game Name & Key Requirements */}
                     <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5 min-w-0">
-                            <h3 className="text-[15px] font-bold text-white truncate leading-snug">
+                            <h3 className="text-[15px] font-bold text-slate-900 dark:text-white truncate leading-snug">
                                 {squad.title}
                             </h3>
-                            {squad.isLeader && (
+                            {isLeader && (
                                 <Crown
-                                    className="size-3.5 text-amber-400 shrink-0"
+                                    className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0"
                                     weight="fill"
                                     aria-label={t("squad.row.leaderAria")}
                                 />
                             )}
                         </div>
 
-                        <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap text-xs text-white/60 font-medium">
-                            <span className="font-semibold text-white/75 truncate max-w-[180px]">
+                        <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap text-xs text-slate-700/85 dark:text-white/60 font-medium">
+                            <span className="font-semibold text-slate-900/90 dark:text-white/75 truncate max-w-[180px]">
                                 {squad.gameName}
                             </span>
 
-                            <span className="text-white/30" aria-hidden="true">•</span>
+                            <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
 
                             <span className="inline-flex items-center gap-1 shrink-0">
-                                <Globe className="size-3.5 text-sky-300" />
+                                <Globe className="size-3.5 text-sky-700 dark:text-sky-300" />
                                 <span>{squad.region}</span>
                             </span>
 
                             {voiceMeta.label && (
                                 <>
-                                    <span className="text-white/30" aria-hidden="true">•</span>
+                                    <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
                                     <span
                                         className={cn(
                                             "inline-flex items-center gap-1 shrink-0 font-semibold",
                                             voiceMeta.channel === "discord"
-                                                ? "text-indigo-300"
-                                                : "text-emerald-300"
+                                                ? "text-indigo-700 dark:text-indigo-300"
+                                                : "text-emerald-800 dark:text-emerald-300"
                                         )}
                                     >
                                         {voiceMeta.channel === "discord" ? (
@@ -226,8 +292,8 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
 
                             {squad.rankRequirement && (
                                 <>
-                                    <span className="text-white/30" aria-hidden="true">•</span>
-                                    <span className="inline-flex items-center gap-1 text-amber-300 shrink-0">
+                                    <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
+                                    <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300 shrink-0 font-semibold">
                                         <Trophy className="size-3.5" weight="fill" />
                                         <span className="max-w-[120px] truncate">{squad.rankRequirement}</span>
                                     </span>
@@ -236,8 +302,8 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
 
                             {slots.isClosed && (
                                 <>
-                                    <span className="text-white/30" aria-hidden="true">•</span>
-                                    <span className="text-white/45">{t("squad.row.closed")}</span>
+                                    <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
+                                    <span className="text-slate-600 dark:text-white/45">{t("squad.row.closed")}</span>
                                 </>
                             )}
                         </div>
@@ -251,7 +317,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                         <span
                             className={cn(
                                 "text-sm font-extrabold tabular-nums leading-none",
-                                slots.isFull ? "text-amber-300" : "text-white"
+                                slots.isFull ? "text-amber-700 dark:text-amber-300" : "text-slate-900 dark:text-white"
                             )}
                         >
                             {slots.filled}/{slots.total}
@@ -268,20 +334,20 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                                                 "w-2 h-1 rounded-full transition-colors",
                                                 filled
                                                     ? slots.isFull
-                                                        ? "bg-amber-400"
+                                                        ? "bg-amber-600 dark:bg-amber-400"
                                                         : "bg-primary"
-                                                    : "bg-white/20"
+                                                    : "bg-slate-900/15 dark:bg-white/20"
                                             )}
                                         />
                                     );
                                 })}
                             </div>
                         ) : (
-                            <div className="hidden sm:block w-12 h-1 rounded-full bg-white/20 overflow-hidden" aria-hidden="true">
+                            <div className="hidden sm:block w-12 h-1 rounded-full bg-slate-900/15 dark:bg-white/20 overflow-hidden" aria-hidden="true">
                                 <div
                                     className={cn(
                                         "h-full rounded-full transition-all",
-                                        slots.isFull ? "bg-amber-400" : "bg-primary"
+                                        slots.isFull ? "bg-amber-600 dark:bg-amber-400" : "bg-primary"
                                     )}
                                     style={{ width: `${slots.fillPercent}%` }}
                                 />
@@ -292,17 +358,17 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
 
                 {/* Focus Zone 3: Flat Action Button + Expand Toggle */}
                 <div className="flex items-center gap-1.5 shrink-0">
-                    {squad.isJoined ? (
+                    {isJoined ? (
                         <button
                             type="button"
                             disabled={isBusy}
                             onClick={handlePrimaryAction}
-                            className="h-8 px-3.5 rounded-full bg-white/12 hover:bg-rose-500/85 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                            className="h-8 px-3.5 rounded-full bg-slate-900/6 hover:bg-rose-600 text-slate-700 hover:text-white dark:bg-white/12 dark:hover:bg-rose-500/85 dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                         >
                             {isBusy ? (
-                                <CircleNotch className="size-3.5 animate-spin" />
+                                <Spinner size="xs" />
                             ) : (
-                                <SignOut className="size-3.5" />
+                                <SignOut weight="bold" className="size-3.5" />
                             )}
                             <span>{t("squad.row.leave")}</span>
                         </button>
@@ -314,14 +380,14 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                             className="h-8 px-4 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                         >
                             {isBusy ? (
-                                <CircleNotch className="size-3.5 animate-spin" />
+                                <Spinner size="xs" />
                             ) : (
                                 <SignIn className="size-3.5" weight="bold" />
                             )}
                             <span>{t("squad.row.join")}</span>
                         </button>
                     ) : (
-                        <span className="h-8 px-3 rounded-full bg-white/8 text-white/45 text-xs font-bold inline-flex items-center">
+                        <span className="h-8 px-3 rounded-full bg-slate-900/8 text-slate-600 dark:bg-white/8 dark:text-white/45 text-xs font-bold inline-flex items-center">
                             {slots.isClosed ? t("squad.row.closed") : t("squad.row.full")}
                         </span>
                     )}
@@ -332,37 +398,38 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                         aria-label={squad.title}
                         onClick={() => onToggleExpand(squad.id)}
                         className={cn(
-                            "size-7 rounded-full flex items-center justify-center text-white/45 hover:text-white transition-transform duration-200 cursor-pointer",
-                            isExpanded && "rotate-180 text-white"
+                            "size-7 rounded-full flex items-center justify-center text-slate-600/70 hover:text-slate-900 dark:text-white/45 dark:hover:text-white transition-transform duration-200 cursor-pointer",
+                            isExpanded && "rotate-180 text-slate-900 dark:text-white"
                         )}
                     >
-                        <CaretDown className="size-3.5" />
+                        <CaretDown weight="bold" className="size-3.5" />
                     </button>
                 </div>
             </div>
 
-            {/* Expanded Detail Panel: Access Info + Clean Member List */}
+            {/* Expanded Detail Panel: Translucent Wash Matching Dark Mode */}
             {isExpanded && (
                 <div
                     onClick={(e) => e.stopPropagation()}
-                    className="relative z-10 bg-black/30 px-4 sm:px-5 py-3.5 space-y-3"
+                    className="relative z-10 bg-slate-900/[0.045] dark:bg-black/30 px-4 sm:px-5 py-3.5 space-y-3"
                 >
                     {/* Private Discord Link / Room Code Panel */}
                     <SquadAccessPanel
                         squad={squad}
+                        isLeader={isLeader}
                         isBusy={isBusy}
                         onUpdateAccess={onUpdateAccess}
                     />
 
                     {voiceMeta.cleanDescription && (
-                        <p className="text-xs text-white/80 leading-relaxed max-w-2xl">
+                        <p className="text-xs text-slate-700 dark:text-white/80 leading-relaxed max-w-2xl">
                             {voiceMeta.cleanDescription}
                         </p>
                     )}
 
                     {/* Clean Inline Member List */}
                     <div className="space-y-2">
-                        <div className="flex items-center justify-between text-[11px] text-white/50 font-medium">
+                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-white/50 font-medium">
                             <span>
                                 {t("squad.row.currentMembers", {
                                     count: squad.memberCount,
@@ -372,80 +439,90 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                             <span>{formatTimeAgo(squad.createdAt, t)}</span>
                         </div>
 
-                        <div className="flex items-center flex-wrap gap-x-4 gap-y-2">
-                            {squad.members.map((member) => (
-                                <div key={member.userId} className="inline-flex items-center gap-1.5 text-xs">
-                                    <UserAvatar
-                                        src={member.avatarUrl}
-                                        name={member.name}
-                                        className="w-5 h-5"
-                                        textClassName="text-[9px]"
-                                    />
-                                    {member.username ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => onOpenProfile(member.username)}
-                                            className="font-semibold text-white/90 hover:text-sky-300 transition-colors cursor-pointer"
-                                        >
-                                            {member.name}
-                                        </button>
-                                    ) : (
-                                        <span className="font-semibold text-white/75">
-                                            {member.name}
-                                        </span>
-                                    )}
-                                    {member.role === "leader" && (
-                                        <Crown className="size-3 text-amber-400" weight="fill" />
-                                    )}
-                                    {squad.isLeader && member.userId !== currentUserId && (
-                                        <button
-                                            type="button"
-                                            disabled={isBusy}
-                                            onClick={() => onKick(squad.id, member.userId)}
-                                            title={t("squad.row.kickTitle")}
-                                            aria-label={t("squad.row.kickAria", { name: member.name })}
-                                            className="text-white/40 hover:text-rose-400 transition-colors cursor-pointer"
-                                        >
-                                            <X className="size-3" />
-                                        </button>
-                                    )}
-                                </div>
-                            ))}
+                        <div className="flex items-center flex-wrap gap-2">
+                            {squad.members.map((member) => {
+                                const canKickMember =
+                                    isLeader &&
+                                    member.role !== "leader" &&
+                                    member.userId !== squad.leaderId &&
+                                    member.userId !== currentUserId;
+                                return (
+                                    <div
+                                        key={member.userId}
+                                        className="inline-flex items-center gap-1.5 rounded-full bg-white/55 dark:bg-white/8 px-2.5 py-1 text-xs"
+                                    >
+                                        <UserAvatar
+                                            src={member.avatarUrl}
+                                            name={member.name}
+                                            className="w-5 h-5"
+                                            textClassName="text-[9px]"
+                                        />
+                                        {member.username ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => onOpenProfile(member.username)}
+                                                className="font-semibold text-slate-900 hover:text-primary dark:text-white/90 dark:hover:text-sky-300 transition-colors cursor-pointer"
+                                            >
+                                                {member.name}
+                                            </button>
+                                        ) : (
+                                            <span className="font-semibold text-slate-700 dark:text-white/75">
+                                                {member.name}
+                                            </span>
+                                        )}
+                                        {member.role === "leader" && (
+                                            <Crown className="size-3 text-amber-600 dark:text-amber-400" weight="fill" />
+                                        )}
+                                        {canKickMember && (
+                                            <SquadKickControl
+                                                memberName={member.name}
+                                                isBusy={isBusy}
+                                                onConfirmKick={() => onKick(squad.id, member.userId)}
+                                                kickLabel={t("squad.row.kickButton")}
+                                                confirmLabel={t("squad.row.kickConfirm")}
+                                                cancelLabel={t("squad.row.cancel")}
+                                                kickTitle={t("squad.row.kickTitle")}
+                                                kickAria={t("squad.row.kickAria", { name: member.name })}
+                                            />
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 
                     {/* Flat Secondary Actions */}
-                    {((!squad.isLeader && currentUserId) || squad.isLeader) && (
+                    {((!isLeader && currentUserId) || isLeader) && (
                         <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                            {!squad.isLeader && currentUserId ? (
+                            {!isLeader && currentUserId ? (
                                 <button
                                     type="button"
                                     onClick={() => onMessageLeader(squad.leaderId)}
-                                    className="h-7 px-3 rounded-full bg-white/10 hover:bg-white/16 text-xs font-semibold text-white/85 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    className="h-7 px-3 rounded-full bg-slate-200/75 hover:bg-slate-200 text-slate-800 dark:bg-white/10 dark:hover:bg-white/16 text-xs font-semibold dark:text-white/85 dark:hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
-                                    <ChatCircleDots className="size-3.5 text-sky-300" />
+                                    <ChatCircleDots className="size-3.5 text-primary dark:text-sky-300" />
                                     <span>{t("squad.row.messageLeader")}</span>
                                 </button>
                             ) : (
                                 <span />
                             )}
 
-                            {squad.isLeader && (
+                            {isLeader && (
                                 <div className="flex items-center gap-2 ml-auto">
                                     <button
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => onToggleStatus(squad)}
-                                        className="h-7 px-3 rounded-full bg-white/10 hover:bg-white/16 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                        className="h-7 px-3 rounded-full bg-slate-200/75 hover:bg-slate-200 text-slate-800 dark:bg-white/10 dark:hover:bg-white/16 text-xs font-semibold dark:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                                     >
                                         {squad.status === "closed" ? (
                                             <>
-                                                <LockKeyOpen className="size-3.5 text-emerald-400" />
+                                                <LockKeyOpen className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                                 <span>{t("squad.row.reopenLobby")}</span>
                                             </>
                                         ) : (
                                             <>
-                                                <LockKey className="size-3.5 text-amber-400" />
+                                                <LockKey className="size-3.5 text-amber-600 dark:text-amber-400" />
                                                 <span>{t("squad.row.closeLobby")}</span>
                                             </>
                                         )}

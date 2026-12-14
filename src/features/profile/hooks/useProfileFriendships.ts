@@ -170,7 +170,11 @@ export function useProfileFriendships({
         );
     }, [isOwnProfile, blockedUsersList, targetUserId, targetUserHandle, targetUserName]);
 
-    const [localPendingSent, setLocalPendingSent] = useState(false);
+    const [localPendingSentTarget, setLocalPendingSentTarget] = useState<string | null>(null);
+    const localPendingSent = Boolean(targetUserId && localPendingSentTarget === targetUserId);
+    const setLocalPendingSent = (sent: boolean) => {
+        setLocalPendingSentTarget(sent && targetUserId ? targetUserId : null);
+    };
 
     const isFriendActionLoading =
         sendFriendRequestMutation.isPending ||

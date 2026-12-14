@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { EmptyState, SearchInput, Skeleton, TabBar, UserAvatar, type TabBarItem } from "@/shared/components/ui";
 import {
     Users,
     UserPlus,
@@ -14,7 +14,7 @@ import {
     X,
     PaperPlaneRight,
 } from "@phosphor-icons/react";
-import { useClickOutside } from "../../hooks/useClickOutside";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { getStatusDotClass } from "../../utils/profileHelpers";
 import type { FriendEntry, FriendRequest } from "../../types";
 
@@ -77,7 +77,7 @@ const FriendCardMenu = ({
             >
                 <AppIcon icon={UserCheck} />
                 <span>{t("profile.friendAdded")}</span>
-                <AppIcon icon={CaretDown} className={`text-[10px] transition-transform ml-0.5 ${open ? "rotate-180" : ""}`} />
+                <AppIcon weight="bold" icon={CaretDown} className={`text-[10px] transition-transform ml-0.5 ${open ? "rotate-180" : ""}`} />
             </button>
             {open && (
                 <div className="absolute right-0 bottom-full mb-1.5 w-48 bg-surface ring-1 ring-border-subtle rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 animate-fade-in text-left">
@@ -206,10 +206,10 @@ export const FriendsTab = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 animate-fade-in">
                 {[1, 2, 3, 4].map((i) => (
                     <div key={i} className="bg-surface rounded-2xl p-4 flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-full skeleton-fb shrink-0" />
+                        <Skeleton className="w-12 h-12 rounded-full shrink-0" />
                         <div className="flex flex-col gap-1.5 flex-1">
-                            <div className="h-4 w-28 rounded-lg skeleton-fb" />
-                            <div className="h-3 w-20 rounded-lg skeleton-fb" />
+                            <Skeleton className="h-4 w-28 rounded-lg" />
+                            <Skeleton className="h-3 w-20 rounded-lg" />
                         </div>
                     </div>
                 ))}
@@ -217,93 +217,62 @@ export const FriendsTab = ({
         );
     }
 
+    const subTabItems: TabBarItem<"list" | "requests" | "outgoing" | "blocked">[] = [
+        {
+            id: "list",
+            label: t("profile.friendsWidgetTitle"),
+            icon: <AppIcon icon={Users} />,
+            badge: friends.length,
+        },
+        ...(isOwnProfile
+            ? [
+                  {
+                      id: "requests" as const,
+                      label: t("profile.friendRequests"),
+                      icon: <AppIcon icon={UserPlus} />,
+                      badge: requests.length,
+                  },
+                  {
+                      id: "outgoing" as const,
+                      label: t("profile.outgoingRequests"),
+                      icon: <AppIcon icon={PaperPlaneRight} className="text-[11px]" />,
+                      badge: outgoingRequests.length,
+                  },
+                  ...(blockedUsers.length > 0
+                      ? [
+                            {
+                                id: "blocked" as const,
+                                label: t("profile.blockedUsers"),
+                                icon: <AppIcon icon={Prohibit} className="text-[11px]" />,
+                                badge: blockedUsers.length,
+                            },
+                        ]
+                      : []),
+              ]
+            : []),
+    ];
+
     return (
         <div className="flex flex-col gap-4 animate-fade-in">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1 bg-surface p-1.5 rounded-2xl tabular-nums">
-                    <button
-                        type="button"
-                        onClick={() => setSubTab("list")}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                            activeSubTab === "list"
-                                ? "bg-primary text-white font-bold"
-                                : "text-text-muted hover:text-text hover:bg-surface-hover"
-                        }`}
-                    >
-                        <AppIcon icon={Users} />
-                        <span>{t("profile.friendsWidgetTitle")} ({friends.length})</span>
-                    </button>
-
-                    {isOwnProfile && (
-                        <>
-                            <button
-                                type="button"
-                                onClick={() => setSubTab("requests")}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                                    activeSubTab === "requests"
-                                        ? "bg-primary text-white font-bold"
-                                        : "text-text-muted hover:text-text hover:bg-surface-hover"
-                                }`}
-                            >
-                                <AppIcon icon={UserPlus} />
-                                <span>{t("profile.friendRequests")} ({requests.length})</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setSubTab("outgoing")}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                                    activeSubTab === "outgoing"
-                                        ? "bg-primary text-white font-bold"
-                                        : "text-text-muted hover:text-text hover:bg-surface-hover"
-                                }`}
-                            >
-                                <AppIcon icon={PaperPlaneRight} className="text-[11px]" />
-                                <span>{t("profile.outgoingRequests")} ({outgoingRequests.length})</span>
-                            </button>
-
-                            {blockedUsers.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSubTab("blocked")}
-                                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                                        activeSubTab === "blocked"
-                                            ? "bg-primary text-white font-bold"
-                                            : "text-text-muted hover:text-text hover:bg-surface-hover"
-                                    }`}
-                                >
-                                    <AppIcon icon={Prohibit} className="text-[11px]" />
-                                    <span>{t("profile.blockedUsers")} ({blockedUsers.length})</span>
-                                </button>
-                            )}
-                        </>
-                    )}
-                </div>
+                <TabBar
+                    items={subTabItems}
+                    value={activeSubTab}
+                    onChange={setSubTab}
+                    ariaLabel={t("profile.friendsWidgetTitle")}
+                    variant="segmented"
+                    layout="wrap"
+                    className="bg-surface p-1.5 rounded-2xl"
+                />
 
                 {activeSubTab === "list" && (
-                    <div className="relative flex-1 sm:max-w-xs">
-                        <AppIcon
-                            icon={MagnifyingGlass}
-                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-faint text-xs pointer-events-none"
-                        />
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder={t("profile.searchFriends")}
-                            className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-surface text-text placeholder:text-text-faint text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
-                        />
-                        {search && (
-                            <button
-                                type="button"
-                                onClick={() => setSearch("")}
-                                aria-label={t("common.clear", { defaultValue: "Xóa" })}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-faint hover:text-text cursor-pointer"
-                            >
-                                <AppIcon icon={X} className="text-xs" />
-                            </button>
-                        )}
-                    </div>
+                    <SearchInput
+                        value={search}
+                        onChange={setSearch}
+                        placeholder={t("profile.searchFriends")}
+                        className="flex-1 sm:max-w-xs bg-surface border-0"
+                        inputClassName="py-2.5 text-xs font-medium"
+                    />
                 )}
             </div>
 
@@ -330,24 +299,14 @@ export const FriendsTab = ({
                                         }}
                                         className={`flex items-center gap-3 min-w-0 group flex-1 ${routeParam ? "cursor-pointer" : "cursor-default"}`}
                                     >
-                                        <div className="relative shrink-0">
-                                            <UserAvatar
-                                                src={f.logo || f.avatar}
-                                                name={f.name || f.handle || t("profile.defaultGamerName")}
-                                                className="w-12 h-12 rounded-full object-cover"
-                                                textClassName="text-base font-bold"
-                                            />
-                                            <span
-                                                className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full ring-2 ring-surface ${getStatusDotClass(f.status)}`}
-                                                title={
-                                                    f.status === "online"
-                                                        ? t("profile.statusOnline")
-                                                        : f.status === "in-game"
-                                                        ? t("profile.statusInGame")
-                                                        : t("profile.statusOffline")
-                                                }
-                                            />
-                                        </div>
+                                        <UserAvatar
+                                            src={f.logo || f.avatar}
+                                            name={f.name || f.handle || t("profile.defaultGamerName")}
+                                            className="w-12 h-12 rounded-full object-cover"
+                                            textClassName="text-base font-bold"
+                                            status={f.status === "online" ? "online" : "offline"}
+                                            statusClassName={`w-3.5 h-3.5 ${getStatusDotClass(f.status)}`}
+                                        />
                                         <div className="flex flex-col min-w-0">
                                             <h4 className="font-bold text-text text-sm leading-tight truncate group-hover:text-primary transition-colors">
                                                 {f.name}
@@ -402,19 +361,19 @@ export const FriendsTab = ({
                             );
                         })
                     ) : (
-                        <div className="col-span-full bg-surface rounded-2xl p-12 text-center text-text-muted text-xs flex flex-col items-center gap-2.5">
-                            <div className="w-12 h-12 rounded-2xl bg-surface-inner flex items-center justify-center text-text-faint text-xl">
-                                <AppIcon icon={search.trim() ? MagnifyingGlass : Users} />
-                            </div>
-                            <span className="text-sm font-bold text-text">
-                                {search.trim()
+                        <EmptyState
+                            className="col-span-full"
+                            icon={<AppIcon icon={search.trim() ? MagnifyingGlass : Users} />}
+                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
+                            title={
+                                search.trim()
                                     ? t("profile.noFriendsMatched", {
                                           query: search.trim(),
                                           defaultValue: `Không tìm thấy bạn bè khớp "${search.trim()}"`,
                                       })
-                                    : t("profile.noFriendsFound")}
-                            </span>
-                        </div>
+                                    : t("profile.noFriendsFound")
+                            }
+                        />
                     )}
                 </div>
             )}
@@ -483,12 +442,12 @@ export const FriendsTab = ({
                             </div>
                         ))
                     ) : (
-                        <div className="col-span-full bg-surface rounded-2xl p-12 text-center text-text-muted text-xs flex flex-col items-center gap-2.5">
-                            <div className="w-12 h-12 rounded-2xl bg-surface-inner flex items-center justify-center text-text-faint text-xl">
-                                <AppIcon icon={UserPlus} />
-                            </div>
-                            <span className="text-sm font-bold text-text">{t("profile.noFriendRequests")}</span>
-                        </div>
+                        <EmptyState
+                            className="col-span-full"
+                            icon={<AppIcon icon={UserPlus} />}
+                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
+                            title={t("profile.noFriendRequests")}
+                        />
                     )}
                 </div>
             )}
@@ -544,14 +503,12 @@ export const FriendsTab = ({
                             </div>
                         ))
                     ) : (
-                        <div className="col-span-full bg-surface rounded-2xl p-12 text-center text-text-muted text-xs flex flex-col items-center gap-2.5">
-                            <div className="w-12 h-12 rounded-2xl bg-surface-inner flex items-center justify-center text-text-faint text-xl">
-                                <AppIcon icon={PaperPlaneRight} />
-                            </div>
-                            <span className="text-sm font-bold text-text">
-                                {t("profile.noOutgoingRequests", { defaultValue: "Không có lời mời nào đã gửi" })}
-                            </span>
-                        </div>
+                        <EmptyState
+                            className="col-span-full"
+                            icon={<AppIcon icon={PaperPlaneRight} />}
+                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
+                            title={t("profile.noOutgoingRequests", { defaultValue: "Không có lời mời nào đã gửi" })}
+                        />
                     )}
                 </div>
             )}
@@ -594,12 +551,12 @@ export const FriendsTab = ({
                             </div>
                         ))
                     ) : (
-                        <div className="col-span-full bg-surface rounded-2xl p-12 text-center text-text-muted text-xs flex flex-col items-center gap-2.5">
-                            <div className="w-12 h-12 rounded-2xl bg-surface-inner flex items-center justify-center text-text-faint text-xl">
-                                <AppIcon icon={Prohibit} />
-                            </div>
-                            <span className="text-sm font-bold text-text">{t("profile.noBlockedUsers")}</span>
-                        </div>
+                        <EmptyState
+                            className="col-span-full"
+                            icon={<AppIcon icon={Prohibit} />}
+                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
+                            title={t("profile.noBlockedUsers")}
+                        />
                     )}
                 </div>
             )}

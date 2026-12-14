@@ -104,7 +104,7 @@ export function SearchCommunitiesSection({
                                     : "bg-surface-inner hover:bg-surface-hover text-text"
                             }`}
                         >
-                            {comm.joined ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                            {comm.joined ? <Check weight="bold" className="w-3 h-3" /> : <Plus weight="bold" className="w-3 h-3" />}
                             <span className="hidden sm:inline">
                                 {joinLabel}
                             </span>

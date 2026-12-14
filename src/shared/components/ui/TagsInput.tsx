@@ -1,16 +1,29 @@
 import React, { useState, useRef } from "react";
-import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { X as faXmark } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
+import { cn } from "@/shared/utils/cn";
 
 export interface TagsInputProps {
     tags: string[];
     onChange: (tags: string[]) => void;
+    maxTags?: number;
+    placeholder?: string;
+    addMorePlaceholder?: string;
+    className?: string;
+    disabled?: boolean;
 }
 
+/**
+ * Shared interactive hashtag/chip input supporting Enter/comma/space, paste splitting, and Backspace delete.
+ */
 export const TagsInput: React.FC<TagsInputProps> = ({
     tags,
     onChange,
+    maxTags = 10,
+    placeholder,
+    addMorePlaceholder,
+    className,
+    disabled = false,
 }) => {
     const { t } = useTranslation();
     const [inputValue, setInputValue] = useState("");
@@ -26,7 +39,7 @@ export const TagsInput: React.FC<TagsInputProps> = ({
             setInputValue("");
             return;
         }
-        if (tags.length >= 10 && !tags.includes(cleaned)) {
+        if (tags.length >= maxTags && !tags.includes(cleaned)) {
             return;
         }
         if (!tags.includes(cleaned)) {
@@ -59,20 +72,20 @@ export const TagsInput: React.FC<TagsInputProps> = ({
                 .split(/[, \s]+/)
                 .map((s) => s.trim().replace(/^#+/, "").toLowerCase())
                 .filter(Boolean);
-            const merged = Array.from(new Set([...tags, ...items])).slice(0, 10);
+            const merged = Array.from(new Set([...tags, ...items])).slice(0, maxTags);
             onChange(merged);
             setInputValue("");
         }
     };
 
     const removeTag = (tagToRemove: string) => {
-        onChange(tags.filter((t) => t !== tagToRemove));
+        onChange(tags.filter((tag) => tag !== tagToRemove));
     };
 
     return (
         <div
-            onClick={() => inputRef.current?.focus()}
-            className="flex flex-wrap items-center gap-1.5 py-0.5 cursor-text"
+            onClick={() => !disabled && inputRef.current?.focus()}
+            className={cn("flex flex-wrap items-center gap-1.5 py-0.5 cursor-text", className)}
         >
             {tags.map((tag) => (
                 <span
@@ -81,24 +94,27 @@ export const TagsInput: React.FC<TagsInputProps> = ({
                 >
                     <span className="text-primary/70 font-semibold">#</span>
                     <span>{tag}</span>
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            removeTag(tag);
-                        }}
-                        className="text-text-faint group-hover:text-text-muted hover:text-rose-400 p-0.5 rounded cursor-pointer transition-colors"
-                        title={t("feed.removeTag")}
-                        aria-label={t("feed.removeTag")}
-                    >
-                        <FontAwesomeIcon icon={faXmark} className="text-[9px]" />
-                    </button>
+                    {!disabled && (
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                removeTag(tag);
+                            }}
+                            className="text-text-faint group-hover:text-text-muted hover:text-rose-400 p-0.5 rounded cursor-pointer transition-colors"
+                            title={t("feed.removeTag")}
+                            aria-label={t("feed.removeTag")}
+                        >
+                            <X size={10} weight="bold" />
+                        </button>
+                    )}
                 </span>
             ))}
             <input
                 ref={inputRef}
                 type="text"
                 value={inputValue}
+                disabled={disabled}
                 spellCheck={false}
                 autoCorrect="off"
                 onChange={(e) => setInputValue(e.target.value)}
@@ -107,16 +123,20 @@ export const TagsInput: React.FC<TagsInputProps> = ({
                 onPaste={handlePaste}
                 placeholder={
                     tags.length === 0
-                        ? t('feed.tagsPlaceholder')
-                        : tags.length >= 10
-                        ? "10/10"
-                        : t('feed.addMoreTags')
+                        ? (placeholder ?? t("feed.tagsPlaceholder"))
+                        : tags.length >= maxTags
+                          ? `${maxTags}/${maxTags}`
+                          : (addMorePlaceholder ?? t("feed.addMoreTags"))
                 }
-                className="bg-transparent border-none outline-none text-xs text-text placeholder:text-text-faint/35 min-w-[90px] flex-1 py-0.5 focus:ring-0"
+                className="bg-transparent border-none outline-none text-xs text-text placeholder:text-text-faint/35 min-w-[90px] flex-1 py-0.5 focus:ring-0 disabled:opacity-50"
             />
-            {tags.length >= 8 && (
-                <span className={`text-[10px] font-mono shrink-0 ${tags.length >= 10 ? "text-amber-400" : "text-text-faint"}`}>
-                    {tags.length}/10
+            {tags.length >= Math.max(1, maxTags - 2) && (
+                <span
+                    className={`text-[10px] font-mono shrink-0 ${
+                        tags.length >= maxTags ? "text-amber-400" : "text-text-faint"
+                    }`}
+                >
+                    {tags.length}/{maxTags}
                 </span>
             )}
         </div>

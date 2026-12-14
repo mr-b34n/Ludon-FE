@@ -56,3 +56,26 @@ export const GameGridSkeleton: React.FC<{ count?: number }> = ({ count = 6 }) =>
         </div>
     );
 };
+
+export const LibraryListSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => {
+    return (
+        <div className="w-full pb-16 flex flex-col gap-2.5 animate-fade-in">
+            {Array.from({ length: count }).map((_, idx) => (
+                <div
+                    key={`lib-skel-${idx}`}
+                    className="w-full flex items-center gap-3 sm:gap-4 rounded-xl bg-surface-inner/60 p-2.5 sm:p-3"
+                >
+                    <Skeleton className="w-24 sm:w-32 aspect-[16/9] shrink-0 rounded-lg" />
+                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                        <Skeleton className="h-4 w-48 max-w-full rounded-md" />
+                        <Skeleton className="h-3 w-36 rounded" />
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <Skeleton className="h-7 w-14 rounded-full" />
+                        <Skeleton className="h-7 w-8 rounded-lg" />
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+};

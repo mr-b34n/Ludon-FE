@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import { SlidersHorizontal, Check } from "@phosphor-icons/react";
 import type { SquadStatus } from "@/shared/api/types";
+import { FilterChips, type FilterChipItem } from "@/shared/components/ui";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import { SQUAD_REGIONS, type SquadVoiceOption } from "../utils/squadHelpers";
@@ -45,23 +47,33 @@ export const SquadFilterPopover: React.FC<SquadFilterPopoverProps> = ({
     const { t } = useTranslation();
     const popoverRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        if (!isOpen) return;
-        const handleOutside = (e: MouseEvent) => {
-            if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-                onOpenChange(false);
-            }
-        };
-        const handleKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onOpenChange(false);
-        };
-        document.addEventListener("mousedown", handleOutside);
-        document.addEventListener("keydown", handleKey);
-        return () => {
-            document.removeEventListener("mousedown", handleOutside);
-            document.removeEventListener("keydown", handleKey);
-        };
-    }, [isOpen, onOpenChange]);
+    const handleClose = useCallback(() => onOpenChange(false), [onOpenChange]);
+    useClickOutside(popoverRef, handleClose, isOpen);
+
+    const regionItems = useMemo<FilterChipItem<string>[]>(
+        () =>
+            SQUAD_REGIONS.map((region) => ({
+                id: region,
+                label: region === "ALL" ? t("squad.toolbar.allRegions") : region,
+                activeClassName: "bg-primary text-white border-transparent",
+            })),
+        [t]
+    );
+
+    const voiceItems = useMemo<FilterChipItem<"" | SquadVoiceOption>[]>(
+        () =>
+            VOICE_FILTER_OPTIONS.map((opt) => ({
+                id: opt.value,
+                label: t(opt.labelKey),
+                activeClassName:
+                    opt.value === "discord"
+                        ? "bg-indigo-500 text-white border-transparent"
+                        : opt.value === "game"
+                          ? "bg-emerald-500 text-white border-transparent"
+                          : "bg-primary text-white border-transparent",
+            })),
+        [t]
+    );
 
     const resetSecondaryFilters = () => {
         onStatusFilterChange("");
@@ -84,7 +96,7 @@ export const SquadFilterPopover: React.FC<SquadFilterPopoverProps> = ({
                         : "bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text"
                 )}
             >
-                <SlidersHorizontal className="size-3.5" />
+                <SlidersHorizontal weight="bold" className="size-3.5" />
                 {activeFilterCount > 0 && (
                     <span className="text-[11px] font-bold tabular-nums">{activeFilterCount}</span>
                 )}
@@ -124,7 +136,7 @@ export const SquadFilterPopover: React.FC<SquadFilterPopoverProps> = ({
                                     >
                                         <span>{t(opt.labelKey)}</span>
                                         {active && (
-                                            <Check className="size-3.5 text-primary dark:text-sky-400" />
+                                            <Check weight="bold" className="size-3.5 text-primary dark:text-sky-400" />
                                         )}
                                     </button>
                                 );
@@ -136,56 +148,26 @@ export const SquadFilterPopover: React.FC<SquadFilterPopoverProps> = ({
                         <span className="text-[11px] font-bold text-text-muted dark:text-white/60 block">
                             {t("squad.toolbar.regionHeading")}
                         </span>
-                        <div className="flex flex-wrap gap-1.5">
-                            {SQUAD_REGIONS.map((region) => {
-                                const active = regionFilter === region;
-                                return (
-                                    <button
-                                        key={region}
-                                        type="button"
-                                        onClick={() => onRegionFilterChange(region)}
-                                        className={cn(
-                                            "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer",
-                                            active
-                                                ? "bg-primary text-white"
-                                                : "bg-surface-inner text-text-muted hover:bg-surface-hover hover:text-text dark:bg-white/8 dark:text-white/75 dark:hover:bg-white/14 dark:hover:text-white"
-                                        )}
-                                    >
-                                        {region === "ALL" ? t("squad.toolbar.allRegions") : region}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        <FilterChips
+                            items={regionItems}
+                            value={regionFilter}
+                            onChange={onRegionFilterChange}
+                            ariaLabel={t("squad.toolbar.regionHeading")}
+                            chipClassName="py-1 text-[11px]"
+                        />
                     </div>
 
                     <div className="space-y-1.5">
                         <span className="text-[11px] font-bold text-text-muted dark:text-white/60 block">
                             {t("squad.toolbar.voiceHeading")}
                         </span>
-                        <div className="flex flex-wrap gap-1.5">
-                            {VOICE_FILTER_OPTIONS.map((opt) => {
-                                const active = voiceFilter === opt.value;
-                                return (
-                                    <button
-                                        key={opt.value || "all"}
-                                        type="button"
-                                        onClick={() => onVoiceFilterChange(opt.value)}
-                                        className={cn(
-                                            "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer",
-                                            active
-                                                ? opt.value === "discord"
-                                                    ? "bg-indigo-500 text-white"
-                                                    : opt.value === "game"
-                                                      ? "bg-emerald-500 text-white"
-                                                      : "bg-primary text-white"
-                                                : "bg-surface-inner text-text-muted hover:bg-surface-hover hover:text-text dark:bg-white/8 dark:text-white/75 dark:hover:bg-white/14 dark:hover:text-white"
-                                        )}
-                                    >
-                                        {t(opt.labelKey)}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        <FilterChips
+                            items={voiceItems}
+                            value={voiceFilter}
+                            onChange={onVoiceFilterChange}
+                            ariaLabel={t("squad.toolbar.voiceHeading")}
+                            chipClassName="py-1 text-[11px]"
+                        />
                     </div>
                 </div>
             )}

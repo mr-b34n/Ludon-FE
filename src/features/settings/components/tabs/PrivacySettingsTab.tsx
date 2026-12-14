@@ -9,12 +9,18 @@ import {
     UserCheck,
     Chat as MessageSquare,
     At as AtSign,
-    CircleNotch as Loader2,
 } from '@phosphor-icons/react';
 import { useTranslation } from '@/shared/hooks/useTranslate';
-import { Switch } from '@/shared/components/ui/switch';
-import { Button } from '@/shared/components/ui/button';
-import { UserAvatar } from '@/shared/components/ui/UserAvatar';
+import {
+    Switch,
+    Button,
+    UserAvatar,
+    SectionHeader,
+    SettingRow,
+    Spinner,
+    EmptyState,
+    Badge,
+} from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import type { BlockedUser } from '../../types';
 
@@ -71,14 +77,10 @@ export function PrivacySettingsTab({
         <div className="space-y-8 animate-tab-enter">
             {/* Profile Visibility Cards */}
             <div className="space-y-3.5">
-                <div>
-                    <h3 className="text-xs font-extrabold text-text uppercase tracking-wider">
-                        {t('settings.privacy.profileVisibility', { defaultValue: 'Quyền xem Hồ sơ cá nhân' })}
-                    </h3>
-                    <p className="text-xs text-text-muted mt-0.5">
-                        {t('settings.privacy.profileVisibilityDesc', { defaultValue: 'Ai có quyền truy cập trang thông tin cá nhân của bạn' })}
-                    </p>
-                </div>
+                <SectionHeader
+                    title={t('settings.privacy.profileVisibility', { defaultValue: 'Quyền xem Hồ sơ cá nhân' })}
+                    subtitle={t('settings.privacy.profileVisibilityDesc', { defaultValue: 'Ai có quyền truy cập trang thông tin cá nhân của bạn' })}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     {visibilityOptions.map((opt) => {
@@ -129,123 +131,95 @@ export function PrivacySettingsTab({
             </div>
 
             {/* Online Status Toggle */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner shadow-sm flex items-start sm:items-center justify-between gap-4">
-                <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="size-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-                        <Eye className="size-4.5" />
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                            <span className="text-xs font-bold text-text">
-                                {t('settings.privacy.onlineStatus', { defaultValue: 'Cho phép hiển thị trạng thái hoạt động' })}
-                            </span>
-                            <span
-                                className={cn(
-                                    "px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5",
-                                    privacy.onlineStatus
-                                        ? "bg-emerald-500/15 text-emerald-400"
-                                        : "bg-surface text-text-muted"
-                                )}
-                            >
-                                <span
-                                    className={cn(
-                                        "size-1.5 rounded-full",
-                                        privacy.onlineStatus ? "bg-emerald-400 animate-pulse" : "bg-text-faint"
-                                    )}
-                                />
-                                <span>
-                                    {privacy.onlineStatus
-                                        ? t('settings.privacy.statusEnabled', { defaultValue: 'Đang bật' })
-                                        : t('settings.privacy.statusDisabled', { defaultValue: 'Đã tắt' })}
-                                </span>
-                            </span>
-                        </div>
-                        <p className="text-[11px] text-text-muted leading-relaxed">
-                            {t('settings.privacy.onlineStatusDesc', { defaultValue: 'Cho phép người dùng khác nhìn thấy bạn đang hoạt động trên hệ thống' })}
-                        </p>
-                    </div>
-                </div>
-
-                <Switch
-                    checked={privacy.onlineStatus}
-                    onCheckedChange={(checked) =>
-                        onUpdatePrivacy({ ...privacy, onlineStatus: checked })
-                    }
-                    aria-label={t('settings.privacy.onlineStatus', { defaultValue: 'Cho phép hiển thị trạng thái hoạt động' })}
-                />
-            </div>
+            <SettingRow
+                title={
+                    <span className="inline-flex items-center gap-2.5 flex-wrap">
+                        <span>{t('settings.privacy.onlineStatus', { defaultValue: 'Cho phép hiển thị trạng thái hoạt động' })}</span>
+                        <Badge
+                            variant={privacy.onlineStatus ? 'success' : 'neutral'}
+                            size="xs"
+                            dot
+                        >
+                            {privacy.onlineStatus
+                                ? t('settings.privacy.statusEnabled', { defaultValue: 'Đang bật' })
+                                : t('settings.privacy.statusDisabled', { defaultValue: 'Đã tắt' })}
+                        </Badge>
+                    </span>
+                }
+                description={t('settings.privacy.onlineStatusDesc', { defaultValue: 'Cho phép người dùng khác nhìn thấy bạn đang hoạt động trên hệ thống' })}
+                icon={<Eye className="size-4.5" />}
+                iconClassName="bg-primary/15 text-primary shadow-xs"
+                className="bg-surface-inner shadow-sm"
+                control={
+                    <Switch
+                        checked={privacy.onlineStatus}
+                        onCheckedChange={(checked) =>
+                            onUpdatePrivacy({ ...privacy, onlineStatus: checked })
+                        }
+                        aria-label={t('settings.privacy.onlineStatus', { defaultValue: 'Cho phép hiển thị trạng thái hoạt động' })}
+                    />
+                }
+            />
 
             {/* Direct Messages & Mentions Permissions */}
             <div className="space-y-3.5">
-                <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner shadow-sm flex items-start sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3.5 min-w-0">
-                        <div className="size-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-                            <MessageSquare className="size-4.5" />
-                        </div>
-                        <div className="min-w-0 space-y-1">
-                            <span className="text-xs font-bold text-text block">
-                                {t('settings.privacy.allowMessages', { defaultValue: 'Cho phép nhận tin nhắn trực tiếp' })}
-                            </span>
-                            <p className="text-[11px] text-text-muted leading-relaxed">
-                                {t('settings.privacy.allowMessagesDesc', { defaultValue: 'Cho phép các thành viên khác gửi tin nhắn riêng cho bạn' })}
-                            </p>
-                        </div>
-                    </div>
+                <SettingRow
+                    title={t('settings.privacy.allowMessages', { defaultValue: 'Cho phép nhận tin nhắn trực tiếp' })}
+                    description={t('settings.privacy.allowMessagesDesc', { defaultValue: 'Cho phép các thành viên khác gửi tin nhắn riêng cho bạn' })}
+                    icon={<MessageSquare className="size-4.5" />}
+                    iconClassName="bg-purple-500/15 text-purple-400 shadow-xs"
+                    className="bg-surface-inner shadow-sm"
+                    control={
+                        <Switch
+                            checked={privacy.allowMessages ?? true}
+                            onCheckedChange={(checked) =>
+                                onUpdatePrivacy({ ...privacy, allowMessages: checked })
+                            }
+                            aria-label={t('settings.privacy.allowMessages', { defaultValue: 'Cho phép nhận tin nhắn trực tiếp' })}
+                        />
+                    }
+                />
 
-                    <Switch
-                        checked={privacy.allowMessages ?? true}
-                        onCheckedChange={(checked) =>
-                            onUpdatePrivacy({ ...privacy, allowMessages: checked })
-                        }
-                        aria-label={t('settings.privacy.allowMessages', { defaultValue: 'Cho phép nhận tin nhắn trực tiếp' })}
-                    />
-                </div>
-
-                <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner shadow-sm flex items-start sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3.5 min-w-0">
-                        <div className="size-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-                            <AtSign className="size-4.5" />
-                        </div>
-                        <div className="min-w-0 space-y-1">
-                            <span className="text-xs font-bold text-text block">
-                                {t('settings.privacy.allowMentions', { defaultValue: 'Cho phép nhắc tên (@Mentions)' })}
-                            </span>
-                            <p className="text-[11px] text-text-muted leading-relaxed">
-                                {t('settings.privacy.allowMentionsDesc', { defaultValue: 'Cho phép người khác gắn thẻ tài khoản của bạn trong bài viết và thảo luận' })}
-                            </p>
-                        </div>
-                    </div>
-
-                    <Switch
-                        checked={privacy.allowMentions ?? true}
-                        onCheckedChange={(checked) =>
-                            onUpdatePrivacy({ ...privacy, allowMentions: checked })
-                        }
-                        aria-label={t('settings.privacy.allowMentions', { defaultValue: 'Cho phép nhắc tên (@Mentions)' })}
-                    />
-                </div>
+                <SettingRow
+                    title={t('settings.privacy.allowMentions', { defaultValue: 'Cho phép nhắc tên (@Mentions)' })}
+                    description={t('settings.privacy.allowMentionsDesc', { defaultValue: 'Cho phép người khác gắn thẻ tài khoản của bạn trong bài viết và thảo luận' })}
+                    icon={<AtSign weight="bold" className="size-4.5" />}
+                    iconClassName="bg-cyan-500/15 text-cyan-400 shadow-xs"
+                    className="bg-surface-inner shadow-sm"
+                    control={
+                        <Switch
+                            checked={privacy.allowMentions ?? true}
+                            onCheckedChange={(checked) =>
+                                onUpdatePrivacy({ ...privacy, allowMentions: checked })
+                            }
+                            aria-label={t('settings.privacy.allowMentions', { defaultValue: 'Cho phép nhắc tên (@Mentions)' })}
+                        />
+                    }
+                />
             </div>
 
             {/* Blocked Users Section - Seamlessly integrated at the footer of Privacy */}
             <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                        <UserX className="size-4 text-primary" />
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-text">
-                            {t('settings.blocked.title', { defaultValue: 'Danh sách người dùng đã chặn' })}
-                        </span>
-                        {blockedUsers.length > 0 && (
-                            <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-surface text-text-muted">
+                <SectionHeader
+                    icon={<UserX className="size-4 text-primary" />}
+                    title={t('settings.blocked.title', { defaultValue: 'Danh sách người dùng đã chặn' })}
+                    action={
+                        blockedUsers.length > 0 ? (
+                            <Badge variant="neutral" size="xs">
                                 {blockedUsers.length}
-                            </span>
-                        )}
-                    </div>
-                </div>
+                            </Badge>
+                        ) : undefined
+                    }
+                />
 
                 {blockedUsers.length === 0 ? (
-                    <div className="p-5 text-center rounded-xl bg-surface/40 text-xs text-text-muted">
-                        {t('settings.blocked.empty', { defaultValue: 'Bạn chưa chặn bất kỳ người dùng nào.' })}
-                    </div>
+                    <EmptyState
+                        variant="plain"
+                        className="py-8 rounded-xl bg-surface/40"
+                        icon={<UserX className="size-5" />}
+                        iconClassName="w-10 h-10 rounded-xl bg-surface text-text-muted"
+                        title={t('settings.blocked.empty', { defaultValue: 'Bạn chưa chặn bất kỳ người dùng nào.' })}
+                    />
                 ) : (
                     <div className="space-y-2.5">
                         {blockedUsers.map((user) => (
@@ -296,7 +270,7 @@ export function PrivacySettingsTab({
                                             className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold transition-colors"
                                         >
                                             {unblockingUserId === user.id ? (
-                                                <Loader2 className="size-3.5 animate-spin" />
+                                                <Spinner size={14} />
                                             ) : (
                                                 <UserCheck className="size-3.5" />
                                             )}
@@ -313,7 +287,7 @@ export function PrivacySettingsTab({
                                         className="bg-surface-inner hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 font-bold transition-colors shrink-0"
                                     >
                                         {unblockingUserId === user.id ? (
-                                            <Loader2 className="size-3.5 animate-spin" />
+                                            <Spinner size={14} />
                                         ) : (
                                             <UserCheck className="size-3.5" />
                                         )}

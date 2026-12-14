@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
     applyCommentPatches,
+    canReplyToComment,
     DELETED_COMMENT_TOMBSTONE,
     extractCommentList,
     findCommentInTree,
@@ -117,5 +118,14 @@ describe("commentHelpers", () => {
         expect(patched[0].replyCount).toBe(2);
         expect(patched[0].replies?.map((r) => r.content)).toEqual(["edited child", "new reply"]);
         expect(findCommentInTree(patched, "4")?.author).toBe("D");
+    });
+
+    it("enforces backend MAX_COMMENT_DEPTH (3) across UI depth and comment.depth", () => {
+        expect(canReplyToComment(0, 1)).toBe(true);
+        expect(canReplyToComment(1, 2)).toBe(true);
+        expect(canReplyToComment(2, 3)).toBe(false);
+        expect(canReplyToComment(2)).toBe(false);
+        expect(canReplyToComment(0, 3)).toBe(false);
+        expect(canReplyToComment(1)).toBe(true);
     });
 });

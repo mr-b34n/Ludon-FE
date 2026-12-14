@@ -10,7 +10,6 @@ import {
     Prohibit as Ban,
     Chat as MessageSquare,
     Clock,
-    CircleNotch as Loader2,
     CheckCircle as CheckCircle2,
     XCircle,
     Warning as AlertTriangle,
@@ -21,8 +20,8 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
-import { useClickOutside } from "../hooks/useClickOutside";
+import { Spinner, UserAvatar } from "@/shared/components/ui";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
 import { getProfileCoverGradient, getStatusDotClass, getDisplayNameError } from "../utils/profileHelpers";
 import type { Badge, ProfileIdentity, ProfileStatus } from "../types";
@@ -43,6 +42,7 @@ interface ProfileHeroProps {
     isPendingIncoming?: boolean;
     onCancelRequest?: () => void;
     onAcceptRequest?: () => void;
+    onDeclineRequest?: () => void;
     isFriendActionLoading?: boolean;
     onSelectCoverFile: (file: File) => void;
     onSelectAvatarFile: (file: File) => void;
@@ -90,6 +90,7 @@ export const ProfileHero = ({
     isPendingIncoming = false,
     onCancelRequest,
     onAcceptRequest,
+    onDeclineRequest,
     isFriendActionLoading = false,
     onSelectCoverFile,
     onSelectAvatarFile,
@@ -190,6 +191,7 @@ export const ProfileHero = ({
     const cfg = statusCfg(identity.status);
     const fallbackGradient = getProfileCoverGradient(identity.name || identity.username);
 
+    const hasLevelData = typeof identity.level === "number" && identity.level > 0 && typeof identity.currentXp === "number";
     const level = identity.level || 1;
     const currentXp = identity.currentXp || 0;
     const maxXp = identity.maxXp || 1000;
@@ -294,7 +296,7 @@ export const ProfileHero = ({
                                             >
                                                 <span className={`w-2 h-2 rounded-full shrink-0 ${getStatusDotClass(s.val)}`} />
                                                 <span className="flex-1">{t(s.labelKey)}</span>
-                                                {identity.status === s.val && <Check className="size-3 text-primary ml-auto" />}
+                                                {identity.status === s.val && <Check weight="bold" className="size-3 text-primary ml-auto" />}
                                             </button>
                                         ))}
                                     </div>
@@ -343,8 +345,8 @@ export const ProfileHero = ({
                                                 placeholder={t("profile.usernamePlaceholder")}
                                             />
                                             <div className="absolute right-2.5 flex items-center justify-center" title={emptyUsernameError || usernameCheck.message}>
-                                                {usernameCheck.status === "checking" && <Loader2 className="size-3.5 animate-spin text-primary" />}
-                                                {usernameCheck.status === "current" && <Check className="size-3.5 text-success-400" />}
+                                                {usernameCheck.status === "checking" && <Spinner size={14} className="text-primary" />}
+                                                {usernameCheck.status === "current" && <Check weight="bold" className="size-3.5 text-success-400" />}
                                                 {usernameCheck.status === "available" && <CheckCircle2 className="size-3.5 text-success-400" />}
                                                 {(emptyUsernameError || usernameCheck.status === "taken") && <XCircle className="size-3.5 text-accent-400" />}
                                                 {usernameCheck.status === "invalid" && <AlertTriangle className="size-3.5 text-gold-400" />}
@@ -414,21 +416,23 @@ export const ProfileHero = ({
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80">
                                         <span className="font-medium text-white/85">{identity.username}</span>
 
-                                        {/* Compact Integrated Level + XP */}
-                                        <div
-                                            className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-black/40 backdrop-blur-md tabular-nums"
-                                            title={`${currentXp.toLocaleString()} / ${maxXp.toLocaleString()} XP`}
-                                        >
-                                            <span className="text-[11px] font-bold text-primary">
-                                                {t("profile.levelShort")} {level}
-                                            </span>
-                                            <div className="w-16 h-1.5 bg-white/20 rounded-full overflow-hidden">
-                                                <div
-                                                    className="h-full bg-primary rounded-full transition-all duration-300"
-                                                    style={{ width: `${xpPercent}%` }}
-                                                />
+                                        {/* Compact Integrated Level + XP (only rendered when backend provides real progression data) */}
+                                        {hasLevelData && (
+                                            <div
+                                                className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-black/40 backdrop-blur-md tabular-nums"
+                                                title={`${currentXp.toLocaleString()} / ${maxXp.toLocaleString()} XP`}
+                                            >
+                                                <span className="text-[11px] font-bold text-primary">
+                                                    {t("profile.levelShort")} {level}
+                                                </span>
+                                                <div className="w-16 h-1.5 bg-white/20 rounded-full overflow-hidden">
+                                                    <div
+                                                        className="h-full bg-primary rounded-full transition-all duration-300"
+                                                        style={{ width: `${xpPercent}%` }}
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
 
                                         {location && (
                                             <span className="inline-flex items-center gap-1 text-white/75">
@@ -469,7 +473,7 @@ export const ProfileHero = ({
                                         }}
                                         className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/55 hover:bg-black/75 disabled:opacity-50 text-white/90 text-xs font-semibold backdrop-blur-md transition-all cursor-pointer active:scale-95"
                                     >
-                                        <X className="size-3.5" />
+                                        <X weight="bold" className="size-3.5" />
                                         <span>{t("profile.cancel", { defaultValue: "Hủy" })}</span>
                                     </button>
                                     <button
@@ -489,9 +493,9 @@ export const ProfileHero = ({
                                         }
                                     >
                                         {usernameCheck.isChecking || isSavingEdit ? (
-                                            <Loader2 className="size-3.5 animate-spin" />
+                                            <Spinner size={14} />
                                         ) : (
-                                            <Check className="size-3.5" />
+                                            <Check weight="bold" className="size-3.5" />
                                         )}
                                         <span>{t("profile.saveChanges", { defaultValue: "Lưu thay đổi" })}</span>
                                     </button>
@@ -537,7 +541,7 @@ export const ProfileHero = ({
                                 }
                                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent-500/25 text-accent-400 hover:bg-accent-500/35 disabled:opacity-50 text-xs font-bold backdrop-blur-md transition-all cursor-pointer"
                             >
-                                {isFriendActionLoading ? <Loader2 className="size-3.5 animate-spin" /> : <Ban className="size-3.5" />}
+                                {isFriendActionLoading ? <Spinner size={14} /> : <Ban className="size-3.5" />}
                                 <span>{t("profile.unblock")}</span>
                             </button>
                         ) : identity.isBanned ? null : (
@@ -561,7 +565,7 @@ export const ProfileHero = ({
                                         disabled
                                         className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/50 text-white/60 backdrop-blur-md text-xs font-semibold"
                                     >
-                                        <Loader2 className="size-3.5 animate-spin" />
+                                        <Spinner size={14} />
                                         <span>{t("common.loading", { defaultValue: "Đang xử lý..." })}</span>
                                     </button>
                                 ) : isFriend ? (
@@ -577,21 +581,37 @@ export const ProfileHero = ({
                                     >
                                         <UserCheck className="size-3.5" />
                                         <span>{t("profile.friendAdded", { defaultValue: "Bạn bè" })}</span>
-                                        <ChevronDown className={`size-3 transition-transform ${showFriendMenu ? "rotate-180" : ""}`} />
+                                        <ChevronDown weight="bold" className={`size-3 transition-transform ${showFriendMenu ? "rotate-180" : ""}`} />
                                     </button>
                                 ) : isPendingIncoming ? (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleProtectedAction(t("profile.accept", { defaultValue: "chấp nhận kết bạn" }), () =>
-                                                onAcceptRequest?.()
-                                            )
-                                        }
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500 hover:bg-success-400 text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
-                                    >
-                                        <UserCheck className="size-3.5" />
-                                        <span>{t("profile.accept", { defaultValue: "Chấp nhận" })}</span>
-                                    </button>
+                                    <div className="flex items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleProtectedAction(t("profile.accept", { defaultValue: "chấp nhận kết bạn" }), () =>
+                                                    onAcceptRequest?.()
+                                                )
+                                            }
+                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500 hover:bg-success-400 text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        >
+                                            <UserCheck className="size-3.5" />
+                                            <span>{t("profile.accept", { defaultValue: "Chấp nhận" })}</span>
+                                        </button>
+                                        {onDeclineRequest && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleProtectedAction(t("profile.decline", { defaultValue: "từ chối kết bạn" }), () =>
+                                                        onDeclineRequest()
+                                                    )
+                                                }
+                                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white/90 backdrop-blur-md text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                                            >
+                                                <X weight="bold" className="size-3.5" />
+                                                <span>{t("profile.decline", { defaultValue: "Từ chối" })}</span>
+                                            </button>
+                                        )}
+                                    </div>
                                 ) : isPendingOutgoing ? (
                                     <button
                                         type="button"

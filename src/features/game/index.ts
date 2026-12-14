@@ -10,4 +10,4 @@ export { GameCard } from "./components/GameCard";
 export { LibraryGameCard } from "./components/LibraryGameCard";
 export { LibraryGameModal } from "./components/LibraryGameModal";
 export { MyGamesToolbar } from "./components/MyGamesToolbar";
-export { GameCardSkeleton, GameGridSkeleton } from "./components/GameCardSkeleton";
+export { GameCardSkeleton, GameGridSkeleton, LibraryListSkeleton } from "./components/GameCardSkeleton";

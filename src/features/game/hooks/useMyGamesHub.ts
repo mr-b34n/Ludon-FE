@@ -42,8 +42,6 @@ export function useMyGamesHub() {
 
     const followedSlugs = useGameStore((s) => s.followedSlugs);
     const quickAccessSlugs = useGameStore((s) => s.quickAccessSlugs);
-    const toggleFollowGame = useGameStore((s) => s.toggleFollowGame);
-    const toggleQuickAccessSlug = useGameStore((s) => s.toggleQuickAccessSlug);
 
     const [selectedTab, setSelectedTab] = useState<MyGamesTabType | null>(null);
     const activeTab: MyGamesTabType = selectedTab ?? (isLoggedIn ? "library" : "discover");
@@ -56,7 +54,6 @@ export function useMyGamesHub() {
     const [discoverPage, setDiscoverPage] = useState(1);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingEntry, setEditingEntry] = useState<LibraryGameDto | null>(null);
     const [addingSlugs, setAddingSlugs] = useState<string[]>([]);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -138,14 +135,6 @@ export function useMyGamesHub() {
     }, [catalogGames, discoverSourceGames, queryClient]);
 
     // 4. O(1) Lookups & Derived Views
-    const followedSet = useMemo(
-        () => new Set(followedSlugs.map((s) => s.trim().toLowerCase())),
-        [followedSlugs]
-    );
-    const pinnedSet = useMemo(
-        () => new Set(quickAccessSlugs.map((s) => s.trim().toLowerCase())),
-        [quickAccessSlugs]
-    );
     const addingSlugSet = useMemo(() => new Set(addingSlugs), [addingSlugs]);
     const ownershipIndex = useMemo(
         () => createLibraryOwnershipIndex(libraryGames),
@@ -238,33 +227,6 @@ export function useMyGamesHub() {
         }
     };
 
-    const handleToggleFollow = (slug: string, aliases?: readonly string[]) => {
-        if (!isLoggedIn) {
-            toast.info(t("game.myGames.loginRequiredAction"));
-            navigate({ to: "/auth" });
-            return;
-        }
-        toggleFollowGame(slug, aliases);
-    };
-
-    const handleTogglePin = (slug: string, name?: string, aliases?: readonly string[]) => {
-        if (!isLoggedIn) {
-            toast.info(t("game.myGames.loginRequiredAction"));
-            navigate({ to: "/auth" });
-            return;
-        }
-        const result = toggleQuickAccessSlug(slug, aliases);
-        if (result.limitReached) {
-            toast.warning(t("game.myGames.pinLimitReached"));
-            return;
-        }
-        if (result.pinned) {
-            toast.success(t("game.myGames.pinnedSuccess", { name: name || slug }));
-        } else {
-            toast.info(t("game.myGames.unpinnedSuccess", { name: name || slug }));
-        }
-    };
-
     const handleQuickAddToLibrary = async (game: GameData) => {
         if (!isLoggedIn) {
             toast.info(t("game.myGames.loginRequiredAction"));
@@ -309,6 +271,8 @@ export function useMyGamesHub() {
         }
     };
 
+    const [editingEntry, setEditingEntry] = useState<LibraryGameDto | null>(null);
+
     const openAddModal = () => {
         if (!isLoggedIn) {
             toast.info(t("game.myGames.loginRequiredAction"));
@@ -320,6 +284,11 @@ export function useMyGamesHub() {
     };
 
     const openEditModal = (entry: LibraryGameDto) => {
+        if (!isLoggedIn) {
+            toast.info(t("game.myGames.loginRequiredAction"));
+            navigate({ to: "/auth" });
+            return;
+        }
         setEditingEntry(entry);
         setIsModalOpen(true);
     };
@@ -348,14 +317,10 @@ export function useMyGamesHub() {
         setDiscoverPage,
         followedSlugs,
         quickAccessSlugs,
-        followedSet,
-        pinnedSet,
         addingSlugSet,
         ownershipIndex,
         hasActiveFilters,
         resetFilters,
-        toggleFollowGame: handleToggleFollow,
-        handleTogglePin,
         libraryGames,
         filteredLibraryGames,
         isLibraryLoading,

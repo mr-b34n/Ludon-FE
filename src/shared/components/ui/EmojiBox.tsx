@@ -1,5 +1,6 @@
-import React, { useRef, useEffect, useId } from 'react';
+import React, { useRef, useMemo, useId } from 'react';
 import { useRegisterOverlay } from '@/shared/utils/overlayManager';
+import { useClickOutside } from '@/shared/hooks/useClickOutside';
 
 const REACTIONS = [
     { id: 'like', char: '👍', delay: 'delay-[0ms]' },
@@ -17,7 +18,9 @@ interface ReactionPickerProps {
 }
 
 const EmojiBox: React.FC<ReactionPickerProps> = ({ isOpen, onClose, onSelect }) => {
-    const pickerRef = useRef<HTMLDivElement>(null);
+    const pickerRef = useRef<HTMLDivElement | null>(null);
+    const toggleRef = useRef<HTMLElement | null>(null);
+    const clickOutsideRefs = useMemo(() => [pickerRef, toggleRef] as const, []);
     const overlayId = useId();
 
     useRegisterOverlay({
@@ -27,27 +30,16 @@ const EmojiBox: React.FC<ReactionPickerProps> = ({ isOpen, onClose, onSelect }) 
         priority: 40,
     });
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as HTMLElement | null;
-            if (target?.closest('[data-emoji-toggle]')) {
-                return;
-            }
-            if (pickerRef.current && !pickerRef.current.contains(target)) {
-                onClose();
-            }
-        };
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isOpen, onClose]);
+    useClickOutside(clickOutsideRefs, onClose, isOpen, { listenEscape: false });
 
     if (!isOpen) return null;
 
     return (
         <div
-            ref={pickerRef}
+            ref={(el) => {
+                pickerRef.current = el;
+                toggleRef.current = el?.parentElement?.querySelector<HTMLElement>('[data-emoji-toggle]') ?? null;
+            }}
             className="absolute bottom-full left-0 z-50 p-1.5 mb-3 
                         bg-surface border border-border rounded-full 
                         shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]

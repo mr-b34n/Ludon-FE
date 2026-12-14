@@ -4,6 +4,11 @@ import { type PostData, type PostsState } from "../types";
 const MAX_LOCAL_POSTS = 60;
 const MAX_POST_OVERRIDES = 120;
 
+const mergedPostCache = new Map<
+    string,
+    { found: PostData; patch: Partial<PostData>; merged: PostData }
+>();
+
 function trimOverrides(
     map: Record<string, Partial<PostData>>
 ): Record<string, Partial<PostData>> {
@@ -53,6 +58,7 @@ export const usePostsStore = create<PostsState>((set, get) => ({
     deletePost: (id) =>
         set((state) => {
             const key = String(id);
+            mergedPostCache.delete(key);
             const nextOverrides = { ...state.overrides };
             delete nextOverrides[key];
             return {
@@ -64,14 +70,28 @@ export const usePostsStore = create<PostsState>((set, get) => ({
     getPostById: (id) => {
         const key = String(id);
         const found = get().posts.find((p) => String(p.id) === key);
-        if (!found) return undefined;
+        if (!found) {
+            mergedPostCache.delete(key);
+            return undefined;
+        }
         const patch = get().overrides[key];
-        return patch ? { ...found, ...patch } : found;
+        if (!patch) {
+            mergedPostCache.delete(key);
+            return found;
+        }
+        const cached = mergedPostCache.get(key);
+        if (cached && cached.found === found && cached.patch === patch) {
+            return cached.merged;
+        }
+        const merged = { ...found, ...patch };
+        mergedPostCache.set(key, { found, patch, merged });
+        return merged;
     },
 }));
 
 if (typeof window !== "undefined") {
     const handleAuthCleared = () => {
+        mergedPostCache.clear();
         usePostsStore.setState({ posts: [], overrides: {} });
     };
     window.addEventListener("ludon:auth-cleared", handleAuthCleared);

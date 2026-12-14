@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useHotkeys } from "@/shared/hooks/useHotkeys";
@@ -6,40 +6,24 @@ import { useAuthStore } from "@/features/auth";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { usePostsStore, getCurrentAuthor } from "@/features/post";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { TabBar } from "@/shared/components/ui/TabBar";
-import {
-    Warning,
-    User,
-    Monitor,
-    Eye,
-    EyeSlash,
-    Check,
-    X,
-    CircleNotch,
-    ShareNetwork,
-    DotsThreeVertical,
-    Link as LinkIcon,
-    Flag,
-} from "@phosphor-icons/react";
+import { EmptyState, ErrorState, ImageCropperModal } from "@/shared/components/ui";
+import { Warning } from "@phosphor-icons/react";
 import { toast } from "@/shared/store/useToastStore";
 import { FEATURE_FLAGS } from "@/shared/config/featureFlags";
 
-import { ImageCropperModal } from "./ImageCropperModal";
 import { ProfileHero } from "./ProfileHero";
 import { ProfileIdentityRail } from "./ProfileIdentityRail";
 import { ProfileTabBar } from "./ProfileTabBar";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 
-import { DEFAULT_COVER, COMMUNITY_REPUTATIONS, getBadgeCatalogue, getGearCategories } from "../constants";
+import { DEFAULT_COVER, COMMUNITY_REPUTATIONS, getBadgeCatalogue } from "../constants";
 import type { ProfileTab, ProfileIdentity, ProfileStatus } from "../types";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
-import { getBioCharacterCount, parseBio, isBioEmpty } from "../bio/bioDocument";
-import { BioEditor, BioRenderer } from "../bio";
+import { getBioCharacterCount, parseBio } from "../bio/bioDocument";
 import { getDisplayNameError } from "../utils/profileHelpers";
 import { useProfileIdentity } from "../hooks/useProfileIdentity";
 import { useProfileFriendships } from "../hooks/useProfileFriendships";
 import { useProfileGuestbookAndLibrary } from "../hooks/useProfileGuestbookAndLibrary";
-import { useClickOutside } from "../hooks/useClickOutside";
 import { GamesTab } from "./tabs/GamesTab";
 import { CommunitiesTab } from "./tabs/CommunitiesTab";
 import { PostsTab } from "./tabs/PostsTab";
@@ -48,6 +32,7 @@ import { AchievementsTab } from "./tabs/AchievementsTab";
 import { GuestbookTab } from "./tabs/GuestbookTab";
 import { BadgeSelectorModal } from "./BadgeSelectorModal";
 import { BookmarkList } from "@/features/bookmark";
+import { ReportModal } from "@/features/report";
 import { useQueryClient } from "@tanstack/react-query";
 import {
     useMyProfileQuery,
@@ -61,15 +46,6 @@ import { extractPostList, extractCommunityList, extractUserProfile, mapPostDtoTo
 import type { PostData } from "@/features/post";
 import { uploadImageToR2 } from "@/shared/services/upload-service";
 import { validateImageFile } from "@/shared/utils/image-processor";
-
-function extractPlainBioText(rawBio?: string | null): string {
-    if (!rawBio || typeof rawBio !== "string") return "";
-    const trimmed = rawBio.trim();
-    if (!trimmed) return "";
-    if (!trimmed.startsWith("{")) return rawBio;
-    const doc = parseBio(rawBio);
-    return doc.blocks.map((block) => block.spans.map((span) => span.text).join("")).join("\n");
-}
 
 function dataUrlToFile(dataUrl: string, filename: string): File {
     const arr = dataUrl.split(",");
@@ -297,7 +273,12 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
 
     useDocumentTitle(profilePageTitle);
 
-    const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
+    const [activeTab, setActiveTab] = useState<ProfileTab>(() => {
+        if (typeof window === "undefined") return "posts";
+        const tabParam = new URLSearchParams(window.location.search).get("tab");
+        const allowed: ProfileTab[] = ["posts", "games", "communities", "friends", "achievements", "guestbook", "bookmarks"];
+        return tabParam && allowed.includes(tabParam as ProfileTab) ? (tabParam as ProfileTab) : "posts";
+    });
     const [rawAvatarSrc, setRawAvatarSrc] = useState<string | null>(null);
     const [rawCoverSrc, setRawCoverSrc] = useState<string | null>(null);
     const [customBg, setCustomBg] = useState<string>(DEFAULT_COVER);
@@ -352,9 +333,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const [snapshotIdentity, setSnapshotIdentity] = useState<ProfileIdentity | null>(null);
     const [snapshotGear, setSnapshotGear] = useState<Record<string, string> | null>(null);
     const [snapshotHiddenSections, setSnapshotHiddenSections] = useState<Record<string, boolean> | null>(null);
-    const [showTabOverflowMenu, setShowTabOverflowMenu] = useState(false);
-    const tabOverflowRef = useRef<HTMLDivElement>(null);
-    useClickOutside(tabOverflowRef, () => setShowTabOverflowMenu(false), showTabOverflowMenu);
 
     // Reset profile-scoped local UI state whenever switching to a different profile
     const profileScopeKey = `${userId || "me"}::${cleanUsername || ""}`;
@@ -371,7 +349,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         setRawAvatarSrc(null);
         setRawCoverSrc(null);
         setIsBadgeSelectorOpen(false);
-        setShowTabOverflowMenu(false);
         try {
             const saved = localStorage.getItem(`profile_hidden_sections_${userId || "me"}`);
             setHiddenSections(saved ? JSON.parse(saved) : {});
@@ -655,6 +632,20 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         : otherUserProfileData?.id || remoteProfile?.id;
     const profileUserId = isUuid(resolvedProfileUserId) ? resolvedProfileUserId : undefined;
 
+    const [showReportModal, setShowReportModal] = useState(false);
+
+    const handleOpenReportUser = () => {
+        if (!isLoggedIn) {
+            navigate({ to: "/auth" });
+            return;
+        }
+        if (!profileUserId) {
+            toast.error(t("report.submitFailed", { defaultValue: "Không thể gửi báo cáo. Vui lòng thử lại." }));
+            return;
+        }
+        setShowReportModal(true);
+    };
+
     const { data: remoteUserPostsData, isLoading: isPostsLoading } = usePostsQuery(
         profileUserId ? { authorId: profileUserId } : undefined,
         { enabled: activeTab === "posts" || Boolean(profileUserId) }
@@ -796,43 +787,37 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
 
     if (isUnauthMeRoute) {
         return (
-            <div className="w-full max-w-lg mx-auto my-12 p-8 rounded-2xl bg-surface flex flex-col items-center text-center gap-4 animate-fade-in">
-                <div className="w-16 h-16 rounded-2xl bg-primary-soft text-primary flex items-center justify-center text-3xl">
-                    <AppIcon icon={Warning} />
-                </div>
-                <h3 className="text-xl font-extrabold text-text">
-                    {t("auth.loginRequiredTitle", { defaultValue: "Vui lòng đăng nhập" })}
-                </h3>
-                <p className="text-sm text-text-muted">
-                    {t("auth.loginRequiredDesc", {
+            <div className="w-full max-w-lg mx-auto my-12">
+                <EmptyState
+                    icon={<AppIcon icon={Warning} />}
+                    title={t("auth.loginRequiredTitle", { defaultValue: "Vui lòng đăng nhập" })}
+                    description={t("auth.loginRequiredDesc", {
                         defaultValue: "Bạn cần đăng nhập để xem và tùy chỉnh hồ sơ cá nhân của mình.",
                     })}
-                </p>
-                <button
-                    type="button"
-                    onClick={() => navigate({ to: "/auth" })}
-                    className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                    {t("authenticate.loginNow", { defaultValue: "Đăng nhập ngay" })}
-                </button>
+                    action={
+                        <button
+                            type="button"
+                            onClick={() => navigate({ to: "/auth" })}
+                            className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer"
+                        >
+                            {t("authenticate.loginNow", { defaultValue: "Đăng nhập ngay" })}
+                        </button>
+                    }
+                />
             </div>
         );
     }
 
     if (isError) {
         return (
-            <div className="w-full max-w-lg mx-auto my-12 p-8 rounded-2xl bg-surface flex flex-col items-center text-center gap-4 animate-fade-in">
-                <div className="w-16 h-16 rounded-2xl bg-accent-500/12 text-accent-400 flex items-center justify-center text-3xl">
-                    <AppIcon icon={Warning} />
-                </div>
-                <h3 className="text-xl font-extrabold text-text">
-                    {t("profile.notFoundTitle", { defaultValue: "Không tìm thấy hồ sơ người dùng" })}
-                </h3>
-                <p className="text-sm text-text-muted">
-                    {t("profile.notFoundDesc", {
+            <div className="w-full max-w-lg mx-auto my-12">
+                <ErrorState
+                    variant="rose"
+                    title={t("profile.notFoundTitle", { defaultValue: "Không tìm thấy hồ sơ người dùng" })}
+                    message={t("profile.notFoundDesc", {
                         defaultValue: "Hồ sơ người dùng này không tồn tại, đã bị xóa hoặc đường dẫn không chính xác.",
                     })}
-                </p>
+                />
             </div>
         );
     }
@@ -843,65 +828,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         (!isOwnProfile && activeTab === "communities")
             ? "posts"
             : activeTab;
-
-    const handleShareProfileLink = async () => {
-        const url = window.location.href;
-        try {
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(url);
-                toast.success(t("profile.urlCopied", { defaultValue: "Đã sao chép liên kết hồ sơ" }));
-                return;
-            }
-            const textarea = document.createElement("textarea");
-            textarea.value = url;
-            textarea.setAttribute("readonly", "");
-            textarea.style.position = "fixed";
-            textarea.style.opacity = "0";
-            document.body.appendChild(textarea);
-            textarea.select();
-            const ok = document.execCommand("copy");
-            document.body.removeChild(textarea);
-            if (ok) {
-                toast.success(t("profile.urlCopied", { defaultValue: "Đã sao chép liên kết hồ sơ" }));
-            } else {
-                toast.error(t("profile.urlCopyFailed", { defaultValue: "Không thể sao chép liên kết" }));
-            }
-        } catch {
-            toast.error(t("profile.urlCopyFailed", { defaultValue: "Không thể sao chép liên kết" }));
-        }
-    };
-
-    const filteredTabs: { id: ProfileTab; label: string }[] = [
-        { id: "posts", label: t("profile.tabs.posts") },
-        { id: "games", label: t("profile.tabs.library") },
-        ...(isOwnProfile
-            ? [{ id: "communities" as ProfileTab, label: t("profile.tabs.communities") }]
-            : []),
-        { id: "friends", label: t("profile.friendsWidgetTitle") },
-        ...(FEATURE_FLAGS.profileBadges
-            ? [{ id: "achievements" as ProfileTab, label: t("profile.tabs.achievements") }]
-            : []),
-        ...(FEATURE_FLAGS.profileGuestbook
-            ? [{ id: "guestbook" as ProfileTab, label: t("profile.guestbookTitle") }]
-            : []),
-        ...(showBookmarks ? [{ id: "bookmarks" as ProfileTab, label: t("common.bookmark") }] : []),
-    ];
-
-    const useFullIdentityRail = FEATURE_FLAGS.profileGear && FEATURE_FLAGS.profileRichBio;
-    const useFullTabBar = FEATURE_FLAGS.profileBadges && FEATURE_FLAGS.profileGuestbook && isOwnProfile;
-
-    const gearCategories = getGearCategories(t);
-    const filledGear = gearCategories.filter((cat) => gearData[cat.value]?.trim());
-    const parsedBioDoc = parseBio(identity.bio);
-    const isBioBlank = isBioEmpty(parsedBioDoc);
-    const plainBioText = extractPlainBioText(identity.bio);
-    const isBioSectionHidden = Boolean(hiddenSections.playerIdentity);
-    const showBioSection = isCustomizeMode || !isBioSectionHidden;
-    const isGearSectionHidden = Boolean(hiddenSections.connectedAccounts);
-    const showGearSection =
-        FEATURE_FLAGS.profileGear &&
-        (isCustomizeMode || !isGearSectionHidden) &&
-        (filledGear.length > 0 || isCustomizeMode || isOwnProfile);
 
     return (
         <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 pb-20 animate-fade-in">
@@ -920,6 +846,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 isFriendActionLoading={isFriendActionLoading}
                 onCancelRequest={handleCancelOutgoingRequest}
                 onAcceptRequest={handleAcceptRequest}
+                onDeclineRequest={handleDeclineRequest}
                 onSelectCoverFile={handleSelectCoverFile}
                 onSelectAvatarFile={handleSelectAvatarFile}
                 onSaveIdentity={handleSaveStatus}
@@ -953,297 +880,41 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
             {/* 2-Column Gamer Dossier Body */}
             <div className="flex flex-col lg:flex-row items-start gap-5 w-full">
                 {/* Left Sticky Identity Rail */}
-                {useFullIdentityRail ? (
-                    <ProfileIdentityRail
-                        identity={identity}
-                        gearData={gearData}
-                        isOwnProfile={isOwnProfile}
-                        isCustomizeMode={isCustomizeMode}
-                        isSavingEdit={updateProfileMutation.isPending}
-                        isSaveDisabled={isEditSaveDisabled}
-                        onSaveEdit={handleSaveEdit}
-                        onDiscardEdit={handleDiscardEdit}
-                        hiddenSections={hiddenSections}
-                        onToggleHideSection={handleToggleHideSection}
-                        onGearChange={handleGearChange}
-                        onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
-                        t={t}
-                    />
-                ) : (
-                    <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-3">
-                        {/* Bio Card */}
-                        {showBioSection && (
-                            <div
-                                className={`bg-surface rounded-2xl p-5 flex flex-col gap-3 transition-all ${
-                                    isCustomizeMode && isBioSectionHidden
-                                        ? "opacity-55 ring-1 ring-dashed ring-accent-400/60"
-                                        : ""
-                                }`}
-                            >
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <AppIcon icon={User} className="text-primary text-sm" />
-                                        <h2 className="text-sm font-bold text-text">
-                                            {t("profile.playerIdentityTitle", { defaultValue: "Giới thiệu" })}
-                                        </h2>
-                                    </div>
-                                    {isCustomizeMode && (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleHideSection("playerIdentity")}
-                                            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                                                isBioSectionHidden
-                                                    ? "bg-accent-500/12 text-accent-400 hover:bg-accent-500/20"
-                                                    : "bg-surface-inner text-text-muted hover:text-primary hover:bg-surface-hover"
-                                            }`}
-                                            title={
-                                                isBioSectionHidden
-                                                    ? t("profile.toggleHidden", { defaultValue: "Đã ẩn (Nhấn để hiện)" })
-                                                    : t("profile.toggleVisible", { defaultValue: "Đang hiện (Nhấn để ẩn)" })
-                                            }
-                                        >
-                                            <AppIcon icon={isBioSectionHidden ? EyeSlash : Eye} className="text-xs" />
-                                        </button>
-                                    )}
-                                </div>
-
-                                {FEATURE_FLAGS.profileRichBio ? (
-                                    isCustomizeMode ? (
-                                        <BioEditor
-                                            value={identity.bio}
-                                            onChange={(serialized) => setIdentity((prev: ProfileIdentity) => ({ ...prev, bio: serialized }))}
-                                        />
-                                    ) : isBioBlank ? (
-                                        <div className="py-4 px-3 rounded-xl bg-surface-inner flex flex-col items-center justify-center text-center gap-1">
-                                            <p className="text-xs text-text-muted">{t("profile.empty.bioDetail")}</p>
-                                            {isOwnProfile && (
-                                                <p className="text-[11px] text-text-faint">{t("profile.empty.bioEditPrompt")}</p>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <BioRenderer bio={identity.bio} />
-                                    )
-                                ) : isCustomizeMode ? (
-                                    <div className="flex flex-col gap-1.5">
-                                        <textarea
-                                            rows={4}
-                                            maxLength={MAX_BIO_CHAR_LIMIT}
-                                            value={plainBioText}
-                                            onChange={(e) =>
-                                                setIdentity((prev: ProfileIdentity) => ({
-                                                    ...prev,
-                                                    bio: e.target.value,
-                                                }))
-                                            }
-                                            placeholder={t("profile.empty.bioEditPrompt", {
-                                                defaultValue: "Viết vài dòng giới thiệu về bạn và tựa game yêu thích...",
-                                            })}
-                                            className="w-full rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:outline-none px-3 py-2.5 text-xs text-text placeholder:text-text-faint resize-none leading-relaxed transition-colors"
-                                        />
-                                        <div className="flex items-center justify-end text-[11px] text-text-faint tabular-nums">
-                                            <span className={plainBioText.length > MAX_BIO_CHAR_LIMIT ? "text-accent-400 font-semibold" : ""}>
-                                                {plainBioText.length}/{MAX_BIO_CHAR_LIMIT}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ) : isBioBlank ? (
-                                    <div className="py-4 px-3 rounded-xl bg-surface-inner flex flex-col items-center justify-center text-center gap-1">
-                                        <p className="text-xs text-text-muted">{t("profile.empty.bioDetail")}</p>
-                                        {isOwnProfile && (
-                                            <p className="text-[11px] text-text-faint">{t("profile.empty.bioEditPrompt")}</p>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <p className="text-xs text-text-muted leading-relaxed whitespace-pre-line break-words">
-                                        {plainBioText}
-                                    </p>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Battlestation Gear Card (guarded by FEATURE_FLAGS.profileGear) */}
-                        {showGearSection && (
-                            <div
-                                className={`bg-surface rounded-2xl p-5 flex flex-col gap-3 transition-all ${
-                                    isCustomizeMode && isGearSectionHidden
-                                        ? "opacity-55 ring-1 ring-dashed ring-accent-400/60"
-                                        : ""
-                                }`}
-                            >
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <AppIcon icon={Monitor} className="text-primary text-sm" />
-                                        <h2 className="text-sm font-bold text-text">
-                                            {t("profile.battlestationLoadoutTitle", { defaultValue: "Góc máy & Thiết bị" })}
-                                        </h2>
-                                    </div>
-                                    {isCustomizeMode && (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleHideSection("connectedAccounts")}
-                                            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                                                isGearSectionHidden
-                                                    ? "bg-accent-500/12 text-accent-400 hover:bg-accent-500/20"
-                                                    : "bg-surface-inner text-text-muted hover:text-primary hover:bg-surface-hover"
-                                            }`}
-                                        >
-                                            <AppIcon icon={isGearSectionHidden ? EyeSlash : Eye} className="text-xs" />
-                                        </button>
-                                    )}
-                                </div>
-                                {isCustomizeMode ? (
-                                    <div className="flex flex-col gap-2.5">
-                                        {gearCategories.map((cat) => (
-                                            <div key={cat.value} className="flex flex-col gap-1">
-                                                <label className="text-[11px] font-semibold text-text-muted flex items-center gap-1.5">
-                                                    <AppIcon icon={cat.icon} className={`${cat.color} text-xs`} />
-                                                    <span>{cat.label}</span>
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    maxLength={200}
-                                                    value={gearData[cat.value] || ""}
-                                                    onChange={(e) => handleGearChange(cat.value, e.target.value)}
-                                                    placeholder={t("profile.battlestationPlaceholder", {
-                                                        item: cat.value,
-                                                        defaultValue: `Nhập ${cat.value}...`,
-                                                    })}
-                                                    className="w-full bg-surface-inner rounded-xl px-3 py-2 text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
-                                                />
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : filledGear.length === 0 ? (
-                                    <div className="py-5 px-3 rounded-xl bg-surface-inner text-text-muted text-xs text-center">
-                                        {t("profile.battlestationEmpty", { defaultValue: "Chưa có thông tin thiết bị." })}
-                                    </div>
-                                ) : (
-                                    <div className="flex flex-col gap-1.5">
-                                        {filledGear.map((cat) => (
-                                            <div
-                                                key={cat.value}
-                                                className="px-3 py-2 rounded-xl bg-surface-inner flex items-center justify-between gap-3 text-xs"
-                                            >
-                                                <div className="flex items-center gap-2 shrink-0 text-text-muted">
-                                                    <AppIcon icon={cat.icon} className={`${cat.color} text-xs w-4`} />
-                                                    <span className="font-semibold">{cat.value}</span>
-                                                </div>
-                                                <span className="font-semibold text-text truncate text-right" title={gearData[cat.value]}>
-                                                    {gearData[cat.value]}
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Quick Save / Cancel Bar inside Sticky Rail while Editing */}
-                        {isCustomizeMode && (
-                            <div className="bg-surface rounded-2xl p-3 flex items-center justify-end gap-2 shadow-md">
-                                <button
-                                    type="button"
-                                    disabled={updateProfileMutation.isPending}
-                                    onClick={handleDiscardEdit}
-                                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-surface-inner hover:bg-surface-hover disabled:opacity-50 text-text-muted hover:text-text text-xs font-semibold transition-colors cursor-pointer"
-                                >
-                                    <X className="size-3.5" />
-                                    <span>{t("profile.cancel", { defaultValue: "Hủy" })}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={isEditSaveDisabled || updateProfileMutation.isPending}
-                                    onClick={() => {
-                                        if (!isEditSaveDisabled && !updateProfileMutation.isPending) handleSaveEdit();
-                                    }}
-                                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-colors cursor-pointer"
-                                >
-                                    {updateProfileMutation.isPending ? (
-                                        <CircleNotch className="size-3.5 animate-spin" />
-                                    ) : (
-                                        <Check className="size-3.5" />
-                                    )}
-                                    <span>{t("profile.saveChanges", { defaultValue: "Lưu thay đổi" })}</span>
-                                </button>
-                            </div>
-                        )}
-                    </aside>
-                )}
+                <ProfileIdentityRail
+                    identity={identity}
+                    gearData={gearData}
+                    isOwnProfile={isOwnProfile}
+                    isCustomizeMode={isCustomizeMode}
+                    enableRichBio={FEATURE_FLAGS.profileRichBio}
+                    enableGear={FEATURE_FLAGS.profileGear}
+                    isSavingEdit={updateProfileMutation.isPending}
+                    isSaveDisabled={isEditSaveDisabled}
+                    onSaveEdit={handleSaveEdit}
+                    onDiscardEdit={handleDiscardEdit}
+                    hiddenSections={hiddenSections}
+                    onToggleHideSection={handleToggleHideSection}
+                    onGearChange={handleGearChange}
+                    onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
+                    t={t}
+                />
 
                 {/* Right Content Stage */}
                 <div className="flex-1 min-w-0 w-full flex flex-col gap-4">
-                    {useFullTabBar ? (
-                        <ProfileTabBar
-                            activeTab={effectiveActiveTab}
-                            onChange={setActiveTab}
-                            showBookmarks={showBookmarks}
-                            isOwnProfile={isOwnProfile}
-                            t={t}
-                        />
-                    ) : (
-                        <div className="sticky top-3 z-30 flex items-center justify-between gap-2 w-full">
-                            <TabBar
-                                items={filteredTabs}
-                                value={effectiveActiveTab}
-                                onChange={setActiveTab}
-                                ariaLabel={t("profile.title", { defaultValue: "Profile sections" })}
-                                variant="pill"
-                                layout="scroll"
-                                elevated
-                            />
-
-                            <div className="shrink-0">
-                                {isOwnProfile ? (
-                                    <button
-                                        type="button"
-                                        onClick={handleShareProfileLink}
-                                        className="w-9 h-9 rounded-full bg-surface/95 backdrop-blur-md shadow-md flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
-                                        title={t("profile.shareProfile")}
-                                        aria-label={t("profile.shareProfile")}
-                                    >
-                                        <AppIcon icon={ShareNetwork} className="text-sm" />
-                                    </button>
-                                ) : (
-                                    <div className="relative" ref={tabOverflowRef}>
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowTabOverflowMenu((v) => !v)}
-                                            aria-label={t("profile.moreOptions")}
-                                            className="w-9 h-9 rounded-full bg-surface/95 backdrop-blur-md shadow-md flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
-                                        >
-                                            <AppIcon icon={DotsThreeVertical} className="text-sm" />
-                                        </button>
-                                        {showTabOverflowMenu && (
-                                            <div className="absolute right-0 top-full mt-2 w-48 bg-surface ring-1 ring-border-subtle rounded-xl p-1.5 z-50 animate-fade-in flex flex-col gap-0.5 shadow-2xl">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setShowTabOverflowMenu(false);
-                                                        void handleShareProfileLink();
-                                                    }}
-                                                    className="flex items-center gap-2.5 px-3 py-2 w-full text-left text-xs font-semibold text-text hover:bg-surface-hover rounded-lg transition-colors cursor-pointer"
-                                                >
-                                                    <AppIcon icon={LinkIcon} className="text-text-muted w-4" />
-                                                    <span>{t("profile.copyProfileLink")}</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setShowTabOverflowMenu(false);
-                                                        toast.info(t("profile.reportUser", { defaultValue: "Báo cáo người dùng" }));
-                                                    }}
-                                                    className="flex items-center gap-2.5 px-3 py-2 w-full text-left text-xs font-semibold text-accent-400 hover:bg-accent-500/12 rounded-lg transition-colors cursor-pointer"
-                                                >
-                                                    <AppIcon icon={Flag} className="w-4" />
-                                                    <span>{t("profile.reportUser")}</span>
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
+                    <ProfileTabBar
+                        activeTab={effectiveActiveTab}
+                        onChange={setActiveTab}
+                        showCommunities={isOwnProfile}
+                        showAchievements={FEATURE_FLAGS.profileBadges}
+                        showGuestbook={FEATURE_FLAGS.profileGuestbook}
+                        showBookmarks={showBookmarks}
+                        isOwnProfile={isOwnProfile}
+                        isBlocked={isBlocked}
+                        onReportUser={handleOpenReportUser}
+                        onBlockUser={() => {
+                            void handleBlockFriend();
+                        }}
+                        t={t}
+                    />
 
                     <div key={effectiveActiveTab} className="w-full min-h-[420px] animate-tab-enter">
                         {effectiveActiveTab === "posts" && (
@@ -1370,6 +1041,14 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     }}
                     onClose={() => setIsBadgeSelectorOpen(false)}
                     t={t}
+                />
+            )}
+            {showReportModal && profileUserId && (
+                <ReportModal
+                    targetType="user"
+                    targetId={profileUserId}
+                    author={identity.name || identity.username}
+                    onClose={() => setShowReportModal(false)}
                 />
             )}
         </div>

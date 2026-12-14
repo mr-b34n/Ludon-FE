@@ -23,8 +23,7 @@ import {
     useCancelFriendRequestMutation,
     useUnfriendMutation,
 } from "@/shared/api/useQueries";
-import { Pagination } from "@/shared/components/ui/Pagination";
-import { TabBar } from "@/shared/components/ui/TabBar";
+import { EmptyState, ErrorState, Pagination, Skeleton, TabBar } from "@/shared/components/ui";
 import { SearchGamesSection } from "./results/SearchGamesSection";
 import { SearchCommunitiesSection } from "./results/SearchCommunitiesSection";
 import { SearchUsersSection } from "./results/SearchUsersSection";
@@ -451,11 +450,11 @@ export const SearchResultsPage = () => {
 
             {/* Loading Indicator - Quiet Skeletons */}
             {isLoading && (
-                <div className="flex flex-col gap-6 animate-pulse">
-                    <div className="h-3 w-20 bg-surface-inner rounded" />
+                <div className="flex flex-col gap-6">
+                    <Skeleton className="h-3 w-20 rounded" />
                     <div className="flex flex-col gap-2">
                         {[1, 2, 3, 4].map((i) => (
-                            <div key={i} className="h-14 bg-surface rounded-xl" />
+                            <Skeleton key={i} className="h-14 rounded-xl" />
                         ))}
                     </div>
                 </div>
@@ -464,60 +463,48 @@ export const SearchResultsPage = () => {
             {/* Results Section */}
             {!isLoading && (
                 !cleanQuery ? (
-                    <div className="flex flex-col items-center justify-center py-24 px-4 text-center gap-2">
-                        <p className="text-sm font-medium text-text">
-                            {t("search.emptyPromptTitle")}
-                        </p>
-                        <p className="text-xs text-text-muted max-w-sm leading-relaxed">
-                            {t("search.emptyPromptDesc")}
-                        </p>
-                    </div>
+                    <EmptyState
+                        variant="plain"
+                        title={t("search.emptyPromptTitle")}
+                        description={t("search.emptyPromptDesc")}
+                    />
                 ) : cleanQuery.length < 2 ? (
-                    <div className="flex flex-col items-center justify-center py-24 px-4 text-center gap-2">
-                        <p className="text-sm font-medium text-text">
-                            {t("search.queryTooShort")}
-                        </p>
-                    </div>
+                    <EmptyState
+                        variant="plain"
+                        title={t("search.queryTooShort")}
+                    />
                 ) : !searchData.success ? (
-                    <div className="flex flex-col items-center justify-center py-24 px-4 text-center gap-3">
-                        <p className="text-sm font-medium text-text">
-                            {searchData.error || t("common.error")}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                forceRefreshRef.current = true;
-                                setRetryNonce((n) => n + 1);
-                            }}
-                            className="px-4 py-1.5 rounded-lg bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text transition-colors cursor-pointer"
-                        >
-                            {t("common.retry")}
-                        </button>
-                    </div>
+                    <ErrorState
+                        variant="plain"
+                        message={searchData.error || t("common.error")}
+                        retryLabel={t("common.retry")}
+                        onRetry={() => {
+                            forceRefreshRef.current = true;
+                            setRetryNonce((n) => n + 1);
+                        }}
+                    />
                 ) : searchData.pagination.total === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-24 px-4 text-center gap-2">
-                        <p className="text-sm font-medium text-text">
-                            {t("search.noResultsTitle")}
-                        </p>
-                        <p className="text-xs text-text-muted max-w-sm leading-relaxed">
-                            {t("search.noResultsDesc")}
-                        </p>
-                    </div>
+                    <EmptyState
+                        variant="plain"
+                        title={t("search.noResultsTitle")}
+                        description={t("search.noResultsDesc")}
+                    />
                 ) : !hasVisibleItems ? (
-                    <div className="flex flex-col items-center justify-center py-24 px-4 text-center gap-3">
-                        <p className="text-sm font-medium text-text">
-                            {t("search.noResultsTitle")}
-                        </p>
-                        {currentPage > 1 && (
-                            <button
-                                type="button"
-                                onClick={() => handlePageChange(1)}
-                                className="px-4 py-1.5 rounded-lg bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text transition-colors cursor-pointer"
-                            >
-                                {t("pagination.pageSummary", { page: 1, totalPages: Math.max(1, searchData.pagination.totalPages) })}
-                            </button>
-                        )}
-                    </div>
+                    <EmptyState
+                        variant="plain"
+                        title={t("search.noResultsTitle")}
+                        action={
+                            currentPage > 1 ? (
+                                <button
+                                    type="button"
+                                    onClick={() => handlePageChange(1)}
+                                    className="px-4 py-1.5 rounded-lg bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text transition-colors cursor-pointer"
+                                >
+                                    {t("pagination.pageSummary", { page: 1, totalPages: Math.max(1, searchData.pagination.totalPages) })}
+                                </button>
+                            ) : undefined
+                        }
+                    />
                 ) : (
                     <div className="flex flex-col gap-10">
                         {(activeTab === "all" || activeTab === "games") && (

@@ -1,6 +1,7 @@
 import React from "react";
-import { CircleNotch, At } from "@phosphor-icons/react";
+import { At } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
+import { Spinner } from "./Spinner";
 import { UserAvatar } from "./UserAvatar";
 import type { MentionCandidate } from "./useMentionCandidates";
 
@@ -45,10 +46,10 @@ export const MentionSuggestionsPopover: React.FC<MentionSuggestionsPopoverProps>
         >
             <div className="px-3 py-1.5 border-b border-border/60 bg-surface-hover/50 flex items-center justify-between text-[11px] font-bold text-text-muted">
                 <span className="flex items-center gap-1.5">
-                    <At className="size-3.5 text-primary" />
+                    <At weight="bold" className="size-3.5 text-primary" />
                     <span>{t("common.mentionMembers")}</span>
                 </span>
-                {loading && <CircleNotch className="size-3 animate-spin text-primary" />}
+                {loading && <Spinner size="xs" className="text-primary" />}
             </div>
 
             <div className="max-h-56 overflow-y-auto py-1">

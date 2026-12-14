@@ -161,7 +161,7 @@ export const Lightbox = ({ images, initialIndex, onClose }: LightboxProps) => {
                         aria-label={t("common.prev")}
                         className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors z-[161] cursor-pointer"
                     >
-                        <FontAwesomeIcon icon={faChevronLeft} className="text-xl pr-1" />
+                        <FontAwesomeIcon weight="bold" icon={faChevronLeft} className="text-xl pr-1" />
                     </button>
                     <button
                         type="button"
@@ -169,7 +169,7 @@ export const Lightbox = ({ images, initialIndex, onClose }: LightboxProps) => {
                         aria-label={t("common.next")}
                         className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors z-[161] cursor-pointer"
                     >
-                        <FontAwesomeIcon icon={faChevronRight} className="text-xl pl-1" />
+                        <FontAwesomeIcon weight="bold" icon={faChevronRight} className="text-xl pl-1" />
                     </button>
                 </>
             )}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { UsersThree, GameController, ChatsCircle } from "@phosphor-icons/react";
 
 import { useThemeStore } from "@/shared/store/useThemeStore";
 import { useAuthStore, type AuthMode, type AuthUser, checkPasswordRequirements } from "@/features/auth";
@@ -65,7 +66,6 @@ export const AuthPage = () => {
         setSpawnedUser(null);
     };
 
-    const [isShowPassword, setIsShowPassword] = useState(false);
     const [isPasswordMatched, setIsPasswordMatched] = useState(true);
     const [agreeTerms, setAgreeTerms] = useState(false);
     const [legalModalOpen, setLegalModalOpen] = useState(false);
@@ -85,10 +85,18 @@ export const AuthPage = () => {
 
     useEffect(() => {
         if (!spawnedUser) return;
+        const rawRedirect =
+            typeof window !== "undefined"
+                ? new URLSearchParams(window.location.search).get("redirect")
+                : null;
+        const safeRedirect =
+            rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") && !rawRedirect.startsWith("/auth")
+                ? rawRedirect
+                : "/";
         const timer = setTimeout(() => {
             setIsExiting(true);
             startPageTransition(() => {
-                navigate({ to: "/" });
+                navigate({ to: safeRedirect as "/" });
             });
         }, 300);
         return () => clearTimeout(timer);
@@ -130,7 +138,6 @@ export const AuthPage = () => {
         setSpawnedUser(null);
         setAgreeTerms(false);
         setFormData(EMPTY_FORM);
-        setIsShowPassword(false);
         setIsPasswordMatched(true);
     };
 
@@ -224,11 +231,14 @@ export const AuthPage = () => {
                         | (typeof res.user & { profile?: Record<string, unknown> })
                         | undefined;
                     if (resUserWithProfile?.username || resUserWithProfile?.profile?.username) {
-                        userProfile = (resUserWithProfile.profile || resUserWithProfile) as unknown as Record<string, unknown>;
+                        userProfile = resUserWithProfile as unknown as Record<string, unknown>;
                     } else {
                         const me = await profilesApi.getMyProfile();
                         if (me && (me.id || me.username)) {
-                            userProfile = me as unknown as Record<string, unknown>;
+                            userProfile = {
+                                ...(extracted.userProfile ?? {}),
+                                ...(me as unknown as Record<string, unknown>),
+                            };
                         }
                     }
                 } catch {
@@ -293,7 +303,7 @@ export const AuthPage = () => {
         };
 
         try {
-            await authApi.register({
+            const registerRes = await authApi.register({
                 email: formData.email.trim(),
                 password: formData.password,
             });
@@ -304,33 +314,36 @@ export const AuthPage = () => {
                 // Ignore storage errors
             }
 
-            let accessToken: string | undefined;
-            let refreshToken: string | undefined;
-            let userProfile: Record<string, unknown> | null = null;
+            const extracted = extractAuthPayload(registerRes);
+            let accessToken = extracted.accessToken;
+            let refreshToken = extracted.refreshToken;
+            let userProfile = extracted.userProfile;
 
-            try {
-                const loginRes = await authApi.login({
-                    email: formData.email.trim(),
-                    password: formData.password,
-                });
-                const extracted = extractAuthPayload(loginRes);
-                accessToken = extracted.accessToken;
-                refreshToken = extracted.refreshToken;
-                userProfile = extracted.userProfile;
-
-                if (accessToken) {
-                    persistAuthTokens(accessToken, refreshToken);
-                    try {
-                        const me = await profilesApi.getMyProfile();
-                        if (me && me.id) {
-                            userProfile = me as unknown as Record<string, unknown>;
-                        }
-                    } catch {
-                        // continue with existing response
-                    }
+            if (!accessToken) {
+                try {
+                    const loginRes = await authApi.login({
+                        email: formData.email.trim(),
+                        password: formData.password,
+                    });
+                    const loginExtracted = extractAuthPayload(loginRes);
+                    accessToken = loginExtracted.accessToken;
+                    refreshToken = loginExtracted.refreshToken;
+                    userProfile = loginExtracted.userProfile;
+                } catch {
+                    // Fallback to login redirect
                 }
-            } catch {
-                // Fallback to login redirect
+            }
+
+            if (accessToken) {
+                persistAuthTokens(accessToken, refreshToken);
+                try {
+                    const me = await profilesApi.getMyProfile();
+                    if (me && me.id) {
+                        userProfile = me as unknown as Record<string, unknown>;
+                    }
+                } catch {
+                    // continue with existing response
+                }
             }
 
             if (userProfile) {
@@ -366,12 +379,11 @@ export const AuthPage = () => {
         try {
             await authApi.forgotPassword({ email: formData.email.trim() });
             setSuccessMessage(
-                t("auth.msgForgotSuccess", {
-                    email: formData.email,
-                    defaultValue: `Link & mã khôi phục mật khẩu đã gửi tới ${formData.email}. Hãy nhập mã bên dưới!`,
+                t("auth.msgForgotLinkSent", {
+                    email: formData.email.trim(),
+                    defaultValue: `Password reset link sent to ${formData.email.trim()}. Please check your inbox and click the link to set a new password.`,
                 })
             );
-            setTimeout(() => setMode("reset-password"), 1200);
         } catch (err: unknown) {
             setServerError(
                 extractAuthErrorMessage(
@@ -499,7 +511,7 @@ export const AuthPage = () => {
         <div className="relative min-h-screen w-full bg-bg text-text flex flex-col justify-between selection:bg-primary/20 selection:text-primary overflow-x-hidden">
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-[0.035] bg-[radial-gradient(var(--app-border-strong)_1px,transparent_1px)] [background-size:24px_24px]"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_18%_28%,rgba(22,136,232,0.09),transparent_70%)]"
             />
 
             <AuthHeader
@@ -512,35 +524,100 @@ export const AuthPage = () => {
                 t={t}
             />
 
-            <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex items-center justify-center">
+            <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex items-center justify-center">
                 {spawnedUser ? (
                     <AuthSuccessStage user={spawnedUser} mode={mode} isExiting={isExiting} t={t} />
                 ) : isLoading ? (
                     <AuthLoadingStage statusText={loadingStatusText} t={t} />
                 ) : (
-                    <AuthFormCard
-                        mode={mode}
-                        enableOAuth={ENABLE_OAUTH}
-                        isLoading={isLoading}
-                        isShowPassword={isShowPassword}
-                        isPasswordMatched={isPasswordMatched}
-                        agreeTerms={agreeTerms}
-                        sessionExpired={sessionExpired}
-                        serverError={serverError}
-                        successMessage={successMessage}
-                        formData={formData}
-                        onSwitchMode={switchMode}
-                        onInputChange={handleInputChange}
-                        onToggleShowPassword={() => setIsShowPassword((prev) => !prev)}
-                        onToggleAgreeTerms={(checked) => {
-                            setAgreeTerms(checked);
-                            if (checked) setServerError(null);
-                        }}
-                        onOpenLegal={handleOpenLegal}
-                        onGoogleLogin={handleGoogleLogin}
-                        onSubmit={handleSubmit}
-                        t={t}
-                    />
+                    <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                        <section aria-label="Ludon overview" className="hidden lg:flex lg:col-span-6 flex-col gap-6 pr-4">
+                            <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
+                                <span>Ludon</span>
+                                <span aria-hidden="true" className="text-primary/50">·</span>
+                                <span>{t("auth.showcaseBadge", { defaultValue: "Gaming Social Network" })}</span>
+                            </div>
+
+                            <div className="flex flex-col gap-3">
+                                <h2 className="text-3xl xl:text-[36px] font-extrabold tracking-tight text-text leading-[1.15] text-balance">
+                                    {t("auth.showcaseHeadline", {
+                                        defaultValue: "Your gaming feed, communities, and squad finder in one place.",
+                                    })}
+                                </h2>
+                                <p className="text-sm text-text-muted leading-relaxed max-w-md">
+                                    {t("auth.showcaseSubhead", {
+                                        defaultValue: "Follow the games you play, discuss builds and patch notes, and team up with players who match your pace.",
+                                    })}
+                                </p>
+                            </div>
+
+                            <ul className="flex flex-col gap-4 pt-1">
+                                <li className="flex items-start gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-surface border border-border/80 dark:border-border/70 shadow-xs dark:shadow-none text-primary flex items-center justify-center shrink-0 mt-0.5">
+                                        <ChatsCircle className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-text leading-snug">
+                                            {t("auth.showcaseItem1Title", { defaultValue: "Game-first communities" })}
+                                        </p>
+                                        <p className="text-xs text-text-muted leading-relaxed mt-0.5">
+                                            {t("auth.showcaseItem1Desc", { defaultValue: "Dedicated hubs for patch notes, guides, clips, and ranked discussions." })}
+                                        </p>
+                                    </div>
+                                </li>
+                                <li className="flex items-start gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-surface border border-border/80 dark:border-border/70 shadow-xs dark:shadow-none text-primary flex items-center justify-center shrink-0 mt-0.5">
+                                        <UsersThree className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-text leading-snug">
+                                            {t("auth.showcaseItem2Title", { defaultValue: "Instant LFG squads" })}
+                                        </p>
+                                        <p className="text-xs text-text-muted leading-relaxed mt-0.5">
+                                            {t("auth.showcaseItem2Desc", { defaultValue: "Find teammates by game, server region, rank, and voice preference." })}
+                                        </p>
+                                    </div>
+                                </li>
+                                <li className="flex items-start gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-surface border border-border/80 dark:border-border/70 shadow-xs dark:shadow-none text-primary flex items-center justify-center shrink-0 mt-0.5">
+                                        <GameController className="w-4 h-4" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-text leading-snug">
+                                            {t("auth.showcaseItem3Title", { defaultValue: "Live gaming hub" })}
+                                        </p>
+                                        <p className="text-xs text-text-muted leading-relaxed mt-0.5">
+                                            {t("auth.showcaseItem3Desc", { defaultValue: "Track Steam activity, build your library, and message friends directly." })}
+                                        </p>
+                                    </div>
+                                </li>
+                            </ul>
+                        </section>
+
+                        <div className="lg:col-span-6 flex justify-center lg:justify-end">
+                            <AuthFormCard
+                                mode={mode}
+                                enableOAuth={ENABLE_OAUTH}
+                                isLoading={isLoading}
+                                isPasswordMatched={isPasswordMatched}
+                                agreeTerms={agreeTerms}
+                                sessionExpired={sessionExpired}
+                                serverError={serverError}
+                                successMessage={successMessage}
+                                formData={formData}
+                                onSwitchMode={switchMode}
+                                onInputChange={handleInputChange}
+                                onToggleAgreeTerms={(checked) => {
+                                    setAgreeTerms(checked);
+                                    if (checked) setServerError(null);
+                                }}
+                                onOpenLegal={handleOpenLegal}
+                                onGoogleLogin={handleGoogleLogin}
+                                onSubmit={handleSubmit}
+                                t={t}
+                            />
+                        </div>
+                    </div>
                 )}
             </main>
 

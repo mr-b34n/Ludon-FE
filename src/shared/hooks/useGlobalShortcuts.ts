@@ -4,8 +4,10 @@ import { useShortcutsStore } from "../store/useShortcutsStore";
 import { ENABLE_LANGUAGE_SWITCH, useThemeStore } from "../store/useThemeStore";
 import { useCreatePostModalStore } from "@/features/feed/store/useCreatePostModalStore";
 import { useNotificationStore } from "@/features/notification/store/useNotificationStore";
+import { notificationApi } from "@/features/notification/api/notificationApi";
 import { useFeedNavigationStore } from "@/features/post/store/useFeedNavigationStore";
 import { useAuthStore } from "@/features/auth";
+import { usersApi } from "@/shared/api";
 import { overlayManager } from "../utils/overlayManager";
 
 export function useGlobalShortcuts() {
@@ -56,19 +58,33 @@ export function useGlobalShortcuts() {
     // 4. Toggle Dark/Light Theme: T
     useHotkeys(["t"], () => {
         if (isBlockingModalOpen()) return;
-        useThemeStore.getState().toggleTheme();
+        const themeStore = useThemeStore.getState();
+        themeStore.toggleTheme();
+        if (useAuthStore.getState().user) {
+            const nextMode = useThemeStore.getState().mode;
+            void usersApi
+                .updateSettings({ theme: nextMode === "auto" ? "system" : nextMode })
+                .catch(() => {});
+        }
     });
 
-    // 5. Toggle Language: L (temporarily disabled while defaulting to English)
+    // 5. Toggle Language: L
     useHotkeys(["l"], () => {
         if (!ENABLE_LANGUAGE_SWITCH || isBlockingModalOpen()) return;
         useThemeStore.getState().toggleLanguage();
+        if (useAuthStore.getState().user) {
+            void usersApi
+                .updateSettings({ language: useThemeStore.getState().language })
+                .catch(() => {});
+        }
     });
 
     // 6. Mark all notifications as read: Shift + M
     useHotkeys(["Shift", "m"], () => {
         if (isBlockingModalOpen()) return;
-        useNotificationStore.getState().markAllAsRead();
+        const user = useAuthStore.getState().user;
+        if (!user) return;
+        void notificationApi.markAllAsRead(user.id);
     });
 
     // 7. Global Esc Handler: LIFO overlay stack manager
@@ -96,7 +112,7 @@ export function useGlobalShortcuts() {
         }
     }, { ignoreInput: false, preventDefault: false });
 
-    // 8. Go-To sequences: G then [F, C, G, P, N, A]
+    // 8. Go-To sequences: G then [F, C, G, B, P, N, A]
     useSequenceHotkeys("g", {
         f: () => {
             navigate({ to: "/" });
@@ -107,13 +123,29 @@ export function useGlobalShortcuts() {
         g: () => {
             navigate({ to: "/game" });
         },
+        b: () => {
+            if (!useAuthStore.getState().user) {
+                navigate({ to: "/auth" });
+                return;
+            }
+            navigate({ to: "/profile/$userId", params: { userId: "me" }, search: { tab: "bookmarks" } as Record<string, unknown> });
+        },
         p: () => {
+            if (!useAuthStore.getState().user) {
+                navigate({ to: "/auth" });
+                return;
+            }
             navigate({ to: "/profile/$userId", params: { userId: "me" } });
         },
         n: () => {
+            if (!useAuthStore.getState().user) return;
             useNotificationStore.getState().toggleOpen?.();
         },
         a: () => {
+            if (!useAuthStore.getState().user) {
+                navigate({ to: "/auth" });
+                return;
+            }
             navigate({ to: "/settings", search: { tab: "account" } });
         },
     }, 600, () => !isBlockingModalOpen());

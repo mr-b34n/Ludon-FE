@@ -6,6 +6,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 import { ENABLE_LANGUAGE_SWITCH } from '@/shared/store/useThemeStore';
+import { SectionHeader } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 
 interface GeneralSettingsTabProps {
@@ -104,14 +105,10 @@ export function GeneralSettingsTab({
         <div className="space-y-8 animate-tab-enter">
             {/* Theme Section */}
             <div className="space-y-3.5">
-                <div>
-                    <h3 className="text-xs font-extrabold text-text uppercase tracking-wider">
-                        {t('settings.general.appearance', { defaultValue: 'Chủ đề giao diện' })}
-                    </h3>
-                    <p className="text-xs text-text-muted mt-0.5">
-                        {t('settings.general.appearanceDesc', { defaultValue: 'Chọn chế độ màu sắc phù hợp với môi trường ánh sáng và thói quen của bạn.' })}
-                    </p>
-                </div>
+                <SectionHeader
+                    title={t('settings.general.appearance', { defaultValue: 'Chủ đề giao diện' })}
+                    subtitle={t('settings.general.appearanceDesc', { defaultValue: 'Chọn chế độ màu sắc phù hợp với môi trường ánh sáng và thói quen của bạn.' })}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     {themeOptions.map((opt) => {
@@ -160,14 +157,10 @@ export function GeneralSettingsTab({
             {/* Language Section (temporarily disabled while defaulting to English) */}
             {ENABLE_LANGUAGE_SWITCH && (
             <div className="space-y-3.5">
-                <div>
-                    <h3 className="text-xs font-extrabold text-text uppercase tracking-wider">
-                        {t('settings.general.languageLabel', { defaultValue: 'Ngôn ngữ hiển thị' })}
-                    </h3>
-                    <p className="text-xs text-text-muted mt-0.5">
-                        {t('settings.general.languageDesc', { defaultValue: 'Lựa chọn ngôn ngữ sử dụng xuyên suốt toàn bộ nền tảng Ludon.' })}
-                    </p>
-                </div>
+                <SectionHeader
+                    title={t('settings.general.languageLabel', { defaultValue: 'Ngôn ngữ hiển thị' })}
+                    subtitle={t('settings.general.languageDesc', { defaultValue: 'Lựa chọn ngôn ngữ sử dụng xuyên suốt toàn bộ nền tảng Ludon.' })}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {/* Vietnamese */}

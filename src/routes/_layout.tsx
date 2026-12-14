@@ -5,6 +5,7 @@ import { Header } from '@/shared/components/header/Header'
 import { LeftBar } from '@/shared/components/sidebars/LeftBar'
 import { RightBar } from '@/shared/components/sidebars/RightBar'
 import { useSidebarStore } from '@/shared/store/useSidebarStore'
+import { useThemeStore } from '@/shared/store/useThemeStore'
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { X as faXmark } from "@phosphor-icons/react";
 import { useTranslation } from '@/shared/hooks/useTranslate'
@@ -86,6 +87,18 @@ function MainLayout() {
         }
         if (Array.isArray(mySettings.quickAccessSlugs)) {
             setQuickAccessSlugs(mySettings.quickAccessSlugs)
+        }
+        const themeStore = useThemeStore.getState()
+        if (mySettings.theme) {
+            const mappedTheme = mySettings.theme === 'system' ? 'auto' : mySettings.theme
+            if (mappedTheme !== themeStore.mode) {
+                themeStore.setThemeMode(mappedTheme)
+            }
+        }
+        if (mySettings.language && (mySettings.language === 'en' || mySettings.language === 'vi')) {
+            if (mySettings.language !== themeStore.language) {
+                themeStore.setLanguage(mySettings.language)
+            }
         }
     }, [mySettings, setFollowedSlugs, setQuickAccessSlugs])
 
@@ -237,6 +250,12 @@ function MainLayout() {
 
     return (
         <div className="flex flex-col relative w-full h-screen overflow-hidden bg-bg text-text">
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+            >
+                {t("common.skipToContent", { defaultValue: "Skip to main content" })}
+            </a>
             <Header />
             {isCreatePostOpen && (
                 <Suspense fallback={null}>
@@ -268,7 +287,7 @@ function MainLayout() {
                         role="dialog"
                         aria-modal="true"
                         aria-label={t('common.navigation', { defaultValue: 'Navigation' })}
-                        className="relative w-72 max-w-[85vw] h-full bg-surface border-r border-border p-4 flex flex-col z-10 shadow-2xl animate-slide-right"
+                        className="relative w-72 max-w-[85vw] h-full bg-surface border-r border-border p-4 flex flex-col z-10 shadow-2xl animate-slide-right overscroll-contain"
                     >
                         <div className="shrink-0 flex items-center justify-between pb-3 mb-3 border-b border-border">
                             <p className="font-extrabold text-primary text-lg">{t('common.navigation', { defaultValue: 'Navigation' })}</p>
@@ -299,7 +318,7 @@ function MainLayout() {
                         role="dialog"
                         aria-modal="true"
                         aria-label={t('common.trending', { defaultValue: 'Xu hướng' })}
-                        className="relative w-72 max-w-[85vw] h-full bg-surface border-l border-border p-4 overflow-y-auto z-10 shadow-2xl animate-slide-left"
+                        className="relative w-72 max-w-[85vw] h-full bg-surface border-l border-border p-4 overflow-y-auto overscroll-contain z-10 shadow-2xl animate-slide-left"
                     >
                         <div className="flex items-center justify-between pb-3 mb-3 border-b border-border">
                             <p className="font-extrabold text-primary text-lg">{t('common.trending', { defaultValue: 'Xu hướng' })}</p>
@@ -325,7 +344,7 @@ function MainLayout() {
                     data-scroll-container
                     className="flex-1 min-h-0 w-full h-full overflow-hidden"
                 >
-                    <main key={pathname} className="w-full h-full">
+                    <main id="main-content" tabIndex={-1} key={pathname} className="w-full h-full focus:outline-none">
                         <Outlet />
                     </main>
                 </div>
@@ -337,7 +356,7 @@ function MainLayout() {
                     className="flex-1 min-h-0 w-full h-full overflow-y-auto overflow-x-hidden"
                 >
                     <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-4 md:px-6 py-3 pb-12">
-                        <main key={pathname} className="w-full animate-fade-in">
+                        <main id="main-content" tabIndex={-1} key={pathname} className="w-full animate-fade-in focus:outline-none">
                             <Outlet />
                         </main>
                     </div>
@@ -358,7 +377,7 @@ function MainLayout() {
                             data-scroll-container
                             className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden py-3 pb-12 lg:px-4 xl:px-6"
                         >
-                            <main key={pathname} className="w-full animate-fade-in">
+                            <main id="main-content" tabIndex={-1} key={pathname} className="w-full animate-fade-in focus:outline-none">
                                 <Outlet />
                             </main>
                         </div>

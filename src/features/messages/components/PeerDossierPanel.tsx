@@ -7,10 +7,9 @@ import {
     CalendarBlank,
     Handshake,
     Trophy,
-    CircleNotch,
 } from "@phosphor-icons/react";
 import type { ConversationDto } from "@/shared/api/types";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { UserAvatar, Spinner, Badge } from "@/shared/components/ui";
 import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import { usePeerDossier } from "../hooks/usePeerDossier";
@@ -124,31 +123,40 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                         )}
                     />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-black/25 to-surface" />
+                <div
+                    className={cn(
+                        "absolute inset-0 bg-gradient-to-b to-surface",
+                        coverUrl
+                            ? "from-black/15 via-black/25"
+                            : "from-transparent via-transparent dark:from-black/10 dark:via-black/20"
+                    )}
+                />
 
                 <button
                     type="button"
                     onClick={handleClose}
                     aria-label={t("messages.dossier.closeAria")}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 text-white backdrop-blur-sm flex items-center justify-center cursor-pointer"
+                    className={cn(
+                        "absolute top-3 right-3 w-8 h-8 rounded-full backdrop-blur-sm flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                        coverUrl
+                            ? "bg-black/45 hover:bg-black/65 text-white"
+                            : "bg-surface/80 hover:bg-surface text-text ring-1 ring-border/80 dark:ring-white/10 dark:bg-black/45 dark:hover:bg-black/65 dark:text-white shadow-none"
+                    )}
                 >
-                    <X className="size-4" />
+                    <X weight="bold" className="size-4" />
                 </button>
             </div>
 
             {/* Identity */}
             <div className="px-5 -mt-9 relative z-10 flex flex-col items-start">
-                <div className="relative">
-                    <UserAvatar
-                        src={profile?.avatarUrl || peer.avatarUrl}
-                        name={profile?.name || peer.name}
-                        className="w-16 h-16 ring-4 ring-surface"
-                        textClassName="text-lg"
-                    />
-                    {isOnline && (
-                        <span className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full ring-3 ring-surface bg-success-500" />
-                    )}
-                </div>
+                <UserAvatar
+                    src={profile?.avatarUrl || peer.avatarUrl}
+                    name={profile?.name || peer.name}
+                    className="w-16 h-16 ring-4 ring-surface"
+                    textClassName="text-lg"
+                    status={isOnline ? "online" : undefined}
+                    statusClassName="bottom-0.5 right-0.5 w-4 h-4 ring-3 ring-surface bg-success-500"
+                />
 
                 <h2 className="mt-3 text-base font-bold tracking-[-0.015em] text-text truncate w-full">
                     {profile?.name || peer.name}
@@ -159,25 +167,22 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
 
                 {/* Status & Rank Pills */}
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span
-                        className={cn(
-                            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold",
-                            isOnline
-                                ? "bg-success-500/12 text-success-500"
-                                : "bg-surface-inner text-text-muted"
-                        )}
+                    <Badge
+                        variant={isOnline ? "success" : "neutral"}
+                        size="sm"
+                        dot={isOnline}
                     >
-                        {isOnline && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-success-500" />
-                        )}
                         {isOnline ? t("messages.dossier.online") : t("messages.dossier.offline")}
-                    </span>
+                    </Badge>
 
                     {rank && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-soft text-primary text-[11px] font-semibold">
-                            <Trophy className="size-3" />
-                            <span>{rank}</span>
-                        </span>
+                        <Badge
+                            variant="primary"
+                            size="sm"
+                            icon={<Trophy className="size-3" />}
+                        >
+                            {rank}
+                        </Badge>
                     )}
                 </div>
             </div>
@@ -215,7 +220,7 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                     <button
                         type="button"
                         onClick={() => onOpenProfile(peer.username)}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         <UserCircle className="size-4 text-primary" />
                         <span>{t("messages.dossier.viewProfile")}</span>
@@ -224,7 +229,7 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                     <button
                         type="button"
                         onClick={onOpenSquad}
-                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         <UsersThree className="size-4 text-primary" />
                         <span>{t("messages.dossier.findSquad")}</span>
@@ -235,7 +240,7 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
             {/* Safety / Block 2-Step Inline */}
             <div className="p-5 pt-3 shrink-0">
                 {isAlreadyBlocked ? (
-                    <div className="w-full px-3.5 py-2.5 rounded-xl bg-accent-500/10 text-accent-400 text-xs font-semibold text-center">
+                    <div className="w-full px-3.5 py-2.5 rounded-xl bg-accent-500/10 text-red-600 dark:text-accent-400 text-xs font-semibold text-center">
                         {t("messages.dossier.alreadyBlocked")}
                     </div>
                 ) : confirmingBlock ? (
@@ -248,16 +253,16 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                                 type="button"
                                 disabled={blockingPeer}
                                 onClick={() => void handleConfirmBlock()}
-                                className="flex-1 h-8 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="flex-1 h-8 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
-                                {blockingPeer && <CircleNotch className="size-3.5" />}
+                                {blockingPeer && <Spinner size={14} />}
                                 <span>{t("messages.dossier.confirmBlockButton")}</span>
                             </button>
                             <button
                                 type="button"
                                 disabled={blockingPeer}
                                 onClick={() => setConfirmingPeerId(null)}
-                                className="h-8 px-3 rounded-lg bg-surface hover:bg-surface-hover text-text-muted text-xs font-semibold cursor-pointer"
+                                className="h-8 px-3 rounded-lg bg-surface shadow-none ring-1 ring-border/80 dark:ring-white/[0.08] hover:bg-surface-hover text-text-muted text-xs font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
                                 {t("messages.dossier.cancel")}
                             </button>
@@ -267,7 +272,7 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                     <button
                         type="button"
                         onClick={() => setConfirmingPeerId(peer.id)}
-                        className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl hover:bg-accent-500/10 text-text-muted hover:text-accent-400 text-xs font-semibold cursor-pointer"
+                        className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl hover:bg-accent-500/10 text-text-muted hover:text-red-600 dark:hover:text-accent-400 text-xs font-semibold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         <Prohibit className="size-4" />
                         <span>{t("messages.dossier.blockUser")}</span>
@@ -282,7 +287,7 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
             {/* Desktop floating rounded right card (>= xl) */}
             <aside
                 aria-label={t("messages.dossier.panelAria")}
-                className="hidden xl:flex w-[308px] shrink-0 flex-col rounded-[26px] ring-1 ring-border-subtle/80 dark:ring-white/[0.07] shadow-[0_4px_24px_-8px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.7)] h-full min-h-0 overflow-hidden"
+                className="hidden xl:flex w-[308px] shrink-0 flex-col rounded-[26px] ring-1 ring-border dark:ring-white/[0.08] shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] dark:shadow-[0_14px_36px_-10px_rgba(0,0,0,0.7)] h-full min-h-0 overflow-hidden"
             >
                 {panelContent}
             </aside>
@@ -295,7 +300,7 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                 />
                 <aside
                     aria-label={t("messages.dossier.panelAria")}
-                    className="relative z-10 w-[308px] max-w-[90vw] h-full rounded-[26px] ring-1 ring-border-subtle/80 dark:ring-white/10 shadow-2xl overflow-hidden"
+                    className="relative z-10 w-[308px] max-w-[90vw] h-full rounded-[26px] ring-1 ring-border dark:ring-white/[0.10] shadow-2xl overflow-hidden"
                 >
                     {panelContent}
                 </aside>

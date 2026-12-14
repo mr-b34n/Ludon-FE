@@ -106,7 +106,10 @@ export function resolveLibraryGameCommunityId(
     return findCatalogMatchForLibraryGame(entry, catalogGames)?.communityId;
 }
 
-const NON_STEAM_APPIDS = new Set(["999901"]);
+function isNonSteamAppId(appid: string): boolean {
+    const num = Number(appid);
+    return appid === "999901" || (Number.isFinite(num) && num >= 900000000);
+}
 
 export interface LibraryOwnershipIndex {
     appids: Set<string>;
@@ -170,7 +173,7 @@ export function resolveLibraryGameArtwork(
     }
 
     const appidTrimmed = entry.gameAppid ? String(entry.gameAppid).trim() : "";
-    if (appidTrimmed && /^\d+$/.test(appidTrimmed) && !NON_STEAM_APPIDS.has(appidTrimmed)) {
+    if (appidTrimmed && /^\d+$/.test(appidTrimmed) && !isNonSteamAppId(appidTrimmed)) {
         return `https://cdn.akamai.steamstatic.com/steam/apps/${appidTrimmed}/header.jpg`;
     }
 

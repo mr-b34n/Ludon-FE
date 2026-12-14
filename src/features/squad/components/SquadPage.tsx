@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { UsersThree, Plus, ArrowClockwise } from "@phosphor-icons/react";
+import { UsersThree, Plus } from "@phosphor-icons/react";
 import type {
     CreateSquadDto,
     GameDto,
@@ -13,13 +13,14 @@ import { useGamesQuery } from "@/shared/api/useQueries";
 import { useAuthStore } from "@/features/auth";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { Pagination } from "@/shared/components/ui/Pagination";
+import { EmptyState, ErrorState, Pagination } from "@/shared/components/ui";
 import {
     useMySquadsQuery,
     useSquadGameRailQuery,
     useSquadMutations,
     useSquadsQuery,
 } from "../hooks/useSquadQueries";
+import { useSquadRealtime } from "../hooks/useSquadRealtime";
 import {
     extractGameRailItems,
     filterSquadsClientSide,
@@ -64,7 +65,10 @@ export function SquadPage() {
     }, [searchQuery]);
 
     // Fetch game catalog for real artwork matching & create-modal suggestions
-    const { data: rawGamesData } = useGamesQuery({ limit: 50 });
+    const { data: rawGamesData } = useGamesQuery(
+        { limit: 50 },
+        { staleTime: 5 * 60_000 }
+    );
 
     const catalogGames = useMemo<GameCatalogEntry[]>(() => {
         let items: GameDto[] = [];
@@ -106,7 +110,13 @@ export function SquadPage() {
             debouncedQuery
     );
 
-    const browseQuery = useSquadsQuery(browseParams, viewMode === "browse");
+    const isRealtimeConnected = useSquadRealtime(currentUser?.id);
+    const browseQuery = useSquadsQuery(
+        browseParams,
+        viewMode === "browse",
+        isRealtimeConnected,
+        currentUser?.id
+    );
     const railQuery = useSquadGameRailQuery(viewMode === "browse");
     const myQuery = useMySquadsQuery(isLoggedIn);
 
@@ -356,6 +366,7 @@ export function SquadPage() {
 
     return (
         <div className="w-full space-y-3 text-text pb-12">
+            <h1 className="sr-only">{t("common.squad", { defaultValue: "Squad Finder" })}</h1>
             {/* Compact Top Control: Visual Game Rail + Subordinate Search/Filter & Create */}
             <SquadToolbar
                 viewMode={viewMode}
@@ -384,59 +395,56 @@ export function SquadPage() {
             {isInitialLoading ? (
                 <SquadSkeleton count={5} />
             ) : hasError ? (
-                <div className="rounded-2xl bg-surface-inner/70 p-10 text-center flex flex-col items-center gap-3">
-                    <p className="text-sm font-bold text-text">{t("squad.error.title")}</p>
-                    <p className="text-xs text-text-muted max-w-sm">
-                        {activeQuery.error instanceof Error
+                <ErrorState
+                    variant="default"
+                    title={t("squad.error.title")}
+                    message={
+                        activeQuery.error instanceof Error
                             ? activeQuery.error.message
-                            : t("squad.error.fallback")}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => void activeQuery.refetch()}
-                        className="h-8 px-4 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                    >
-                        <ArrowClockwise className="size-3.5" />
-                        <span>{t("squad.error.retry")}</span>
-                    </button>
-                </div>
+                            : t("squad.error.fallback")
+                    }
+                    onRetry={() => void activeQuery.refetch()}
+                    retryLabel={t("squad.error.retry")}
+                />
             ) : displayedSquads.length === 0 ? (
-                <div className="rounded-2xl bg-gradient-to-br from-brand-50 via-surface to-brand-100/40 dark:from-[#0f223d] dark:via-[#0d1524] dark:to-[#0a0d14] text-text dark:text-white p-10 text-center flex flex-col items-center gap-3">
-                    <div className="size-11 rounded-2xl bg-primary/15 dark:bg-white/10 flex items-center justify-center text-primary dark:text-sky-300">
-                        <UsersThree className="size-6" weight="fill" />
-                    </div>
-                    <p className="text-sm font-bold">
-                        {hasAnyFilter
+                <EmptyState
+                    icon={<UsersThree className="size-6" weight="fill" />}
+                    iconClassName="size-11 bg-primary/15 dark:bg-white/10 text-primary dark:text-sky-300"
+                    title={
+                        hasAnyFilter
                             ? t("squad.empty.filteredTitle")
                             : viewMode === "mine"
                               ? t("squad.empty.mineTitle")
-                              : t("squad.empty.browseTitle")}
-                    </p>
-                    <p className="text-xs text-text-muted dark:text-white/65 max-w-sm">
-                        {hasAnyFilter
+                              : t("squad.empty.browseTitle")
+                    }
+                    description={
+                        hasAnyFilter
                             ? t("squad.empty.filteredDesc")
-                            : t("squad.empty.defaultDesc")}
-                    </p>
-                    <div className="flex items-center gap-2 pt-1">
-                        {hasAnyFilter && (
+                            : t("squad.empty.defaultDesc")
+                    }
+                    className="bg-gradient-to-br from-brand-50 via-surface to-brand-100/40 dark:from-[#0f223d] dark:via-[#0d1524] dark:to-[#0a0d14] text-text dark:text-white p-10"
+                    action={
+                        <div className="flex items-center gap-2">
+                            {hasAnyFilter && (
+                                <button
+                                    type="button"
+                                    onClick={handleClearAllFilters}
+                                    className="h-8 px-4 rounded-full bg-surface-hover dark:bg-white/12 hover:bg-surface-active dark:hover:bg-white/18 text-text dark:text-white text-xs font-bold cursor-pointer transition-colors"
+                                >
+                                    {t("squad.empty.clearFilters")}
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={handleClearAllFilters}
-                                className="h-8 px-4 rounded-full bg-surface-hover dark:bg-white/12 hover:bg-surface-active dark:hover:bg-white/18 text-text dark:text-white text-xs font-bold cursor-pointer transition-colors"
+                                onClick={handleOpenCreate}
+                                className="h-8 px-4 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                             >
-                                {t("squad.empty.clearFilters")}
+                                <Plus className="size-3.5" weight="bold" />
+                                <span>{t("squad.empty.createNow")}</span>
                             </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={handleOpenCreate}
-                            className="h-8 px-4 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                        >
-                            <Plus className="size-3.5" weight="bold" />
-                            <span>{t("squad.empty.createNow")}</span>
-                        </button>
-                    </div>
-                </div>
+                        </div>
+                    }
+                />
             ) : (
                 <div className="space-y-2.5">
                     {displayedSquads.map((squad) => {

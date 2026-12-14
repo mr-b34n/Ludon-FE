@@ -48,6 +48,7 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
 
     return {
         id: dto.id,
+        type: dto.type ?? "standard",
         author: {
             id: userObj?.id || dto.authorId,
             name: resolvedName,
@@ -58,6 +59,8 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
         authorAvatar: resolvedAvatar,
         title: dto.title || "",
         content: dto.content || "",
+        linkUrl: dto.linkUrl ?? null,
+        poll: dto.poll ?? null,
         images: dto.images || [],
         tags: dto.tags || [],
         gameTag: dto.gameTag,
@@ -117,6 +120,8 @@ export function mapCommunityDtoToCommunityData(dto: CommunityDto) {
         announcement: dto.announcement ?? (raw.announcement as string | undefined),
         joined: dto.joined === true || dto.isJoined === true,
         featured: dto.featured ?? false,
+        myRole: dto.myRole ?? (raw.myRole as string | null | undefined),
+        status: (dto as { status?: string }).status ?? (raw.status as string | undefined),
         game: dto.game,
         gameSlug: resolvedGameSlug,
         gameName: resolvedGameName,
@@ -124,12 +129,20 @@ export function mapCommunityDtoToCommunityData(dto: CommunityDto) {
     };
 }
 
-const NON_STEAM_APPIDS = new Set([999901]);
+function isNonSteamGame(appidNum?: number, platform?: unknown): boolean {
+    if (typeof platform === "string" && platform.toLowerCase() !== "steam") {
+        return true;
+    }
+    if (appidNum !== undefined && (appidNum === 999901 || appidNum >= 900000000)) {
+        return true;
+    }
+    return false;
+}
 
 export function mapGameDtoToGameData(dto: GameDto | UnifiedGameDetailDto | Record<string, unknown>) {
     const raw = dto as Record<string, unknown>;
     const appidNum = typeof raw.appid === "number" ? raw.appid : (typeof raw.appid === "string" && !isNaN(Number(raw.appid)) ? parseInt(raw.appid, 10) : undefined);
-    const hasSteamCdn = Boolean(appidNum && !NON_STEAM_APPIDS.has(appidNum));
+    const hasSteamCdn = Boolean(appidNum && !isNonSteamGame(appidNum, raw.platform));
 
     // Resolve slug: prefer canonical DB/platform slug, else numeric appid for unsaved Steam results
     const platformObj = (raw.platform && typeof raw.platform === "object" ? raw.platform : {}) as Record<string, unknown>;

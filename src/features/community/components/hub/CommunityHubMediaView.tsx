@@ -1,7 +1,8 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Chat as faComment, ArrowUp as faArrowUp, ArrowDown as faArrowDown, ArrowsOut as faExpand, X as faXmark, ImageBroken as faImageBroken } from "@phosphor-icons/react";
+import { EmptyState, Lightbox } from "@/shared/components/ui";
+import { Chat as faComment, ArrowUp as faArrowUp, ArrowDown as faArrowDown, ArrowsOut as faExpand, ImageBroken as faImageBroken } from "@phosphor-icons/react";
 import { useAuthStore } from "@/features/auth";
 import { useVotePostMutation, useDeleteVotePostMutation } from "@/shared/api/useQueries";
 import { toast } from "@/shared/store/useToastStore";
@@ -35,19 +36,10 @@ export const CommunityHubMediaView = ({
     const voteMutation = useVotePostMutation();
     const deleteVoteMutation = useDeleteVotePostMutation();
 
-    const [selectedImage, setSelectedImage] = useState<MediaItem | null>(null);
+    const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
     const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
     const [likes, setLikes] = useState<Record<string, { count: number; liked: boolean }>>({});
     const [downvotes, setDownvotes] = useState<Record<string, boolean>>({});
-
-    useEffect(() => {
-        if (!selectedImage) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setSelectedImage(null);
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, [selectedImage]);
 
     const handleLike = async (e: React.MouseEvent, item: MediaItem) => {
         e.stopPropagation();
@@ -136,19 +128,20 @@ export const CommunityHubMediaView = ({
             </div>
 
             {mediaItems.length === 0 ? (
-                <div className="py-16 text-center text-xs text-text-muted font-mono bg-surface/30 rounded-[4px] border border-dashed border-divider-primary/60">
-                    {t('hub.communityhubmediaview_30')}
-                </div>
+                <EmptyState
+                    variant="dashed"
+                    title={t('hub.communityhubmediaview_30')}
+                />
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                    {mediaItems.map((item) => {
+                    {mediaItems.map((item, idx) => {
                         const voteKey = item.postId || item.id;
                         const likeState = likes[voteKey] || { count: item.likesCount, liked: false };
                         const hasImgError = failedImages[item.id];
                         return (
                             <div
                                 key={item.id}
-                                onClick={() => setSelectedImage(item)}
+                                onClick={() => setSelectedIndex(idx)}
                                 className="group relative rounded-[4px] overflow-hidden bg-surface-inner border border-divider-primary/60 hover:border-primary/50 transition-all cursor-pointer flex flex-col"
                             >
                                 <div className="relative aspect-video w-full overflow-hidden bg-black/40 flex items-center justify-center">
@@ -207,35 +200,13 @@ export const CommunityHubMediaView = ({
                 </div>
             )}
 
-            {/* Modal Zoom */}
-            {selectedImage && (
-                <div
-                    onClick={() => setSelectedImage(null)}
-                    className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="bg-surface border border-divider-primary max-w-4xl w-full rounded-[4px] overflow-hidden flex flex-col shadow-2xl animate-scale-up"
-                    >
-                        <div className="flex items-center justify-between p-3 border-b border-divider-primary">
-                            <span className="font-bold text-xs text-text">{selectedImage.title}</span>
-                            <button
-                                type="button"
-                                onClick={() => setSelectedImage(null)}
-                                className="text-text-muted hover:text-text cursor-pointer p-1"
-                            >
-                                <FontAwesomeIcon icon={faXmark} />
-                            </button>
-                        </div>
-                        <div className="bg-black/90 max-h-[75vh] flex items-center justify-center">
-                            <img
-                                src={selectedImage.imageUrl}
-                                alt={selectedImage.title}
-                                className="max-w-full max-h-[75vh] object-contain"
-                            />
-                        </div>
-                    </div>
-                </div>
+            {/* Shared Lightbox */}
+            {selectedIndex !== null && (
+                <Lightbox
+                    images={mediaItems.map((item) => item.imageUrl)}
+                    initialIndex={selectedIndex}
+                    onClose={() => setSelectedIndex(null)}
+                />
             )}
         </div>
     );

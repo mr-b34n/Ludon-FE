@@ -149,7 +149,7 @@ export const usersApi = {
         apiRequest<{ message?: string; email?: string }>("/auth/verify-email-change", { method: "GET", params: { token } }),
 
     deleteAccount: () =>
-        apiRequest<{ message?: string }>("/users/me", { method: "DELETE" }),
+        apiRequest<{ message?: string }>("/profiles/me", { method: "DELETE" }),
 
     getSettings: () =>
         apiRequest<UserSettingsDto>("/users/me/settings", { method: "GET" }),
@@ -196,8 +196,15 @@ export const profilesApi = {
             }
             const extracted = extractUserProfile(raw);
             if (extracted) return extracted;
-        } catch {
-            // Ignore error
+        } catch (err) {
+            if (
+                err &&
+                typeof err === "object" &&
+                "status" in err &&
+                (err as { status?: number }).status === 403
+            ) {
+                throw err;
+            }
         }
 
         throw new Error(`Profile not found for username: ${username}`);

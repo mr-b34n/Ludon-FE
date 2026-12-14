@@ -136,6 +136,7 @@ export const vi_community = {
         viewList: "Dạng danh sách",
         allCategories: "Tất cả thể loại",
         loadError: "Không thể tải danh sách cộng đồng",
+        membersLoadError: "Không thể tải danh sách thành viên",
         backToList: "Về danh sách cộng đồng",
         joinError: "Không thể cập nhật trạng thái tham gia. Vui lòng thử lại.",
         loginRequiredJoinedTitle: "Đăng nhập để xem cộng đồng đã tham gia",

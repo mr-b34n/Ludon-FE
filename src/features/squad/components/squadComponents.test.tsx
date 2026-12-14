@@ -141,6 +141,36 @@ describe("Squad UI Components", () => {
         expect(html).toContain("Leader One");
         expect(html).toContain("Member Two");
         expect(html).toContain("https://discord.gg/valorantvietnam");
+        expect(html).not.toContain(translate("squad.row.kickButton"));
+    });
+
+    it("renders visible kick controls only on non-leader members for the room leader", () => {
+        const html = renderToStaticMarkup(
+            <SquadLobbyRow
+                squad={{
+                    ...baseSquad,
+                    isJoined: false,
+                    isLeader: false,
+                }}
+                visual={SQUAD_THEME_PALETTES[2]}
+                currentUserId="leader-1"
+                isExpanded={true}
+                isBusy={false}
+                onToggleExpand={vi.fn()}
+                onJoin={vi.fn()}
+                onLeave={vi.fn()}
+                onKick={vi.fn()}
+                onToggleStatus={vi.fn()}
+                onUpdateAccess={vi.fn()}
+                onDelete={vi.fn()}
+                onMessageLeader={vi.fn()}
+                onOpenProfile={vi.fn()}
+            />
+        );
+
+        expect(html).toContain(translate("squad.row.kickButton"));
+        expect(html).toContain(translate("squad.row.kickAria", { name: "Member Two" }));
+        expect(html).not.toContain(translate("squad.row.kickAria", { name: "Leader One" }));
     });
 
     it("renders non-clickable plain text when a member has no username", () => {
@@ -174,7 +204,7 @@ describe("Squad UI Components", () => {
             />
         );
 
-        expect(html).toContain('<span class="font-semibold text-white/75">Guest User</span>');
+        expect(html).toContain('<span class="font-semibold text-slate-700 dark:text-white/75">Guest User</span>');
     });
 
     it("renders SquadToolbar with selected game label, My Squads tab, and active filter pills", () => {

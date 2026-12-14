@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
     Check,
-    CircleNotch,
     DiscordLogo,
     GameController,
     Hash,
@@ -12,6 +10,7 @@ import {
     Plus,
 } from "@phosphor-icons/react";
 import type { CreateSquadDto, SquadThemeColor } from "@/shared/api/types";
+import { AppModal, FilterChips, Spinner, type FilterChipItem } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import {
@@ -66,64 +65,39 @@ export const SquadCreateModal: React.FC<SquadCreateModalProps> = ({
     const [roomCode, setRoomCode] = useState("");
     const [themeColor, setThemeColor] = useState<SquadThemeColor>("blue");
     const [maxMembers, setMaxMembers] = useState(5);
+    const [rankRequirement, setRankRequirement] = useState("");
+    const [description, setDescription] = useState("");
     const [errorText, setErrorText] = useState<string | null>(null);
 
-    const dialogRef = useRef<HTMLDivElement>(null);
     const titleInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (!isOpen) return;
-        const prevActive = document.activeElement as HTMLElement | null;
-        const prevOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-
         const focusTimer = window.setTimeout(() => {
             titleInputRef.current?.focus();
-        }, 40);
-
-        return () => {
-            window.clearTimeout(focusTimer);
-            document.body.style.overflow = prevOverflow;
-            if (prevActive && typeof prevActive.focus === "function") {
-                prevActive.focus();
-            }
-        };
+        }, 60);
+        return () => window.clearTimeout(focusTimer);
     }, [isOpen]);
 
-    useEffect(() => {
-        if (!isOpen) return;
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                e.preventDefault();
-                if (isGameSearchOpen) {
-                    setIsGameSearchOpen(false);
-                } else if (!isSubmitting) {
-                    onClose();
-                }
-                return;
-            }
+    const regionItems = useMemo<FilterChipItem<string>[]>(
+        () =>
+            SQUAD_REGIONS.filter((r) => r !== "ALL").map((r) => ({
+                id: r,
+                label: r,
+                activeClassName: "bg-primary text-white border-transparent",
+            })),
+        []
+    );
 
-            if (e.key === "Tab" && dialogRef.current) {
-                const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-                    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-                );
-                if (focusable.length === 0) return;
-                const first = focusable[0];
-                const last = focusable[focusable.length - 1];
-                if (e.shiftKey) {
-                    if (document.activeElement === first) {
-                        e.preventDefault();
-                        last.focus();
-                    }
-                } else if (document.activeElement === last) {
-                    e.preventDefault();
-                    first.focus();
-                }
-            }
-        };
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, isGameSearchOpen, isSubmitting, onClose]);
+    const slotPresetItems = useMemo<FilterChipItem<string>[]>(
+        () =>
+            SLOT_PRESETS.map((n) => ({
+                id: String(n),
+                label: String(n),
+                activeClassName: "bg-primary text-white border-transparent",
+            })),
+        []
+    );
 
     const resolvedGameName = gameName.trim() || gameSearchQuery.trim();
     const isGameNameValid = resolvedGameName.length > 0 && hasAlphanumericText(resolvedGameName);
@@ -192,6 +166,8 @@ export const SquadCreateModal: React.FC<SquadCreateModalProps> = ({
         setRoomCode("");
         setThemeColor("blue");
         setMaxMembers(5);
+        setRankRequirement("");
+        setDescription("");
         setErrorText(null);
     };
 
@@ -225,6 +201,8 @@ export const SquadCreateModal: React.FC<SquadCreateModalProps> = ({
                 themeColor,
                 discordUrl: normalizedDiscord ?? undefined,
                 roomCode: trimmedRoomCode || undefined,
+                rankRequirement: rankRequirement.trim() || undefined,
+                description: description.trim() || undefined,
                 maxMembers,
             });
             resetForm();
@@ -234,118 +212,166 @@ export const SquadCreateModal: React.FC<SquadCreateModalProps> = ({
         }
     };
 
-    if (!isOpen) return null;
-
-    const modalNode = (
-        <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-fade-in"
-            onClick={handleClose}
+    return (
+        <AppModal
+            isOpen={isOpen}
+            onClose={handleClose}
+            title={t("squad.toolbar.createButton")}
+            icon={<GameController className="w-5 h-5 text-primary" />}
+            maxWidth="lg"
+            closeOnBackdrop={!isSubmitting}
+            panelClassName="max-w-[520px] rounded-3xl"
+            bodyClassName="p-0 space-y-0"
+            footerClassName="justify-between bg-surface border-t border-border/40 px-5 py-3.5"
+            footer={
+                <>
+                    <span className="text-[11px] font-medium text-text-faint truncate">
+                        {title.trim().length > 0 && !isTitleValid
+                            ? t("squad.createModal.minTitleHint")
+                            : resolvedGameName.length > 0 && !isGameNameValid
+                              ? t("squad.createModal.invalidGameHint")
+                              : isTitleValid && !resolvedGameName
+                                ? t("squad.createModal.missingGameHint")
+                                : ""}
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={handleClose}
+                            className="h-9 px-4 rounded-full bg-surface-inner hover:bg-surface-hover disabled:opacity-40 text-xs font-bold text-text-muted hover:text-text transition-colors cursor-pointer"
+                        >
+                            {t("squad.createModal.cancel")}
+                        </button>
+                        <button
+                            type="submit"
+                            form="squad-create-form"
+                            disabled={
+                                isSubmitting ||
+                                !isGameNameValid ||
+                                !isTitleValid ||
+                                !isDiscordInputValid
+                            }
+                            className="h-9 px-5 rounded-full bg-primary hover:bg-primary-hover disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                            {isSubmitting && <Spinner size="xs" />}
+                            <span>{t("squad.createModal.submit")}</span>
+                        </button>
+                    </div>
+                </>
+            }
         >
-            <div
-                ref={dialogRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="create-squad-heading"
-                onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-[520px] rounded-3xl bg-surface text-text shadow-2xl shadow-black/60 overflow-hidden flex flex-col max-h-[92vh] animate-zoom-in outline-none"
-            >
-                <form onSubmit={handleSubmit} className="flex flex-col min-h-0">
-                    <SquadLobbyPreview
-                        title={title}
-                        onTitleChange={setTitle}
-                        onClose={handleClose}
-                        titleInputRef={titleInputRef}
-                        resolvedGameName={resolvedGameName}
-                        region={region}
-                        previewVisual={previewVisual}
-                        previewVoice={previewVoice}
-                        previewSlots={previewSlots}
+            <form id="squad-create-form" onSubmit={handleSubmit} className="flex flex-col min-h-0">
+                <SquadLobbyPreview
+                    title={title}
+                    onTitleChange={setTitle}
+                    titleInputRef={titleInputRef}
+                    resolvedGameName={resolvedGameName}
+                    region={region}
+                    previewVisual={previewVisual}
+                    previewVoice={previewVoice}
+                    previewSlots={previewSlots}
+                />
+
+                <div className="p-5 space-y-4">
+                    {errorText && (
+                        <div className="px-3.5 py-2.5 rounded-2xl bg-rose-500/12 text-rose-400 text-xs font-semibold">
+                            {errorText}
+                        </div>
+                    )}
+
+                    <SquadGameSearchInput
+                        catalogGames={catalogGames}
+                        gameSearchQuery={gameSearchQuery}
+                        selectedSlug={selectedSlug}
+                        isOpen={isGameSearchOpen}
+                        onOpenChange={setIsGameSearchOpen}
+                        onQueryChange={handleGameQueryChange}
+                        onSelectGame={handleSelectGame}
+                        onClearGame={handleClearGame}
                     />
 
-                    <div className="p-5 space-y-4 overflow-y-auto">
-                        {errorText && (
-                            <div className="px-3.5 py-2.5 rounded-2xl bg-rose-500/12 text-rose-400 text-xs font-semibold">
-                                {errorText}
-                            </div>
-                        )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                            <span className="text-[11px] font-bold text-text-muted pl-1 block">
+                                {t("squad.createModal.regionLabel")}
+                            </span>
+                            <FilterChips
+                                items={regionItems}
+                                value={region}
+                                onChange={setRegion}
+                                ariaLabel={t("squad.createModal.regionLabel")}
+                                className="gap-1"
+                                chipClassName="h-8 px-2.5 rounded-xl text-[11px]"
+                            />
+                        </div>
 
-                        <SquadGameSearchInput
-                            catalogGames={catalogGames}
-                            gameSearchQuery={gameSearchQuery}
-                            selectedSlug={selectedSlug}
-                            isOpen={isGameSearchOpen}
-                            onOpenChange={setIsGameSearchOpen}
-                            onQueryChange={handleGameQueryChange}
-                            onSelectGame={handleSelectGame}
-                            onClearGame={handleClearGame}
-                        />
+                        <div className="space-y-1.5">
+                            <span className="text-[11px] font-bold text-text-muted pl-1 block">
+                                {t("squad.createModal.slotsLabel")}
+                            </span>
+                            <div className="flex items-center gap-1">
+                                <FilterChips
+                                    items={slotPresetItems}
+                                    value={String(maxMembers)}
+                                    onChange={(val) => setMaxMembers(Number(val))}
+                                    ariaLabel={t("squad.createModal.slotsLabel")}
+                                    className="gap-1"
+                                    chipClassName="size-8 p-0 rounded-xl text-xs tabular-nums"
+                                />
+                                <div className="inline-flex items-center bg-surface-inner rounded-xl h-8 px-1 gap-0.5 ml-auto">
+                                    <button
+                                        type="button"
+                                        aria-label={t("squad.createModal.decreaseSlotsAria")}
+                                        onClick={() => setMaxMembers((v) => Math.max(2, v - 1))}
+                                        className="size-6 rounded-lg hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center cursor-pointer"
+                                    >
+                                        <Minus weight="bold" className="size-3" />
+                                    </button>
+                                    <span className="w-6 text-center text-xs font-extrabold tabular-nums text-text">
+                                        {maxMembers}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        aria-label={t("squad.createModal.increaseSlotsAria")}
+                                        onClick={() => setMaxMembers((v) => Math.min(16, v + 1))}
+                                        className="size-6 rounded-lg hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center cursor-pointer"
+                                    >
+                                        <Plus weight="bold" className="size-3" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <span className="text-[11px] font-bold text-text-muted pl-1 block">
-                                    {t("squad.createModal.regionLabel")}
-                                </span>
-                                <div className="flex items-center gap-1 flex-wrap">
-                                    {SQUAD_REGIONS.filter((r) => r !== "ALL").map((r) => (
-                                        <button
-                                            key={r}
-                                            type="button"
-                                            onClick={() => setRegion(r)}
-                                            className={cn(
-                                                "h-8 px-2.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer",
-                                                region === r
-                                                    ? "bg-primary text-white"
-                                                    : "bg-surface-inner text-text-muted hover:bg-surface-hover hover:text-text"
-                                            )}
-                                        >
-                                            {r}
-                                        </button>
-                                    ))}
-                                </div>
+                                <label htmlFor="squad-rank-req" className="text-[11px] font-bold text-text-muted pl-1 block">
+                                    {t("squad.createModal.rankLabel", { defaultValue: "Rank Requirement (Optional)" })}
+                                </label>
+                                <input
+                                    id="squad-rank-req"
+                                    type="text"
+                                    maxLength={50}
+                                    value={rankRequirement}
+                                    onChange={(e) => setRankRequirement(e.target.value)}
+                                    placeholder={t("squad.createModal.rankPlaceholder", { defaultValue: "e.g. Gold+, Radiant, Any" })}
+                                    className="w-full h-9 px-3 rounded-xl bg-surface-inner text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                />
                             </div>
-
                             <div className="space-y-1.5">
-                                <span className="text-[11px] font-bold text-text-muted pl-1 block">
-                                    {t("squad.createModal.slotsLabel")}
-                                </span>
-                                <div className="flex items-center gap-1">
-                                    {SLOT_PRESETS.map((n) => (
-                                        <button
-                                            key={n}
-                                            type="button"
-                                            onClick={() => setMaxMembers(n)}
-                                            className={cn(
-                                                "size-8 rounded-xl text-xs font-bold tabular-nums transition-colors cursor-pointer",
-                                                maxMembers === n
-                                                    ? "bg-primary text-white"
-                                                    : "bg-surface-inner text-text-muted hover:bg-surface-hover hover:text-text"
-                                            )}
-                                        >
-                                            {n}
-                                        </button>
-                                    ))}
-                                    <div className="inline-flex items-center bg-surface-inner rounded-xl h-8 px-1 gap-0.5 ml-auto">
-                                        <button
-                                            type="button"
-                                            aria-label={t("squad.createModal.decreaseSlotsAria")}
-                                            onClick={() => setMaxMembers((v) => Math.max(2, v - 1))}
-                                            className="size-6 rounded-lg hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center cursor-pointer"
-                                        >
-                                            <Minus className="size-3" />
-                                        </button>
-                                        <span className="w-6 text-center text-xs font-extrabold tabular-nums text-text">
-                                            {maxMembers}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            aria-label={t("squad.createModal.increaseSlotsAria")}
-                                            onClick={() => setMaxMembers((v) => Math.min(16, v + 1))}
-                                            className="size-6 rounded-lg hover:bg-surface-hover text-text-muted hover:text-text flex items-center justify-center cursor-pointer"
-                                        >
-                                            <Plus className="size-3" />
-                                        </button>
-                                    </div>
-                                </div>
+                                <label htmlFor="squad-desc" className="text-[11px] font-bold text-text-muted pl-1 block">
+                                    {t("squad.createModal.descLabel", { defaultValue: "Notes (Optional)" })}
+                                </label>
+                                <input
+                                    id="squad-desc"
+                                    type="text"
+                                    maxLength={200}
+                                    value={description}
+                                    onChange={(e) => setDescription(e.target.value)}
+                                    placeholder={t("squad.createModal.descPlaceholder", { defaultValue: "Playstyle, roles needed..." })}
+                                    className="w-full h-9 px-3 rounded-xl bg-surface-inner text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                />
                             </div>
                         </div>
 
@@ -429,7 +455,7 @@ export const SquadCreateModal: React.FC<SquadCreateModalProps> = ({
                                 )}
 
                                 <div className="relative">
-                                    <Hash className="size-3.5 text-text-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <Hash weight="bold" className="size-3.5 text-text-faint absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                     <input
                                         id="squad-room-code"
                                         type="text"
@@ -485,45 +511,8 @@ export const SquadCreateModal: React.FC<SquadCreateModalProps> = ({
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                            <span className="text-[11px] font-medium text-text-faint truncate">
-                                {title.trim().length > 0 && !isTitleValid
-                                    ? t("squad.createModal.minTitleHint")
-                                    : resolvedGameName.length > 0 && !isGameNameValid
-                                      ? t("squad.createModal.invalidGameHint")
-                                      : isTitleValid && !resolvedGameName
-                                        ? t("squad.createModal.missingGameHint")
-                                        : ""}
-                            </span>
-                            <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    disabled={isSubmitting}
-                                    onClick={handleClose}
-                                    className="h-9 px-4 rounded-full bg-surface-inner hover:bg-surface-hover disabled:opacity-40 text-xs font-bold text-text-muted hover:text-text transition-colors cursor-pointer"
-                                >
-                                    {t("squad.createModal.cancel")}
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={
-                                        isSubmitting ||
-                                        !isGameNameValid ||
-                                        !isTitleValid ||
-                                        !isDiscordInputValid
-                                    }
-                                    className="h-9 px-5 rounded-full bg-primary hover:bg-primary-hover disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                                >
-                                    {isSubmitting && <CircleNotch className="size-3.5 animate-spin" />}
-                                    <span>{t("squad.createModal.submit")}</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
+                </div>
+            </form>
+        </AppModal>
     );
-
-    return typeof document !== "undefined" ? createPortal(modalNode, document.body) : modalNode;
 };

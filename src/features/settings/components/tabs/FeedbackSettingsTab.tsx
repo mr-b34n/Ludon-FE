@@ -3,13 +3,18 @@ import {
     Bug,
     Sparkle as Sparkles,
     CheckCircle as CheckCircle2,
-    WarningCircle as AlertCircle,
-    CircleNotch as Loader2,
     PaperPlaneRight as Send,
     Clock,
 } from '@phosphor-icons/react';
 import { useTranslation } from '@/shared/hooks/useTranslate';
-import { Button } from '@/shared/components/ui/button';
+import {
+    Button,
+    SectionHeader,
+    Spinner,
+    ErrorState,
+    Badge,
+    type BadgeVariant,
+} from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import type { FeedbackDto } from '@/shared/api/types';
 import {
@@ -59,22 +64,22 @@ export function FeedbackSettingsTab({
     const trimmedTitleLen = feedbackTitle.trim().length;
     const trimmedDescLen = feedbackDescription.trim().length;
 
-    const getStatusBadge = (status: FeedbackDto["status"]) => {
+    const getStatusBadge = (status: FeedbackDto["status"]): { label: string; variant: BadgeVariant } => {
         switch (status) {
             case "resolved":
                 return {
                     label: t('settings.feedback.statusResolved', { defaultValue: 'Đã xử lý' }),
-                    className: 'bg-emerald-500/15 text-emerald-400',
+                    variant: 'success',
                 };
             case "reviewed":
                 return {
                     label: t('settings.feedback.statusReviewed', { defaultValue: 'Đang xem xét' }),
-                    className: 'bg-amber-500/15 text-amber-400',
+                    variant: 'warning',
                 };
             default:
                 return {
                     label: t('settings.feedback.statusOpen', { defaultValue: 'Đã tiếp nhận' }),
-                    className: 'bg-primary/15 text-primary',
+                    variant: 'primary',
                 };
         }
     };
@@ -96,10 +101,7 @@ export function FeedbackSettingsTab({
 
             {/* Error Notification */}
             {feedbackError && (
-                <div className="p-4 bg-rose-500/10 text-rose-400 rounded-2xl text-xs font-bold flex items-center gap-3 animate-fade-in shadow-xs">
-                    <AlertCircle className="size-5 shrink-0" />
-                    <span>{feedbackError}</span>
-                </div>
+                <ErrorState variant="compact" message={feedbackError} />
             )}
 
             <form onSubmit={onSubmitFeedback} className="space-y-5 max-w-2xl">
@@ -238,7 +240,7 @@ export function FeedbackSettingsTab({
                 >
                     {isSubmittingFeedback ? (
                         <>
-                            <Loader2 className="size-4 animate-spin" />
+                            <Spinner size="sm" />
                             <span>{t('settings.feedback.submitting', { defaultValue: 'Đang gửi...' })}</span>
                         </>
                     ) : (
@@ -253,17 +255,13 @@ export function FeedbackSettingsTab({
             {/* User's Submitted Feedback History */}
             {(isLoadingMyFeedbacks || feedbackHistoryError || myFeedbacks.length > 0) && (
                 <div className="pt-6 border-t border-border/50 max-w-2xl space-y-3">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-text">
-                            {t('settings.feedback.historyTitle', { defaultValue: 'Phản hồi đã gửi của bạn' })} ({myFeedbacks.length})
-                        </h3>
-                        {isLoadingMyFeedbacks && <Loader2 className="size-3.5 animate-spin text-primary" />}
-                    </div>
+                    <SectionHeader
+                        title={`${t('settings.feedback.historyTitle', { defaultValue: 'Phản hồi đã gửi của bạn' })} (${myFeedbacks.length})`}
+                        action={isLoadingMyFeedbacks ? <Spinner size={14} className="text-primary" /> : undefined}
+                    />
 
                     {feedbackHistoryError && (
-                        <div className="p-3 rounded-xl bg-rose-500/10 text-rose-400 text-xs font-medium">
-                            {feedbackHistoryError}
-                        </div>
+                        <ErrorState variant="compact" message={feedbackHistoryError} />
                     )}
 
                     <div className="space-y-2.5">
@@ -279,24 +277,21 @@ export function FeedbackSettingsTab({
                                 >
                                     <div className="flex items-center justify-between gap-2 flex-wrap">
                                         <div className="flex items-center gap-2 min-w-0">
-                                            <span
-                                                className={cn(
-                                                    "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase shrink-0",
-                                                    fb.type === "bug"
-                                                        ? "bg-rose-500/15 text-rose-400"
-                                                        : "bg-primary/15 text-primary"
-                                                )}
+                                            <Badge
+                                                variant={fb.type === "bug" ? "danger" : "primary"}
+                                                size="xs"
+                                                uppercase
                                             >
                                                 {fb.type === "bug" ? t('settings.feedback.typeBadgeBug') : t('settings.feedback.typeBadgeIdea')}
-                                            </span>
+                                            </Badge>
                                             <span className={cn("text-xs font-bold text-text", !isExpanded && "truncate")}>
                                                 {fb.title}
                                             </span>
                                         </div>
 
-                                        <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0", badge.className)}>
+                                        <Badge variant={badge.variant} size="xs">
                                             {badge.label}
-                                        </span>
+                                        </Badge>
                                     </div>
 
                                     <p className={cn("text-[11px] text-text-muted leading-relaxed whitespace-pre-wrap", !isExpanded && "line-clamp-2")}>
@@ -329,7 +324,7 @@ export function FeedbackSettingsTab({
                                 onClick={onLoadMoreFeedbacks}
                                 className="bg-surface-inner hover:bg-surface-hover text-text font-bold"
                             >
-                                {isLoadingMyFeedbacks && <Loader2 className="size-3.5 animate-spin" />}
+                                {isLoadingMyFeedbacks && <Spinner size={14} />}
                                 <span>{t('common.loadMore', { defaultValue: 'Tải thêm' })}</span>
                             </Button>
                         </div>

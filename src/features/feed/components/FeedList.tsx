@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
-import { Tray as Inbox, CheckCircle as CheckCircle2, Warning as AlertTriangle, X, Compass } from "@phosphor-icons/react"
-import { ErrorState } from "@/shared/components/ui/ErrorState";
-import { Spinner } from "@/shared/components/ui/Spinner";
+import { Tray as Inbox, Warning as AlertTriangle, X, Compass } from "@phosphor-icons/react"
+import { EmptyState, ErrorState, LoadMoreFooter } from "@/shared/components/ui";
 import { useNavigate } from "@tanstack/react-router"
 import { useTranslation } from "@/shared/hooks/useTranslate"
 
@@ -13,7 +12,8 @@ import { useCommunitiesStore } from "@/features/community";
 import { CreatePostBox, type CreatePostPayload } from "./CreatePostBox";
 import { type PostDataWithSettings } from "../types";
 import { useInfinitePostsQuery, useCreatePostMutation } from "@/shared/api/useQueries";
-import { mapPostDtoToPostData, extractPostList } from "@/shared/api";
+import { mapPostDtoToPostData, extractPostList, postsApi } from "@/shared/api";
+import { toast } from "@/shared/store/useToastStore";
 
 function getPostScoreWeight(post: PostData): number {
     const upvotes = typeof post.upvotes === "number" ? post.upvotes : 0;
@@ -90,7 +90,7 @@ export const FeedList = () => {
     const handleCreatePost = useCallback(async ({ title, content, attachments, privacy, tags, allowComments, pinned, isSpoiler, isNsfw, communityId }: CreatePostPayload) => {
         setSubmitError(null);
         try {
-            const { images, files } = await prepareAttachmentsForSave(attachments);
+            const { images } = await prepareAttachmentsForSave(attachments);
             const community = communityId ? getCommunityById(communityId) : undefined;
             const currentUser = useAuthStore.getState().user;
 
@@ -120,7 +120,6 @@ export const FeedList = () => {
                 title: title || content.slice(0, 80) + (content.length > 80 ? "..." : ""),
                 content,
                 images: images.length > 0 ? images : undefined,
-                files: files.length > 0 ? files : undefined,
                 tags: finalTags,
                 likes: 0,
                 upvotes: 0,
@@ -136,31 +135,37 @@ export const FeedList = () => {
 
             // Post via TanStack Mutation to backend if communityId is available
             if (communityId) {
-                try {
-                    const created = await createPostMutation.mutateAsync({
-                        communityId: String(communityId),
-                        title: title || undefined,
-                        content,
-                        images: images.length > 0 ? images : undefined,
-                        tags: finalTags,
-                        pinned,
-                        allowComments,
-                    });
-                    if (created) {
-                        addPost({
-                            ...mapPostDtoToPostData(created),
-                            communityId: created.communityId ?? communityId,
-                        } as PostDataWithSettings);
-                        return;
+                const created = await createPostMutation.mutateAsync({
+                    communityId: String(communityId),
+                    title: title || undefined,
+                    content,
+                    images: images.length > 0 ? images : undefined,
+                    tags: finalTags,
+                    allowComments,
+                });
+                if (created) {
+                    if (pinned) {
+                        try {
+                            await postsApi.pinPost(created.id);
+                        } catch {
+                            // Ignore pin failure if user lacks permission
+                        }
                     }
-                } catch {
-                    // Fallback to local optimistic update
+                    addPost({
+                        ...mapPostDtoToPostData(created),
+                        pinned: pinned ? true : created.pinned,
+                        communityId: created.communityId ?? communityId,
+                    } as PostDataWithSettings);
+                    return;
                 }
             }
 
             addPost(newPost);
-        } catch {
-            setSubmitError(t('feed.postSubmitError'));
+        } catch (err) {
+            const msg = err instanceof Error && err.message ? err.message : t('feed.postSubmitError');
+            setSubmitError(msg);
+            toast.error(msg);
+            throw err;
         }
     }, [addPost, createPostMutation, currentAuthor, getCommunityById, t]);
 
@@ -253,6 +258,7 @@ export const FeedList = () => {
 
     return (
         <div className="w-full max-w-[680px] mx-auto flex flex-col gap-3">
+            <h1 className="sr-only">{t("common.home", { defaultValue: "Home Feed" })}</h1>
             {/* Submit Error Banner */}
             {submitError && (
                 <div className="w-full flex items-center justify-between gap-3 p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs font-semibold text-rose-500 animate-fade-in">
@@ -266,7 +272,7 @@ export const FeedList = () => {
                         aria-label={t('common.close', { defaultValue: 'Close' })}
                         className="hover:opacity-80 p-1 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                     >
-                        <X className="w-4 h-4" />
+                        <X weight="bold" className="w-4 h-4" />
                     </button>
                 </div>
             )}
@@ -297,10 +303,10 @@ export const FeedList = () => {
             ) : displayedPosts.length > 0 ? (
                 /* Posts Feed */
                 <>
-                    <div className="flex flex-col">
+                    <div className="flex flex-col gap-3 dark:gap-0">
                         {displayedPosts.map((post, index) => (
                             <div key={post.id} className="flex flex-col">
-                                {index > 0 && <div className="w-full h-px bg-divider-primary my-1" />}
+                                {index > 0 && <div className="hidden dark:block w-full h-px bg-divider-primary my-1" />}
                                 <Post
                                     post={post}
                                     onDelete={handleDeletePost}
@@ -312,51 +318,34 @@ export const FeedList = () => {
                     </div>
 
                     {/* Infinite Scroll Sentinel / Load More */}
-                    <div ref={sentinelRef} className="w-full py-4 flex flex-col items-center justify-center gap-2">
-                        {isFetchingNextPage && (
-                            <div className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-primary animate-pulse">
-                                <Spinner size="sm" />
-                                <span>{t('feed.loadingMore')}</span>
-                            </div>
-                        )}
-                        {!isFetchingNextPage && hasNextPage && (
-                            <button
-                                type="button"
-                                onClick={() => void fetchNextPage()}
-                                className="px-4 py-1.5 text-xs font-bold text-text-muted hover:text-text bg-surface-hover hover:bg-surface-hover/80 rounded transition-colors cursor-pointer"
-                            >
-                                {t('feed.loadMore')}
-                            </button>
-                        )}
-                        {!hasNextPage && !isPostsLoading && displayedPosts.length > 0 && (
-                            <div className="flex items-center gap-2 text-xs text-text-faint py-3 font-medium">
-                                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                                <span>{t('feed.allLoaded')}</span>
-                            </div>
-                        )}
-                    </div>
+                    <LoadMoreFooter
+                        sentinelRef={sentinelRef}
+                        hasMore={Boolean(hasNextPage)}
+                        isLoading={isFetchingNextPage}
+                        onLoadMore={() => void fetchNextPage()}
+                        loadMoreLabel={t('feed.loadMore')}
+                        loadingLabel={t('feed.loadingMore')}
+                        endLabel={!hasNextPage && !isPostsLoading && displayedPosts.length > 0 ? t('feed.allLoaded') : undefined}
+                        className="w-full py-4"
+                    />
                 </>
             ) : (
                 /* Empty Feed State for Joined Communities (Border-free) */
-                <div className="w-full flex flex-col items-center justify-center gap-3 py-12 px-6 text-center">
-                    <div className="w-12 h-12 rounded-lg bg-surface-hover/70 flex items-center justify-center text-primary text-xl">
-                        {joinedCommunities.length === 0 ? <Compass className="w-6 h-6" /> : <Inbox className="w-6 h-6" />}
-                    </div>
-
-                    <div className="flex flex-col gap-1 max-w-sm">
-                        <p className="font-extrabold text-text text-sm">
-                            {joinedCommunities.length === 0
-                                ? t('feed.noCommunitiesJoinedTitle', { defaultValue: 'No communities joined yet' })
-                                : t('feed.noPostsInFeedTitle', { defaultValue: 'No recent posts from your communities' })}
-                        </p>
-                        <p className="text-text-muted text-xs leading-relaxed">
-                            {joinedCommunities.length === 0
-                                ? t('feed.noCommunitiesJoinedDesc', { defaultValue: 'Your home feed delivers discussions and guides from the game communities you follow. Explore and join communities to get started!' })
-                                : t('feed.noPostsFeedDesc', { defaultValue: 'Be the first to start the conversation or check back soon.' })}
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-2">
+                <EmptyState
+                    variant="plain"
+                    className="py-12 px-6"
+                    icon={joinedCommunities.length === 0 ? <Compass className="w-6 h-6" /> : <Inbox className="w-6 h-6" />}
+                    title={
+                        joinedCommunities.length === 0
+                            ? t('feed.noCommunitiesJoinedTitle', { defaultValue: 'No communities joined yet' })
+                            : t('feed.noPostsInFeedTitle', { defaultValue: 'No recent posts from your communities' })
+                    }
+                    description={
+                        joinedCommunities.length === 0
+                            ? t('feed.noCommunitiesJoinedDesc', { defaultValue: 'Your home feed delivers discussions and guides from the game communities you follow. Explore and join communities to get started!' })
+                            : t('feed.noPostsFeedDesc', { defaultValue: 'Be the first to start the conversation or check back soon.' })
+                    }
+                    action={
                         <button
                             type="button"
                             onClick={() => navigate({ to: "/community" })}
@@ -365,8 +354,8 @@ export const FeedList = () => {
                             <Compass className="w-4 h-4" />
                             <span>{t('feed.exploreCommunities', { defaultValue: 'Explore Communities' })}</span>
                         </button>
-                    </div>
-                </div>
+                    }
+                />
             )}
         </div>
     );

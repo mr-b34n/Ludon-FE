@@ -1,7 +1,9 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
+import { ConfirmDialog, DropdownMenu, type DropdownMenuItem } from "@/shared/components/ui";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Plus as faPlus, Check as faCheck, Star as faStar, Megaphone as faBullhorn, GameController as faGamepad, Globe as faGlobe, Bell as faBell, BellSlash as faBellSlash, DotsThree as faEllipsis, CaretDown as faChevronDown, SignOut as faRightFromBracket, ShareNetwork as faShareNodes, Link as faLink, Lock as faLock, Clock as faClock } from "@phosphor-icons/react";
+import { Plus as faPlus, Check as faCheck, Star as faStar, Megaphone as faBullhorn, GameController as faGamepad, Globe as faGlobe, Bell as faBell, BellSlash as faBellSlash, CaretDown as faChevronDown, SignOut as faRightFromBracket, ShareNetwork as faShareNodes, Link as faLink, Lock as faLock, Clock as faClock } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { formatCompactNumber } from "../../constants";
 import { useTimedToast } from "../../utils/communityHelpers";
@@ -79,13 +81,12 @@ export const CommunityHubHeader = ({
 
     // Menu States
     const [isJoinedMenuOpen, setIsJoinedMenuOpen] = useState(false);
-    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const [pendingConfirm, setPendingConfirm] = useState<null | "cancelPending" | "leave">(null);
     const [notificationLevel, setNotificationLevel] = useState<"all" | "highlights" | "off">(() => readCommunityPrefs(communityId).notif);
     const [isFavorite, setIsFavorite] = useState(() => readCommunityPrefs(communityId).favorite);
     const { message: toastMessage, showToast } = useTimedToast(2500);
 
     const joinedMenuRef = useRef<HTMLDivElement>(null);
-    const moreMenuRef = useRef<HTMLDivElement>(null);
 
     const [prevCommunityId, setPrevCommunityId] = useState(communityId);
     if (prevCommunityId !== communityId) {
@@ -94,7 +95,7 @@ export const CommunityHubHeader = ({
         setNotificationLevel(prefs.notif);
         setIsFavorite(prefs.favorite);
         setIsJoinedMenuOpen(false);
-        setIsMoreMenuOpen(false);
+        setPendingConfirm(null);
     }
 
     const savePrefs = (next: { notif: "all" | "highlights" | "off"; favorite: boolean }) => {
@@ -106,19 +107,8 @@ export const CommunityHubHeader = ({
         }
     };
 
-    // Click outside listeners
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (joinedMenuRef.current && !joinedMenuRef.current.contains(e.target as Node)) {
-                setIsJoinedMenuOpen(false);
-            }
-            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
-                setIsMoreMenuOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+    const closeJoinedMenu = useCallback(() => setIsJoinedMenuOpen(false), []);
+    useClickOutside(joinedMenuRef, closeJoinedMenu, isJoinedMenuOpen);
 
     const handleCopyLink = async () => {
         if (typeof window === "undefined") return;
@@ -129,7 +119,6 @@ export const CommunityHubHeader = ({
             showToast(t("common.copyFailed", { defaultValue: "Không thể sao chép liên kết." }), true);
         }
         setIsJoinedMenuOpen(false);
-        setIsMoreMenuOpen(false);
     };
 
     const handleToggleFavorite = () => {
@@ -137,8 +126,37 @@ export const CommunityHubHeader = ({
         setIsFavorite(nextFav);
         savePrefs({ notif: notificationLevel, favorite: nextFav });
         showToast(nextFav ? t("hub.toastFavoriteAdded") : t("hub.toastFavoriteRemoved"));
-        setIsMoreMenuOpen(false);
     };
+
+    const moreMenuItems: DropdownMenuItem[] = [
+        {
+            id: "favorite",
+            label: isFavorite ? t("hub.removeFromFavorites") : t("hub.addToFavorites"),
+            icon: (
+                <FontAwesomeIcon
+                    icon={faStar}
+                    className={`text-xs w-4 ${isFavorite ? "text-amber-400" : "text-text-muted"}`}
+                />
+            ),
+            onClick: handleToggleFavorite,
+        },
+        {
+            id: "copy-link",
+            label: t("hub.copyLink"),
+            icon: <FontAwesomeIcon icon={faLink} className="text-text-muted text-xs w-4" />,
+            onClick: () => void handleCopyLink(),
+        },
+        ...(gameSlug
+            ? [
+                  {
+                      id: "view-game",
+                      label: t("hub.viewGamePage"),
+                      icon: <FontAwesomeIcon icon={faGamepad} className="text-text-muted text-xs w-4" />,
+                      onClick: () => navigate({ to: `/game/${gameSlug}` as string }),
+                  },
+              ]
+            : []),
+    ];
 
     const handleNotificationChange = (level: "all" | "highlights" | "off") => {
         setNotificationLevel(level);
@@ -290,7 +308,7 @@ export const CommunityHubHeader = ({
                             >
                                 <FontAwesomeIcon icon={faCheck} className="text-xs text-emerald-400" />
                                 <span>{t("hub.communityhubheader_25")}</span>
-                                <FontAwesomeIcon
+                                <FontAwesomeIcon weight="bold"
                                     icon={faChevronDown}
                                     className={`text-[9px] text-text-muted transition-transform duration-200 ${
                                         isJoinedMenuOpen ? "rotate-180" : ""
@@ -302,9 +320,7 @@ export const CommunityHubHeader = ({
                                 type="button"
                                 disabled={isJoining}
                                 onClick={() => {
-                                    if (onCancelPending && window.confirm(t("hub.confirmCancelPending", { defaultValue: "Hủy yêu cầu tham gia cộng đồng này?" }))) {
-                                        onCancelPending();
-                                    }
+                                    if (onCancelPending) setPendingConfirm("cancelPending");
                                 }}
                                 className="h-9 px-3.5 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 text-amber-300 border border-amber-500/40 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
                                 title={t("hub.cancelPendingTooltip", { defaultValue: "Nhấn để hủy yêu cầu tham gia" })}
@@ -369,9 +385,7 @@ export const CommunityHubHeader = ({
                                         type="button"
                                         onClick={() => {
                                             setIsJoinedMenuOpen(false);
-                                            if (window.confirm(t("hub.confirmLeaveGroup", { defaultValue: `Bạn có chắc muốn rời khỏi cộng đồng ${name}?`, name }))) {
-                                                onToggleJoin();
-                                            }
+                                            setPendingConfirm("leave");
                                         }}
                                         className="w-full px-3 py-2 rounded-lg text-left text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 font-semibold transition-colors cursor-pointer"
                                     >
@@ -383,62 +397,50 @@ export const CommunityHubHeader = ({
                         )}
                     </div>
 
-                    {/* Reddit/Tumblr More Options Menu ("...") */}
-                    <div className="relative" ref={moreMenuRef}>
-                        <button
-                            type="button"
-                            onClick={() => setIsMoreMenuOpen((prev) => !prev)}
-                            className="w-9 h-9 rounded-full bg-surface-inner hover:bg-surface-hover border border-border/80 flex items-center justify-center text-text-muted hover:text-text transition-colors cursor-pointer shadow-xs"
-                            title={t("hub.moreOptions")}
-                        >
-                            <FontAwesomeIcon icon={faEllipsis} className="text-xs" />
-                        </button>
-
-                        {isMoreMenuOpen && (
-                            <div className="absolute right-0 top-full mt-2 w-52 rounded-2xl bg-surface border border-border/80 shadow-2xl py-1.5 z-50 animate-dropdown text-xs font-medium">
-                                <button
-                                    type="button"
-                                    onClick={handleToggleFavorite}
-                                    className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-text flex items-center gap-2.5 transition-colors cursor-pointer"
-                                >
-                                    <FontAwesomeIcon
-                                        icon={faStar}
-                                        className={`text-xs w-4 ${isFavorite ? "text-amber-400" : "text-text-muted"}`}
-                                    />
-                                    <span>
-                                        {isFavorite
-                                            ? t("hub.removeFromFavorites")
-                                            : t("hub.addToFavorites")}
-                                    </span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={handleCopyLink}
-                                    className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-text flex items-center gap-2.5 transition-colors cursor-pointer"
-                                >
-                                    <FontAwesomeIcon icon={faLink} className="text-text-muted text-xs w-4" />
-                                    <span>{t("hub.copyLink")}</span>
-                                </button>
-
-                                {gameSlug && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setIsMoreMenuOpen(false);
-                                            navigate({ to: `/game/${gameSlug}` as string });
-                                        }}
-                                        className="w-full px-3.5 py-2 text-left hover:bg-surface-hover text-text flex items-center gap-2.5 transition-colors cursor-pointer"
-                                    >
-                                        <FontAwesomeIcon icon={faGamepad} className="text-text-muted text-xs w-4" />
-                                        <span>{t("hub.viewGamePage")}</span>
-                                    </button>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                    {/* More Options Menu ("...") */}
+                    <DropdownMenu
+                        items={moreMenuItems}
+                        triggerAriaLabel={t("hub.moreOptions")}
+                        triggerClassName="w-9 h-9 bg-surface-inner hover:bg-surface-hover border border-border/80 shadow-xs"
+                        menuClassName="w-52 rounded-2xl"
+                    />
                 </div>
             </div>
+
+            <ConfirmDialog
+                isOpen={pendingConfirm !== null}
+                onClose={() => setPendingConfirm(null)}
+                onConfirm={() => {
+                    const action = pendingConfirm;
+                    setPendingConfirm(null);
+                    if (action === "cancelPending") {
+                        onCancelPending?.();
+                    } else if (action === "leave") {
+                        onToggleJoin();
+                    }
+                }}
+                title={
+                    pendingConfirm === "cancelPending"
+                        ? t("hub.pendingApprovalBadge", { defaultValue: "Đang chờ duyệt" })
+                        : t("hub.leaveGroup")
+                }
+                description={
+                    pendingConfirm === "cancelPending"
+                        ? t("hub.confirmCancelPending", { defaultValue: "Hủy yêu cầu tham gia cộng đồng này?" })
+                        : t("hub.confirmLeaveGroup", {
+                              defaultValue: `Bạn có chắc muốn rời khỏi cộng đồng ${name}?`,
+                              name,
+                          })
+                }
+                confirmLabel={
+                    pendingConfirm === "cancelPending"
+                        ? t("common.confirm", { defaultValue: "Xác nhận" })
+                        : t("hub.leaveGroup")
+                }
+                cancelLabel={t("common.cancel", { defaultValue: "Hủy" })}
+                variant="danger"
+                isLoading={isJoining}
+            />
         </div>
     );
 };

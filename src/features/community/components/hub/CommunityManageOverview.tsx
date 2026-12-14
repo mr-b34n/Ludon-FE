@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
+import { TabBar, EmptyState } from "@/shared/components/ui";
 import { ArrowRight as faArrowRight, Gavel as faGavel, Warning as faTriangleExclamation, Flag as faFlag, Users as faUsers, Gear as faGear } from "@phosphor-icons/react";
 import {
     useCommunityMembersQuery,
@@ -34,14 +35,17 @@ export const CommunityManageOverview = ({
     const { data: statsData } = useCommunityStatsQuery(communityId || "");
     const { data: membersData } = useCommunityMembersQuery(communityId || "");
     const { data: pendingData } = usePendingMembersQuery(communityId || "");
-    const { data: reportsData } = useReportsQuery();
+    const { data: reportsData } = useReportsQuery(
+        { communityId },
+        { enabled: Boolean(communityId) }
+    );
     const { data: postsData } = usePostsQuery({ communityId });
 
     const pendingList = extractMemberList(pendingData);
     const pendingCount = statsData?.pendingMembers ?? pendingList.length;
 
     const rawReportsList = extractReportList(reportsData);
-    const reportsCount = rawReportsList.length;
+    const reportsCount = rawReportsList.filter((r) => r.status === "pending").length;
 
     const rawMembersList = extractMemberList(membersData);
     const calcMembersCount = statsData?.totalMembers ?? totalMembers ?? rawMembersList.length;
@@ -130,97 +134,85 @@ export const CommunityManageOverview = ({
         <div className="w-full flex flex-col gap-6 text-text select-none animate-fade-in pb-10">
             {/* 1. ADMIN HEADER: Clear Navigation */}
             <div className="flex flex-col gap-3 pb-3 border-b border-border/50">
-
-                {/* Clear Admin Navigation Tabs */}
-                <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-2">
-                    {adminTabs.map((tab) => {
-                        const isActive = tab.id === "manage-overview";
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => onNavigate(tab.id)}
-                                className={`px-3 py-1.5 rounded-[6px] text-xs font-mono font-bold tracking-wider uppercase transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                                    isActive
-                                        ? "bg-surface-hover text-text border border-border"
-                                        : "text-text-muted hover:text-text hover:bg-surface-hover/60"
-                                }`}
-                            >
-                                <span>{tab.label}</span>
-                                {tab.badge && (
-                                    <span className="px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-400 font-mono text-[9px] font-bold">
-                                        {tab.badge}
-                                    </span>
-                                )}
-                            </button>
-                        );
-                    })}
-                </div>
+                <TabBar
+                    items={adminTabs.map((tab) => ({
+                        id: tab.id,
+                        label: tab.label,
+                        badge: tab.badge,
+                    }))}
+                    value="manage-overview"
+                    onChange={onNavigate}
+                    ariaLabel={t("hub.sidebarManage", { defaultValue: "Quản lý cộng đồng" })}
+                    variant="segmented"
+                    layout="scroll"
+                    size="sm"
+                    className="w-fit self-start"
+                />
             </div>
 
-            {/* 2. COMPACT OVERVIEW STRIP (Not massive cards, dense & readable) */}
-            <div className="p-3.5 rounded-[8px] bg-surface-inner/60 border border-border/60">
-                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-text-faint pb-2 mb-2 border-b border-border/40">
+            {/* 2. COMPACT OVERVIEW STRIP */}
+            <div className="p-4 rounded-2xl bg-surface-inner/60 border border-border/60">
+                <div className="text-xs font-bold uppercase tracking-wider text-text-muted pb-2.5 mb-3 border-b border-border/40">
                     {t("hub.overviewSectionTitle")}
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 font-mono">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 tabular-nums">
                     <div className="flex flex-col">
-                        <span className="text-lg font-black text-text leading-tight">
+                        <span className="text-lg font-extrabold text-text leading-tight">
                             {formatCompactNumber(calcMembersCount)}
                         </span>
-                        <span className="text-[11px] text-text-muted font-sans mt-0.5">
+                        <span className="text-[11px] text-text-muted mt-0.5">
                             {t('hub.communitymanageoverview_154')}
                         </span>
                     </div>
 
                     <div className="flex flex-col">
-                        <span className="text-lg font-black text-emerald-400 leading-tight flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 leading-tight flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
                             {formatCompactNumber(calcOnlineCount)}
                         </span>
-                        <span className="text-[11px] text-text-muted font-sans mt-0.5">
+                        <span className="text-[11px] text-text-muted mt-0.5">
                             {t('hub.communitymanageoverview_155')}
                         </span>
                     </div>
 
                     <div className="flex flex-col">
-                        <span className={`text-lg font-black leading-tight ${reportsCount > 0 ? "text-rose-400" : "text-text"}`}>
+                        <span className={`text-lg font-extrabold leading-tight ${reportsCount > 0 ? "text-rose-600 dark:text-rose-400" : "text-text"}`}>
                             {reportsCount}
                         </span>
-                        <span className="text-[11px] text-text-muted font-sans mt-0.5">
+                        <span className="text-[11px] text-text-muted mt-0.5">
                             {t('hub.communitymanageoverview_156')}
                         </span>
                     </div>
 
                     <div className="flex flex-col">
-                        <span className={`text-lg font-black leading-tight ${pendingCount > 0 ? "text-amber-400" : "text-text"}`}>
+                        <span className={`text-lg font-extrabold leading-tight ${pendingCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-text"}`}>
                             {pendingCount}
                         </span>
-                        <span className="text-[11px] text-text-muted font-sans mt-0.5">
+                        <span className="text-[11px] text-text-muted mt-0.5">
                             {t('hub.communitymanageoverview_157')}
                         </span>
                     </div>
 
                     <div className="flex flex-col">
-                        <span className="text-lg font-black text-primary leading-tight">
+                        <span className="text-lg font-extrabold text-primary leading-tight">
                             {postsCount}
                         </span>
-                        <span className="text-[11px] text-text-muted font-sans mt-0.5">
+                        <span className="text-[11px] text-text-muted mt-0.5">
                             {t('hub.communitymanageoverview_158')}
                         </span>
                     </div>
                 </div>
             </div>
 
-            {/* 3. NEEDS ATTENTION (MOST IMPORTANT ACTION-ORIENTED SECTION) */}
+            {/* 3. NEEDS ATTENTION */}
             {attentionItems.length > 0 && (
                 <div className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                        <span className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
                             <FontAwesomeIcon icon={faTriangleExclamation} />
                             <span>{t("hub.needsAttentionTitle")}</span>
                         </span>
-                        <span className="text-[10px] font-mono text-text-faint">
+                        <span className="text-[11px] font-medium text-text-faint tabular-nums">
                             {attentionItems.length} {t('hub.communitymanageoverview_159')}
                         </span>
                     </div>
@@ -230,7 +222,7 @@ export const CommunityManageOverview = ({
                             <div
                                 key={item.id}
                                 onClick={item.action}
-                                className="p-3 rounded-[6px] bg-surface-inner/80 hover:bg-surface-hover/80 border border-border/70 hover:border-border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+                                className="p-3.5 rounded-xl bg-surface-inner/60 hover:bg-surface-inner border border-border/60 hover:border-border transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
                             >
                                 <div className="flex items-start gap-3 min-w-0">
                                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 mt-1 ${item.severity === "high" ? "bg-rose-500 animate-pulse" : "bg-amber-400"}`} />
@@ -238,7 +230,7 @@ export const CommunityManageOverview = ({
                                         <span className="text-xs font-bold text-text group-hover:text-primary transition-colors">
                                             {item.label}
                                         </span>
-                                        <span className="text-[11px] text-text-muted mt-0.5">
+                                        <span className="text-xs text-text-muted mt-0.5">
                                             {item.desc}
                                         </span>
                                     </div>
@@ -246,10 +238,10 @@ export const CommunityManageOverview = ({
 
                                 <button
                                     type="button"
-                                    className="px-3 py-1 rounded-[4px] bg-surface hover:bg-surface-hover border border-border text-xs font-semibold text-text flex items-center gap-1.5 self-end sm:self-auto shrink-0 transition-colors"
+                                    className="px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text flex items-center gap-1.5 self-end sm:self-auto shrink-0 transition-colors cursor-pointer"
                                 >
                                     <span>{item.actionText}</span>
-                                    <FontAwesomeIcon icon={faArrowRight} className="text-[9px] text-text-faint group-hover:translate-x-0.5 transition-transform" />
+                                    <FontAwesomeIcon icon={faArrowRight} className="text-[10px] text-text-faint group-hover:translate-x-0.5 transition-transform" />
                                 </button>
                             </div>
                         ))}
@@ -259,23 +251,23 @@ export const CommunityManageOverview = ({
 
             {/* 4. QUICK ACTIONS */}
             <div className="flex flex-col gap-2.5">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-text-faint">
+                <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
                     {t("hub.quickActionsTitle")}
                 </span>
                 <div className={`grid grid-cols-2 ${isOwnerOrAdmin ? "sm:grid-cols-4" : "sm:grid-cols-3"} gap-2.5`}>
                     <button
                         type="button"
                         onClick={() => onNavigate("manage-moderation")}
-                        className="p-3 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover/80 border border-border/50 hover:border-primary/50 text-left transition-all cursor-pointer flex items-center gap-3 group"
+                        className="p-3.5 rounded-xl bg-surface-inner/60 hover:bg-surface-inner border border-border/50 hover:border-primary/40 text-left transition-colors cursor-pointer flex items-center gap-3 group"
                     >
-                        <div className="w-8 h-8 rounded-[4px] bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
-                            <FontAwesomeIcon icon={faGavel} className="text-xs" />
+                        <div className="w-9 h-9 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                            <FontAwesomeIcon icon={faGavel} className="text-sm" />
                         </div>
                         <div className="flex flex-col min-w-0 leading-tight">
                             <span className="text-xs font-bold text-text group-hover:text-primary transition-colors">
                                 {t('hub.communitymanageoverview_161')}
                             </span>
-                            <span className="text-[10px] text-text-muted mt-0.5 truncate">
+                            <span className="text-[11px] text-text-muted mt-0.5 truncate">
                                 {t('hub.communitymanageoverview_162')}
                             </span>
                         </div>
@@ -284,16 +276,16 @@ export const CommunityManageOverview = ({
                     <button
                         type="button"
                         onClick={() => onNavigate("manage-members")}
-                        className="p-3 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover/80 border border-border/50 hover:border-primary/50 text-left transition-all cursor-pointer flex items-center gap-3 group"
+                        className="p-3.5 rounded-xl bg-surface-inner/60 hover:bg-surface-inner border border-border/50 hover:border-primary/40 text-left transition-colors cursor-pointer flex items-center gap-3 group"
                     >
-                        <div className="w-8 h-8 rounded-[4px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                            <FontAwesomeIcon icon={faUsers} className="text-xs" />
+                        <div className="w-9 h-9 rounded-xl bg-primary/12 text-primary flex items-center justify-center shrink-0">
+                            <FontAwesomeIcon icon={faUsers} className="text-sm" />
                         </div>
                         <div className="flex flex-col min-w-0 leading-tight">
                             <span className="text-xs font-bold text-text group-hover:text-primary transition-colors">
                                 {t('hub.communitymanageoverview_163')}
                             </span>
-                            <span className="text-[10px] text-text-muted mt-0.5 truncate">
+                            <span className="text-[11px] text-text-muted mt-0.5 truncate">
                                 {t('hub.communitymanageoverview_164')}
                             </span>
                         </div>
@@ -302,16 +294,16 @@ export const CommunityManageOverview = ({
                     <button
                         type="button"
                         onClick={() => onNavigate("manage-reports")}
-                        className="p-3 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover/80 border border-border/50 hover:border-primary/50 text-left transition-all cursor-pointer flex items-center gap-3 group"
+                        className="p-3.5 rounded-xl bg-surface-inner/60 hover:bg-surface-inner border border-border/50 hover:border-primary/40 text-left transition-colors cursor-pointer flex items-center gap-3 group"
                     >
-                        <div className="w-8 h-8 rounded-[4px] bg-rose-500/10 text-rose-400 flex items-center justify-center shrink-0">
-                            <FontAwesomeIcon icon={faFlag} className="text-xs" />
+                        <div className="w-9 h-9 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                            <FontAwesomeIcon icon={faFlag} className="text-sm" />
                         </div>
                         <div className="flex flex-col min-w-0 leading-tight">
                             <span className="text-xs font-bold text-text group-hover:text-primary transition-colors">
                                 {t('hub.communitymanageoverview_165')}
                             </span>
-                            <span className="text-[10px] text-text-muted mt-0.5 truncate">
+                            <span className="text-[11px] text-text-muted mt-0.5 truncate">
                                 {t('hub.communitymanageoverview_166')}
                             </span>
                         </div>
@@ -321,16 +313,16 @@ export const CommunityManageOverview = ({
                         <button
                             type="button"
                             onClick={() => onNavigate("manage-settings")}
-                            className="p-3 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover/80 border border-border/50 hover:border-primary/50 text-left transition-all cursor-pointer flex items-center gap-3 group"
+                            className="p-3.5 rounded-xl bg-surface-inner/60 hover:bg-surface-inner border border-border/50 hover:border-primary/40 text-left transition-colors cursor-pointer flex items-center gap-3 group"
                         >
-                            <div className="w-8 h-8 rounded-[4px] bg-sky-500/10 text-sky-400 flex items-center justify-center shrink-0">
-                                <FontAwesomeIcon icon={faGear} className="text-xs" />
+                            <div className="w-9 h-9 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                                <FontAwesomeIcon icon={faGear} className="text-sm" />
                             </div>
                             <div className="flex flex-col min-w-0 leading-tight">
                                 <span className="text-xs font-bold text-text group-hover:text-primary transition-colors">
                                     {t('hub.communitymanageoverview_167')}
                                 </span>
-                                <span className="text-[10px] text-text-muted mt-0.5 truncate">
+                                <span className="text-[11px] text-text-muted mt-0.5 truncate">
                                     {t('hub.communitymanageoverview_168')}
                                 </span>
                             </div>
@@ -339,33 +331,35 @@ export const CommunityManageOverview = ({
                 </div>
             </div>
 
-            {/* 5. RECENT OPERATIONAL ACTIVITY (Operational events with timestamps) */}
+            {/* 5. RECENT OPERATIONAL ACTIVITY */}
             <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-text-faint">
+                    <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
                         {t("hub.recentActivityTitle")}
                     </span>
                     <button
                         type="button"
                         onClick={() => onNavigate("manage-moderation")}
-                        className="text-[11px] font-mono text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
                     >
                         <span>{t('hub.communitymanageoverview_169')}</span>
-                        <FontAwesomeIcon icon={faArrowRight} className="text-[9px]" />
+                        <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" />
                     </button>
                 </div>
 
                 {recentActivity.length === 0 ? (
-                    <div className="py-8 px-4 text-center text-text-muted text-xs bg-surface-inner/40 rounded-[6px] border border-border/60">
-                        <p className="font-semibold text-text">{t("hub.noRecentActivityTitle")}</p>
-                        <p className="text-[11px] text-text-faint mt-1">{t("hub.noRecentActivityDesc")}</p>
-                    </div>
+                    <EmptyState
+                        variant="inner"
+                        title={t("hub.noRecentActivityTitle")}
+                        description={t("hub.noRecentActivityDesc")}
+                        className="py-10"
+                    />
                 ) : (
-                    <div className="divide-y divide-border/40 border border-border/60 bg-surface-inner/40 rounded-[6px] overflow-hidden">
+                    <div className="divide-y divide-border/40 border border-border/60 bg-surface-inner/40 rounded-2xl overflow-hidden">
                         {recentActivity.map((item) => (
                             <div
                                 key={item.id}
-                                className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-hover/40 transition-colors text-xs"
+                                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-surface-hover/40 transition-colors text-xs"
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
@@ -375,13 +369,13 @@ export const CommunityManageOverview = ({
                                 </div>
 
                                 <div className="flex items-center gap-3 shrink-0">
-                                    <span className="text-text-faint font-mono text-[11px]">
+                                    <span className="text-text-faint text-[11px] tabular-nums">
                                         {item.time}
                                     </span>
                                     <button
                                         type="button"
                                         onClick={item.onAction}
-                                        className="px-2 py-0.5 rounded bg-surface hover:bg-surface-hover border border-border text-[11px] font-semibold text-text-muted hover:text-text cursor-pointer transition-colors"
+                                        className="px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-hover border border-border/60 text-[11px] font-semibold text-text-muted hover:text-text cursor-pointer transition-colors"
                                     >
                                         {item.actionLabel}
                                     </button>

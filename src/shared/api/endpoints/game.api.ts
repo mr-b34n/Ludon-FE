@@ -26,7 +26,7 @@ export const gamesApi = {
         apiRequest<GameDto[]>("/games/recent", { method: "GET" }),
 
     syncSteam: (appid: number | string) =>
-        apiRequest<SteamSyncResponse>(`/games/${encodeURIComponent(String(appid))}/sync-steam`, { method: "POST" }),
+        apiRequest<SteamSyncResponse>(`/games/${encodeURIComponent(String(appid))}/external/refresh`, { method: "POST" }),
 
     search: (q: string, page = 1, limit = 20) =>
         apiRequest<{ data: (GameDto | SteamSearchResultDto)[]; total: number; page: number; limit: number }>("/games/search", { method: "GET", params: { q, page, limit } }),
@@ -70,13 +70,16 @@ export const gamesApi = {
 // =========================================================================
 export const gamePatchNotesApi = {
     getAll: (appid: number | string, params?: GetGamePatchNotesParams) =>
-        apiRequest<GamePatchNoteDto[] | { items: GamePatchNoteDto[]; total?: number }>(`/games/${encodeURIComponent(String(appid))}/patch-notes`, { method: "GET", params: sanitizePaginationParams(params, 50) }),
+        apiRequest<GamePatchNoteDto[] | { data?: GamePatchNoteDto[]; items?: GamePatchNoteDto[]; total?: number }>(`/games/${encodeURIComponent(String(appid))}/patch-notes`, { method: "GET", params: sanitizePaginationParams(params, 50) }),
 
     create: (appid: number | string, data: CreateGamePatchNoteDto) =>
         apiRequest<GamePatchNoteDto>(`/games/${encodeURIComponent(String(appid))}/patch-notes`, { method: "POST", body: data }),
 
-    getLatest: (appid: number | string) =>
-        apiRequest<GamePatchNoteDto>(`/games/${encodeURIComponent(String(appid))}/patch-notes/latest`, { method: "GET" }),
+    getLatest: async (appid: number | string): Promise<GamePatchNoteDto | null> => {
+        const res = await gamePatchNotesApi.getAll(appid, { page: 1, limit: 1 });
+        const list = Array.isArray(res) ? res : (res?.data ?? res?.items ?? []);
+        return list[0] ?? null;
+    },
 
     getById: (appid: number | string, id: string) =>
         apiRequest<GamePatchNoteDto>(`/games/${encodeURIComponent(String(appid))}/patch-notes/${encodeURIComponent(id)}`, { method: "GET" }),

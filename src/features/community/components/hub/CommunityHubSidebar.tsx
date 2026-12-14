@@ -1,6 +1,7 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { House as faHouse, Images as faImages, CaretLeft as faChevronLeft, CaretRight as faChevronRight, Users as faUsers, Link as faLink, Shield as faShieldHalved, Flag as faFlag, Gear as faGear, SlidersHorizontal as faSliders, Gavel as faGavel, GameController as faGamepad, PushPin as faThumbtack } from "@phosphor-icons/react";
+import { SidebarNavList, type SidebarNavSection } from "@/shared/components/ui";
+import { House as faHouse, Images as faImages, CaretLeft as faChevronLeft, CaretRight as faChevronRight, Users as faUsers, Link as faLink, Flag as faFlag, Gear as faGear, SlidersHorizontal as faSliders, Gavel as faGavel, GameController as faGamepad, PushPin as faThumbtack } from "@phosphor-icons/react";
 import { DiscordBrandIcon as faDiscord, SteamBrandIcon as faSteam, FacebookBrandIcon as faFacebook } from "@/shared/components/ui/BrandIcons";
 import { FEATURE_FLAGS } from "@/shared/config/featureFlags";
 import { useNavigate } from "@tanstack/react-router";
@@ -34,95 +35,64 @@ export const CommunityHubSidebar = ({
 
     // 1. Primary community feed & content navigation
     const primaryNavItems = [
-        { id: "home", label: t("hub.navHome"), icon: faHouse },
-        { id: "pinned", label: t("hub.navPinned"), icon: faThumbtack },
-        { id: "media", label: t("hub.navMedia"), icon: faImages },
+        { id: "home", label: t("hub.navHome"), icon: <FontAwesomeIcon icon={faHouse} className="text-xs" /> },
+        { id: "pinned", label: t("hub.navPinned"), icon: <FontAwesomeIcon icon={faThumbtack} className="text-xs" /> },
+        { id: "media", label: t("hub.navMedia"), icon: <FontAwesomeIcon icon={faImages} className="text-xs" /> },
     ];
 
     // 2. Direct visible info & resources navigation (no generic more dropdown)
     const resourceNavItems = [
-        { id: "members", label: t("hub.navMembers"), icon: faUsers },
-        { id: "links", label: t("hub.navLinks"), icon: faLink },
+        { id: "members", label: t("hub.navMembers"), icon: <FontAwesomeIcon icon={faUsers} className="text-xs" /> },
+        { id: "links", label: t("hub.navLinks"), icon: <FontAwesomeIcon icon={faLink} className="text-xs" /> },
     ];
 
     // 3. Operational Management navigation items
     const manageNavItems = [
-        { id: "manage-overview", label: t("hub.communitymanageoverview_131"), icon: faSliders },
+        { id: "manage-overview", label: t("hub.communitymanageoverview_131"), icon: <FontAwesomeIcon icon={faSliders} className="text-xs" /> },
         {
             id: "manage-moderation",
             label: t("hub.communitymanageoverview_132"),
-            icon: faGavel,
-            badge: pendingCount && pendingCount > 0 ? String(pendingCount) : undefined,
+            icon: <FontAwesomeIcon icon={faGavel} className="text-xs" />,
+            badge: pendingCount && pendingCount > 0 ? pendingCount : undefined,
+            badgeTone: "danger" as const,
         },
         {
             id: "manage-members",
             label: t("hub.communitymanageoverview_133"),
-            icon: faUsers,
+            icon: <FontAwesomeIcon icon={faUsers} className="text-xs" />,
         },
         {
             id: "manage-reports",
             label: t("hub.communitymanageoverview_134"),
-            icon: faFlag,
-            badge: reportsCount && reportsCount > 0 ? String(reportsCount) : undefined,
+            icon: <FontAwesomeIcon icon={faFlag} className="text-xs" />,
+            badge: reportsCount && reportsCount > 0 ? reportsCount : undefined,
+            badgeTone: "danger" as const,
         },
         ...(userRole === "owner" || userRole === "admin"
-            ? [{ id: "manage-settings", label: t("hub.communitymanageoverview_135"), icon: faGear }]
+            ? [{ id: "manage-settings", label: t("hub.communitymanageoverview_135"), icon: <FontAwesomeIcon icon={faGear} className="text-xs" /> }]
             : []),
     ];
 
-    const renderNavButton = (item: {
-        id: string;
-        label: string;
-        icon: typeof faHouse;
-        badge?: string;
-    }) => {
-        const isActive = activeNav === item.id;
-        const label = item.label;
-
-        return (
-            <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavChange(item.id)}
-                title={isCollapsed ? label : undefined}
-                className={`group relative flex items-center h-8.5 rounded-[6px] text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                    isCollapsed
-                        ? "w-9 justify-center"
-                        : "w-full px-2.5 gap-2.5 text-left"
-                } ${
-                    isActive
-                        ? "bg-surface-hover text-text font-bold"
-                        : "text-text-muted hover:text-text hover:bg-surface-hover/60"
-                }`}
-            >
-                <div className="w-4 h-4 flex items-center justify-center shrink-0">
-                    <FontAwesomeIcon
-                        icon={item.icon}
-                        className={`text-xs shrink-0 transition-colors ${
-                            isActive ? "text-primary" : "text-text-faint group-hover:text-text"
-                        }`}
-                    />
-                </div>
-
-                {!isCollapsed && (
-                    <span className="truncate flex-1">{label}</span>
-                )}
-
-                {!isCollapsed && item.badge && (
-                    <span className="ml-auto px-1.5 py-0.2 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 font-mono text-[9px] font-bold shrink-0">
-                        {item.badge}
-                    </span>
-                )}
-
-                {/* Collapsed Tooltip */}
-                {isCollapsed && (
-                    <div className="absolute left-full ml-2.5 px-2.5 py-1 bg-surface-inner border border-border rounded text-xs font-bold text-text shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                        {label}
-                    </div>
-                )}
-            </button>
-        );
-    };
+    const navSections: SidebarNavSection<string>[] = [
+        {
+            id: "primary",
+            items: primaryNavItems,
+        },
+        {
+            id: "resources",
+            title: t("hub.sidebarResources"),
+            items: resourceNavItems,
+        },
+        ...(hasManagePermission
+            ? [
+                  {
+                      id: "manage",
+                      title: t("hub.sidebarManage"),
+                      items: manageNavItems,
+                  },
+              ]
+            : []),
+    ];
 
     return (
         <aside
@@ -130,72 +100,42 @@ export const CommunityHubSidebar = ({
                 isCollapsed ? "w-12 items-start" : "w-full"
             }`}
         >
-            <div className="w-full flex flex-col gap-4">
-                {/* 1. SECTION: COMMUNITY */}
-                <div className="w-full flex flex-col gap-1">
-                    {!isCollapsed ? (
-                        <div className="flex items-center justify-between px-2 pt-1 h-7">
-                            <span className="text-[10px] font-mono font-bold tracking-widest text-text-faint uppercase">
-                                {t("hub.sidebarCommunity")}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={onToggleCollapse}
-                                title={t('hub.communityhubsidebar_41')}
-                                className="w-6 h-6 flex items-center justify-center text-text-faint hover:text-text rounded hover:bg-surface-hover/60 transition-colors cursor-pointer text-xs"
-                            >
-                                <FontAwesomeIcon icon={faChevronLeft} />
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="flex items-center justify-start pl-1 pt-1 h-7">
-                            <button
-                                type="button"
-                                onClick={onToggleCollapse}
-                                title={t('hub.communityhubsidebar_42')}
-                                className="w-7 h-7 flex items-center justify-center text-text-faint hover:text-text rounded hover:bg-surface-hover/60 transition-colors cursor-pointer text-xs"
-                            >
-                                <FontAwesomeIcon icon={faChevronRight} />
-                            </button>
-                        </div>
-                    )}
-
-                    <nav className="w-full flex flex-col gap-0.5">
-                        {primaryNavItems.map(renderNavButton)}
-                    </nav>
-                </div>
-
-                {/* 2. SECTION: INFO & RESOURCES (DIRECTLY VISIBLE) */}
-                <div className="w-full flex flex-col gap-1 pt-2 border-t border-border/40">
-                    {!isCollapsed && (
-                        <div className="px-2 py-0.5 text-text-faint">
-                            <span className="text-[10px] font-mono font-bold tracking-widest text-text-faint uppercase">
-                                {t("hub.sidebarResources")}
-                            </span>
-                        </div>
-                    )}
-                    <nav className="w-full flex flex-col gap-0.5">
-                        {resourceNavItems.map(renderNavButton)}
-                    </nav>
-                </div>
-
-                {/* 3. SECTION: MANAGE (Action-oriented, shown for Stewards/Admins) */}
-                {hasManagePermission && (
-                    <div className="w-full flex flex-col gap-1 pt-2 border-t border-border/40">
-                        {!isCollapsed && (
-                            <div className="flex items-center gap-1.5 px-2 py-0.5 text-text-faint">
-                                <FontAwesomeIcon icon={faShieldHalved} className="text-[9px] text-primary" />
-                                <span className="text-[10px] font-mono font-bold tracking-widest text-text-faint uppercase">
-                                    {t("hub.sidebarManage")}
-                                </span>
-                            </div>
-                        )}
-
-                        <nav className="w-full flex flex-col gap-0.5">
-                            {manageNavItems.map(renderNavButton)}
-                        </nav>
+            <div className="w-full flex flex-col gap-3">
+                {/* Collapse Toggle & Primary Header */}
+                {!isCollapsed ? (
+                    <div className="flex items-center justify-between px-3 pt-1 h-7">
+                        <span className="text-[10px] font-extrabold tracking-wider text-text-faint uppercase">
+                            {t("hub.sidebarCommunity")}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={onToggleCollapse}
+                            title={t('hub.communityhubsidebar_41')}
+                            className="w-6 h-6 flex items-center justify-center text-text-faint hover:text-text rounded hover:bg-surface-hover/60 transition-colors cursor-pointer text-xs"
+                        >
+                            <FontAwesomeIcon weight="bold" icon={faChevronLeft} />
+                        </button>
+                    </div>
+                ) : (
+                    <div className="w-full flex items-center justify-center pt-1 h-7">
+                        <button
+                            type="button"
+                            onClick={onToggleCollapse}
+                            title={t('hub.communityhubsidebar_42')}
+                            className="w-7 h-7 flex items-center justify-center text-text-faint hover:text-text rounded hover:bg-surface-hover/60 transition-colors cursor-pointer text-xs"
+                        >
+                            <FontAwesomeIcon weight="bold" icon={faChevronRight} />
+                        </button>
                     </div>
                 )}
+
+                <SidebarNavList
+                    sections={navSections}
+                    value={activeNav}
+                    onChange={onNavChange}
+                    collapsed={isCollapsed}
+                    ariaLabel={t("hub.sidebarCommunity")}
+                />
 
 
                 {/* 4. SECTION: COMMUNITY LINKS (Moved from Right Rail) */}

@@ -1,25 +1,52 @@
+import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
 
 /**
- * Stroke-only UI icons whose Phosphor `fill` variant wraps the glyph in a solid
- * square/circle badge. Using their `bold` variant keeps them crisp and consistent
- * with FontAwesome Solid style (e.g. X, Plus, Check, Spinner, Ellipsis, Formatting).
+ * Stroke-only UI icons whose Phosphor `fill` variant adds an inner fill (e.g. MagnifyingGlass)
+ * or wraps the glyph in a solid square/circle badge (e.g. X, Plus, Check, Arrows, Text*).
+ * Using their `bold` variant keeps them crisp and consistent.
  */
 const BOLD_PREFERRED_ICONS = new Set([
+    "ArrowBendUpLeft",
+    "ArrowClockwise",
+    "ArrowCounterClockwise",
+    "ArrowDown",
+    "ArrowElbowDownRight",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowSquareOut",
+    "ArrowUp",
+    "ArrowsOut",
     "At",
+    "CaretLeft",
+    "CaretRight",
     "Check",
     "Checks",
     "CircleNotch",
+    "ClockCounterClockwise",
     "Code",
     "Crop",
+    "Crosshair",
     "DotsThree",
     "DotsThreeVertical",
+    "DownloadSimple",
+    "Eraser",
+    "Hash",
     "Link",
     "List",
     "ListBullets",
     "ListNumbers",
+    "MagnifyingGlass",
+    "MagnifyingGlassMinus",
+    "MagnifyingGlassPlus",
+    "Minus",
     "Paperclip",
     "Plus",
+    "Quotes",
+    "Shuffle",
+    "SignIn",
+    "SignOut",
+    "SlidersHorizontal",
     "TextAlignCenter",
     "TextAlignLeft",
     "TextAlignRight",
@@ -31,9 +58,22 @@ const BOLD_PREFERRED_ICONS = new Set([
 ]);
 
 /**
+ * Icons that intentionally switch between two weights at runtime (e.g. active fill vs
+ * inactive regular, or solid vote triangle vs bold chevron).
+ */
+const MULTI_WEIGHT_ICONS: Record<string, string[]> = {
+    BookmarkSimple: ["fill", "regular"],
+    CaretDown: ["fill", "bold"],
+    CaretUp: ["fill", "bold"],
+    DiscordLogo: ["fill", "regular"],
+    GameController: ["fill", "regular"],
+    SidebarSimple: ["fill", "regular"],
+};
+
+/**
  * Extracts `[weight, expr]` entries from a Phosphor `dist/defs/<Icon>.es.js` file
- * using bracket-balanced scanning and keeps only the single active weight (`fill`
- * or `bold`), eliminating ~83% of unused SVG path data from the bundle.
+ * using bracket-balanced scanning and keeps only the active weight(s),
+ * eliminating ~80% of unused SVG path data from the bundle.
  */
 function prunePhosphorDefModule(code: string, iconName: string): string | null {
     const mapStart = code.indexOf("new Map([");
@@ -88,6 +128,18 @@ function prunePhosphorDefModule(code: string, iconName: string): string | null {
 
     if (arrayEnd === -1 || entries.length === 0) return null;
 
+    const prefix = code.slice(0, mapStart);
+    const suffix = code.slice(arrayEnd + 2); // skip `])`
+
+    const multiWeights = MULTI_WEIGHT_ICONS[iconName];
+    if (multiWeights) {
+        const kept = entries.filter((e) => multiWeights.includes(e.weight));
+        if (kept.length > 0) {
+            const pairs = kept.map((e) => `["${e.weight}", ${e.valueExpr}]`).join(", ");
+            return `${prefix}new Map([${pairs}])${suffix}`;
+        }
+    }
+
     const preferredWeight = BOLD_PREFERRED_ICONS.has(iconName) ? "bold" : "fill";
     const chosen =
         entries.find((e) => e.weight === preferredWeight) ??
@@ -96,8 +148,6 @@ function prunePhosphorDefModule(code: string, iconName: string): string | null {
 
     // Map both "fill" and "bold" (or requested preferred) to the same chosen element
     // without duplicating the SVG element expression in the bundle.
-    const prefix = code.slice(0, mapStart);
-    const suffix = code.slice(arrayEnd + 2); // skip `])`
     return (
         `${prefix}(() => {\n` +
         `  const _el = ${chosen.valueExpr};\n` +
@@ -106,6 +156,11 @@ function prunePhosphorDefModule(code: string, iconName: string): string | null {
     );
 }
 
+const PLUGIN_CONFIG_HASH = createHash("sha256")
+    .update(JSON.stringify([[...BOLD_PREFERRED_ICONS].sort(), MULTI_WEIGHT_ICONS]))
+    .digest("hex")
+    .slice(0, 8);
+
 /**
  * Vite / Rolldown plugin that strips unused Phosphor icon weights at compile time,
  * reducing `@phosphor-icons/react` bundle size by ~80% while ensuring stroke-only
@@ -113,7 +168,9 @@ function prunePhosphorDefModule(code: string, iconName: string): string | null {
  */
 export function phosphorSolidPlugin(): Plugin {
     return {
-        name: "ludon-phosphor-solid-pruner",
+        // Include a hash of the icon config so Vite busts `optimizeDeps` & browser
+        // `immutable` caches whenever the icon weight rules change.
+        name: `ludon-phosphor-solid-pruner-${PLUGIN_CONFIG_HASH}`,
         enforce: "pre",
         transform(code, id) {
             const normalized = id.replace(/\\/g, "/");

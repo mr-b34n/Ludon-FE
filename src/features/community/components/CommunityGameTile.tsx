@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Lock, GameController as Gamepad2, Check, Plus } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CommunityData } from "../types";
 import { formatCompactNumber } from "../constants";
@@ -8,7 +8,7 @@ import { useCommunitiesStore } from "../store/useCommunitiesStore";
 import { useAuthStore } from "@/features/auth";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { toast } from "@/shared/store/useToastStore";
-import { formatCommunityTags, isCommunityJoinedMatch } from "../utils/communityHelpers";
+import { formatCommunityTags, getRestrictedPrivacyType, isCommunityJoinedMatch } from "../utils/communityHelpers";
 
 interface CommunityGameTileProps {
     community: CommunityData;
@@ -48,6 +48,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
     };
 
     const handleActionClick = async (e: React.MouseEvent) => {
+        e.preventDefault();
         e.stopPropagation();
         if (isJoined) {
             handleCardClick();
@@ -74,35 +75,56 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
 
     const memberCount = community.members || community.membersCount || 0;
     const onlineCount = community.onlineNow || community.onlineCount || 0;
+    const restrictedPrivacy = getRestrictedPrivacyType(community.privacy);
+    const privacyLabel =
+        restrictedPrivacy === "private"
+            ? t("hub.privateBadge", { defaultValue: "Riêng tư" })
+            : restrictedPrivacy === "invite_only"
+              ? t("hub.inviteOnlyBadge", { defaultValue: "Chỉ theo lời mời" })
+              : null;
 
     return (
-        <div
-            onClick={handleCardClick}
-            className="group relative w-full flex flex-col rounded-2xl bg-surface-inner/60 hover:bg-surface-inner p-2.5 sm:p-3 cursor-pointer select-none transition-colors"
+        <Link
+            to="/community/$communityId"
+            params={{ communityId: String(community.id || community.slug) }}
+            className="group relative w-full flex flex-col rounded-2xl bg-surface hover:bg-surface-hover/60 border border-border/80 dark:border-border/60 hover:border-border-hover p-2.5 sm:p-3 cursor-pointer select-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
         >
-            {/* 1. Artwork Layer (16:9 Aspect Ratio) - Borderless YouTube style window */}
-            <div className="relative w-full aspect-[16/9] overflow-hidden rounded-xl bg-black/40">
+            {/* 1. Artwork Layer (16:9 Aspect Ratio) */}
+            <div className="relative w-full aspect-[16/9] overflow-hidden rounded-xl bg-surface-inner">
                 {artworkUrl && !imageError ? (
                     <img
                         src={artworkUrl}
-                        alt=""
+                        alt={community.name}
+                        width={460}
+                        height={259}
                         loading="lazy"
+                        decoding="async"
                         onError={() => setImageError(true)}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                 ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-surface-inner text-text-faint/30 select-none">
-                        <Gamepad2 className="w-7 h-7 opacity-30 mb-1" />
-                        <span className="text-[10px] font-mono font-medium text-text-faint/50 uppercase tracking-widest">
-                            {community.category && community.category.toLowerCase() !== "indie" ? community.category : "LUDON"}
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center bg-gradient-to-br from-sky-100/90 via-slate-50 to-slate-100 dark:from-sky-950/80 dark:via-slate-900 dark:to-slate-950 select-none">
+                        <Gamepad2 className="w-6 h-6 text-slate-400 dark:text-white/35 shrink-0" aria-hidden="true" />
+                        <span className="text-xs font-semibold text-slate-700 dark:text-white/80 line-clamp-2">
+                            {community.name}
                         </span>
                     </div>
                 )}
 
                 {/* Subtle dark gradient fading artwork into card body */}
-                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/55 to-transparent pointer-events-none" />
 
-                {/* Badges Overlay (Top Right): Vibrant solid pills (No border lines) */}
+                {/* Privacy Pill (Top Left) */}
+                {privacyLabel && (
+                    <div className="absolute top-2 left-2 z-10 flex items-center">
+                        <span className="font-sans text-[10px] font-semibold text-white bg-black/65 backdrop-blur-md border border-white/15 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+                            <Lock className="w-2.5 h-2.5" />
+                            <span>{privacyLabel}</span>
+                        </span>
+                    </div>
+                )}
+
+                {/* Badges Overlay (Top Right): Vibrant solid pills */}
                 {community.isLocked && (
                     <div className="absolute top-2 right-2 z-10 flex items-center gap-1.5">
                         <span className="font-sans text-[10px] font-bold text-white bg-rose-600 px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm">
@@ -113,29 +135,29 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                 )}
             </div>
 
-            {/* 2. Content Body - High-contrast typography & vibrant tags (No borders) */}
+            {/* 2. Content Body - High-contrast typography & vibrant tags */}
             <div className="pt-2.5 px-0.5 flex flex-col justify-between flex-1 gap-2">
                 <div className="flex flex-col min-w-0">
                     {hasDistinctGameContext && (
-                        <span className="text-xs font-medium text-white/50 truncate pb-0.5">
+                        <span className="text-xs font-medium text-text-faint truncate pb-0.5">
                             {rawGame}
                         </span>
                     )}
 
                     <h3
-                        className="text-sm sm:text-base font-semibold text-white group-hover:text-primary transition-colors line-clamp-1 leading-snug"
+                        className="text-sm sm:text-base font-semibold text-text group-hover:text-primary transition-colors line-clamp-1 leading-snug"
                         title={community.name}
                     >
                         {community.name}
                     </h3>
 
-                    {/* YouTube style vibrant accent hashtags */}
+                    {/* Vibrant accent hashtags */}
                     {tagsList.length > 0 ? (
                         <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 min-h-[1.25rem] pt-1">
                             {tagsList.slice(0, 4).map((tag, idx) => (
                                 <span
                                     key={`${tag}-${idx}`}
-                                    className="text-xs text-sky-400 hover:text-sky-300 font-medium transition-colors"
+                                    className="text-xs text-primary dark:text-sky-400 hover:text-primary-hover dark:hover:text-sky-300 font-medium transition-colors"
                                 >
                                     #{tag}
                                 </span>
@@ -146,32 +168,36 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                     )}
                 </div>
 
-                {/* 3. Community Metadata & Action Layer - Natural spacing without border-t line */}
+                {/* 3. Community Metadata & Action Layer */}
                 <div className="pt-2 mt-auto flex items-center justify-between gap-2 text-xs">
                     {/* Members & Online Count */}
-                    <div className="flex items-center gap-1.5 min-w-0 text-xs text-white/60">
+                    <div className="flex items-center gap-1.5 min-w-0 text-xs text-text-muted tabular-nums">
                         <span className="truncate">
                             {formatCompactNumber(memberCount)} {t("community.membersCount")}
                         </span>
-                        <span className="text-white/30">•</span>
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-medium shrink-0">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                            <span>
-                                {formatCompactNumber(onlineCount)} {t("community.onlineCount")}
-                            </span>
-                        </span>
+                        {onlineCount > 0 && (
+                            <>
+                                <span className="text-text-faint/60" aria-hidden="true">·</span>
+                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium shrink-0">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" aria-hidden="true" />
+                                    <span>
+                                        {formatCompactNumber(onlineCount)} {t("community.onlineCount")}
+                                    </span>
+                                </span>
+                            </>
+                        )}
                     </div>
 
-                    {/* Facebook / YouTube Style Action Button (Zero border) */}
+                    {/* Action Button: Tonal secondary pill so artwork stays hero, blue on hover */}
                     <div className="shrink-0">
                         {isJoined ? (
                             <button
                                 type="button"
                                 onClick={handleActionClick}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/15 rounded-full cursor-pointer transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-text bg-surface-inner hover:bg-surface-active border border-border/90 dark:border-border/70 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 title={t("community.joinedBadge")}
                             >
-                                <Check className="w-3.5 h-3.5" />
+                                <Check weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t("community.joinedButton")}</span>
                             </button>
                         ) : (
@@ -179,15 +205,15 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                                 type="button"
                                 disabled={isJoining}
                                 onClick={handleActionClick}
-                                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover disabled:opacity-60 rounded-full cursor-pointer shadow-sm transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-text bg-surface-inner hover:bg-primary hover:text-white border border-border/90 dark:border-border/70 hover:border-primary disabled:opacity-60 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
-                                <Plus className="w-3.5 h-3.5" />
+                                <Plus weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t("community.join")}</span>
                             </button>
                         )}
                     </div>
                 </div>
             </div>
-        </div>
+        </Link>
     );
 };

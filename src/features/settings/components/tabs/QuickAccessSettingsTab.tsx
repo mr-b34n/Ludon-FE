@@ -5,9 +5,7 @@ import {
     ArrowRight,
     Trash as Trash2,
     Plus,
-    MagnifyingGlass as Search,
     PushPin as Pin,
-    CircleNotch as Loader2,
     GameController as Gamepad2,
 } from '@phosphor-icons/react';
 import { extractGamesList } from '@/features/game/utils/gameHubHelpers';
@@ -15,7 +13,14 @@ import { useGamesQuery } from '@/shared/api/useQueries';
 import { mapGameDtoToGameData } from '@/shared/api/types';
 import { type GameData } from '@/features/game/types';
 import { useTranslation } from '@/shared/hooks/useTranslate';
-import { Button } from '@/shared/components/ui/button';
+import {
+    Button,
+    SectionHeader,
+    Spinner,
+    SearchInput,
+    EmptyState,
+    Badge,
+} from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 
 interface QuickAccessSettingsTabProps {
@@ -87,47 +92,49 @@ export function QuickAccessSettingsTab({
 
             {/* 4 Pinned Slots Visual Bar */}
             <div className="space-y-3.5">
-                <div className="flex items-center justify-between flex-wrap gap-2.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <Pin className="size-4 text-primary" />
-                        <h3 className="text-xs font-extrabold text-text uppercase tracking-wider">
-                            {t('settings.quickAccess.pinnedList', { defaultValue: 'Vị trí ghim lối tắt' })}
-                        </h3>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-primary/20 text-primary">
-                            {tempSelectedSlugs.length} / {MAX_SLOTS}
+                <SectionHeader
+                    icon={<Pin className="size-4 text-primary" />}
+                    title={
+                        <span className="inline-flex items-center gap-2 flex-wrap">
+                            <span>{t('settings.quickAccess.pinnedList', { defaultValue: 'Vị trí ghim lối tắt' })}</span>
+                            <Badge variant="primary" size="xs">
+                                {tempSelectedSlugs.length} / {MAX_SLOTS}
+                            </Badge>
+                            {hasUnsavedQuickAccess && (
+                                <Badge variant="warning" size="xs">
+                                    {t('settings.quickAccess.unsavedBadge', { defaultValue: 'Chưa lưu' })}
+                                </Badge>
+                            )}
                         </span>
-                        {hasUnsavedQuickAccess && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400">
-                                {t('settings.quickAccess.unsavedBadge', { defaultValue: 'Chưa lưu' })}
-                            </span>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {hasUnsavedQuickAccess && (
+                    }
+                    className="flex-wrap"
+                    action={
+                        <div className="flex items-center gap-2">
+                            {hasUnsavedQuickAccess && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={isSavingQuickAccess}
+                                    onClick={onResetQuickAccess}
+                                    className="bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text font-bold"
+                                >
+                                    {t('common.reset', { defaultValue: 'Đặt lại' })}
+                                </Button>
+                            )}
                             <Button
                                 type="button"
                                 size="sm"
-                                variant="secondary"
-                                disabled={isSavingQuickAccess}
-                                onClick={onResetQuickAccess}
-                                className="bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text font-bold"
+                                disabled={isSavingQuickAccess || !hasUnsavedQuickAccess}
+                                onClick={onSaveQuickAccess}
+                                className="bg-primary hover:bg-primary-hover text-white font-bold shadow-md shadow-primary/25"
                             >
-                                {t('common.reset', { defaultValue: 'Đặt lại' })}
+                                {isSavingQuickAccess && <Spinner size={14} />}
+                                <span>{t('common.saveChanges', { defaultValue: 'Lưu thay đổi' })}</span>
                             </Button>
-                        )}
-                        <Button
-                            type="button"
-                            size="sm"
-                            disabled={isSavingQuickAccess || !hasUnsavedQuickAccess}
-                            onClick={onSaveQuickAccess}
-                            className="bg-primary hover:bg-primary-hover text-white font-bold shadow-md shadow-primary/25"
-                        >
-                            {isSavingQuickAccess && <Loader2 className="size-3.5 animate-spin" />}
-                            <span>{t('common.saveChanges', { defaultValue: 'Lưu thay đổi' })}</span>
-                        </Button>
-                    </div>
-                </div>
+                        </div>
+                    }
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     {slots.map(({ index, slug, game }) => {
@@ -154,7 +161,7 @@ export function QuickAccessSettingsTab({
                                                 aria-label={t('settings.quickAccess.moveLeft', { defaultValue: 'Di chuyển lên / sang trái' })}
                                                 className="size-7 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center text-text-muted hover:text-text transition-colors shadow-xs"
                                             >
-                                                <ArrowLeft className="size-3.5" />
+                                                <ArrowLeft weight="bold" className="size-3.5" />
                                             </button>
                                             <button
                                                 type="button"
@@ -164,7 +171,7 @@ export function QuickAccessSettingsTab({
                                                 aria-label={t('settings.quickAccess.moveRight', { defaultValue: 'Di chuyển xuống / sang phải' })}
                                                 className="size-7 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center text-text-muted hover:text-text transition-colors shadow-xs"
                                             >
-                                                <ArrowRight className="size-3.5" />
+                                                <ArrowRight weight="bold" className="size-3.5" />
                                             </button>
                                             <button
                                                 type="button"
@@ -226,34 +233,31 @@ export function QuickAccessSettingsTab({
             {/* Game Selection & Search Area */}
             <div className="space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h3 className="text-xs font-extrabold text-text uppercase tracking-wider">
-                            {t('settings.quickAccess.gameLibraryTitle', { defaultValue: 'Kho Game của bạn' })}
-                        </h3>
-                        <p className="text-xs text-text-muted mt-0.5">
-                            {t('settings.quickAccess.gameLibraryDesc', { defaultValue: 'Tìm kiếm và chọn game để thêm hoặc gỡ khỏi thanh ghim.' })}
-                        </p>
-                    </div>
+                    <SectionHeader
+                        title={t('settings.quickAccess.gameLibraryTitle', { defaultValue: 'Kho Game của bạn' })}
+                        subtitle={t('settings.quickAccess.gameLibraryDesc', { defaultValue: 'Tìm kiếm và chọn game để thêm hoặc gỡ khỏi thanh ghim.' })}
+                    />
 
-                    <div className="relative w-full sm:w-64">
-                        <Search className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder={t('settings.quickAccess.searchPlaceholder', { defaultValue: 'Tìm kiếm game...' })}
-                            className="w-full bg-surface-inner rounded-xl pl-9 pr-3.5 py-2 text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-1 focus:ring-primary shadow-xs transition-colors"
-                        />
-                    </div>
+                    <SearchInput
+                        value={searchQuery}
+                        onChange={setSearchQuery}
+                        placeholder={t('settings.quickAccess.searchPlaceholder', { defaultValue: 'Tìm kiếm game...' })}
+                        className="w-full sm:w-64"
+                        inputClassName="text-xs py-2"
+                    />
                 </div>
 
                 {filteredGames.length === 0 ? (
-                    <div className="p-10 text-center rounded-2xl bg-surface-inner/40 text-text-muted text-xs">
-                        {t('settings.quickAccess.noGamesFound', {
+                    <EmptyState
+                        variant="inner"
+                        className="py-10"
+                        icon={<Gamepad2 className="size-5" />}
+                        iconClassName="w-11 h-11 rounded-xl"
+                        title={t('settings.quickAccess.noGamesFound', {
                             query: searchQuery,
                             defaultValue: `Không tìm thấy tựa game nào phù hợp với từ khóa "${searchQuery}".`,
                         })}
-                    </div>
+                    />
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
                         {filteredGames.map((game) => {
@@ -306,7 +310,7 @@ export function QuickAccessSettingsTab({
                                             </>
                                         ) : (
                                             <>
-                                                <Plus className="size-3" />
+                                                <Plus weight="bold" className="size-3" />
                                                 <span>
                                                     {isFull
                                                         ? t('settings.quickAccess.full', { defaultValue: 'Đầy' })

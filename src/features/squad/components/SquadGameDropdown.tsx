@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MagnifyingGlass, X, Check, CaretDown, Shuffle } from "@phosphor-icons/react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, CaretDown, Shuffle } from "@phosphor-icons/react";
+import { SearchInput } from "@/shared/components/ui";
+import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import type { GameCatalogEntry, GameRailItem } from "../utils/squadHelpers";
@@ -33,6 +35,9 @@ export const SquadGameDropdown: React.FC<SquadGameDropdownProps> = ({
     const searchInputRef = useRef<HTMLInputElement>(null);
     const menuVisible = isActiveTab && isOpen;
 
+    const handleCloseMenu = useCallback(() => onOpenChange(false), [onOpenChange]);
+    useClickOutside(menuRef, handleCloseMenu, menuVisible);
+
     useEffect(() => {
         if (!menuVisible) return;
         const shouldAutoFocus =
@@ -44,22 +49,10 @@ export const SquadGameDropdown: React.FC<SquadGameDropdownProps> = ({
                   searchInputRef.current?.focus();
               }, 20)
             : null;
-        const handleOutside = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                onOpenChange(false);
-            }
-        };
-        const handleKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onOpenChange(false);
-        };
-        document.addEventListener("mousedown", handleOutside);
-        document.addEventListener("keydown", handleKey);
         return () => {
             if (focusTimer !== null) window.clearTimeout(focusTimer);
-            document.removeEventListener("mousedown", handleOutside);
-            document.removeEventListener("keydown", handleKey);
         };
-    }, [menuVisible, onOpenChange]);
+    }, [menuVisible]);
 
     const dropdownGames = useMemo(() => {
         const merged = new Map<
@@ -131,14 +124,14 @@ export const SquadGameDropdown: React.FC<SquadGameDropdownProps> = ({
                 className={cn(
                     "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer",
                     isActiveTab
-                        ? "bg-brand-600 dark:bg-brand-700 text-white shadow-xs"
-                        : "text-text-muted hover:text-text hover:bg-surface-hover/70"
+                        ? "bg-border-strong/75 dark:bg-border-strong text-text shadow-xs"
+                        : "text-text-muted hover:text-text hover:bg-surface/60"
                 )}
             >
                 <span className="max-w-[140px] truncate">
                     {selectedGameLabel ?? t("squad.toolbar.selectGame")}
                 </span>
-                <CaretDown
+                <CaretDown weight="bold"
                     className={cn(
                         "size-3 text-text-faint transition-transform duration-150",
                         menuVisible && "rotate-180"
@@ -148,27 +141,15 @@ export const SquadGameDropdown: React.FC<SquadGameDropdownProps> = ({
 
             {menuVisible && (
                 <div className="absolute left-0 top-full mt-2 w-64 rounded-2xl bg-surface dark:bg-[#161922] text-text dark:text-white ring-1 ring-border/70 dark:ring-white/10 p-2 z-50 space-y-1.5">
-                    <div className="relative">
-                        <MagnifyingGlass className="size-3.5 text-text-faint dark:text-white/45 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                            ref={searchInputRef}
-                            type="text"
-                            value={gameSearch}
-                            onChange={(e) => setGameSearch(e.target.value)}
-                            placeholder={t("squad.toolbar.gameSearchPlaceholder")}
-                            aria-label={t("squad.toolbar.gameSearchPlaceholder")}
-                            className="w-full h-8 rounded-xl bg-surface-inner dark:bg-white/8 pl-8 pr-7 text-xs text-text dark:text-white placeholder:text-text-faint dark:placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-primary/50"
-                        />
-                        {gameSearch && (
-                            <button
-                                type="button"
-                                onClick={() => setGameSearch("")}
-                                className="absolute right-1.5 top-1/2 -translate-y-1/2 size-5 rounded-full flex items-center justify-center text-text-faint hover:text-text dark:hover:text-white cursor-pointer"
-                            >
-                                <X className="size-3" />
-                            </button>
-                        )}
-                    </div>
+                    <SearchInput
+                        inputRef={searchInputRef}
+                        value={gameSearch}
+                        onChange={setGameSearch}
+                        placeholder={t("squad.toolbar.gameSearchPlaceholder")}
+                        ariaLabel={t("squad.toolbar.gameSearchPlaceholder")}
+                        className="h-8 rounded-xl bg-surface-inner dark:bg-white/8 border-0 focus-within:ring-2 focus-within:ring-primary/50"
+                        inputClassName="py-1 text-xs pl-8 pr-7 dark:text-white dark:placeholder:text-white/40"
+                    />
 
                     <div role="listbox" className="max-h-60 overflow-y-auto space-y-0.5">
                         <button
@@ -188,11 +169,11 @@ export const SquadGameDropdown: React.FC<SquadGameDropdownProps> = ({
                             )}
                         >
                             <span className="inline-flex items-center gap-2 min-w-0">
-                                <Shuffle className="size-3.5 shrink-0" />
+                                <Shuffle weight="bold" className="size-3.5 shrink-0" />
                                 <span>{t("squad.toolbar.randomGame")}</span>
                             </span>
                             {selectedGame === null && (
-                                <Check className="size-3.5 shrink-0 text-primary dark:text-sky-400" />
+                                <Check weight="bold" className="size-3.5 shrink-0 text-primary dark:text-sky-400" />
                             )}
                         </button>
 
@@ -244,7 +225,7 @@ export const SquadGameDropdown: React.FC<SquadGameDropdownProps> = ({
                                                 </span>
                                             )}
                                             {active && (
-                                                <Check className="size-3.5 text-primary dark:text-sky-400" />
+                                                <Check weight="bold" className="size-3.5 text-primary dark:text-sky-400" />
                                             )}
                                         </span>
                                     </button>

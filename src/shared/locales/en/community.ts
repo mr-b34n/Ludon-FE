@@ -136,6 +136,7 @@ export const en_community = {
         viewList: "List view",
         allCategories: "All categories",
         loadError: "Failed to load communities",
+        membersLoadError: "Failed to load members",
         backToList: "Back to communities",
         joinError: "Unable to update membership status. Please try again.",
         loginRequiredJoinedTitle: "Log in to view your joined communities",

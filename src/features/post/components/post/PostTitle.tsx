@@ -24,13 +24,15 @@ export const PostTitle = memo(({ title, isDetailView = false, isSpoiler = false,
                     {t("post.spoilerUpperBadge")}
                 </span>
             )}
-            <h2
-                className={`text-[18px] sm:text-[20px] font-bold text-text leading-snug tracking-tight break-words flex-1 min-w-0 ${
-                    isDetailView ? "" : "line-clamp-2"
-                }`}
-            >
-                {title}
-            </h2>
+            {isDetailView ? (
+                <h1 className="text-[20px] sm:text-[24px] font-bold text-text leading-snug tracking-tight text-balance break-words flex-1 min-w-0">
+                    {title}
+                </h1>
+            ) : (
+                <h2 className="text-[18px] sm:text-[20px] font-bold text-text leading-snug tracking-tight text-balance break-words flex-1 min-w-0 line-clamp-2">
+                    {title}
+                </h2>
+            )}
         </div>
     );
 });

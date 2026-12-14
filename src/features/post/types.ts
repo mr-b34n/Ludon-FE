@@ -1,10 +1,6 @@
-export interface PostFileAttachment {
-    id: string;
-    name: string;
-    url: string;
-    size: number;
-    mimeType: string;
-}
+import type { PostPollDto, PostPollOptionDto, PostType } from "@/shared/api/types/post.types";
+
+export type { PostType, PostPollDto, PostPollOptionDto };
 
 export interface PostAuthorInfo {
     id?: string;
@@ -24,6 +20,7 @@ export interface PostCommunityInfo {
 
 export interface PostData {
     id: string | number;
+    type?: PostType;
     author: string | PostAuthorInfo;
     authorAvatar?: string;
     gameTag?: string;
@@ -34,8 +31,9 @@ export interface PostData {
     timestamp?: string | number;
     title: string;
     content: string;
+    linkUrl?: string | null;
+    poll?: PostPollDto | null;
     images?: string[];
-    files?: PostFileAttachment[];
     tags?: string[];
     hashtags?: string[];
     likes: number;

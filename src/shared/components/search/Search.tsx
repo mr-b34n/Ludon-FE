@@ -11,7 +11,7 @@ import { performSearch } from "@/features/search";
 import { fetchSearchResults } from "@/features/search/api/searchApi";
 import { formatCompactNumber } from "@/features/community/constants";
 import { type SearchResults } from "@/features/search/types";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+import { Spinner, UserAvatar } from "@/shared/components/ui";
 import { DEFAULT_GAME_LOGO } from "@/shared/constants/images";
 
 const RECENT_SEARCHES_KEY = "gamerhub_recent_searches";
@@ -210,7 +210,8 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                 flex flex-row items-center gap-2.5 px-3.5 h-[38px]
                 w-full bg-surface-hover hover:bg-surface-active border border-border/40
                 rounded-xl text-xs sm:text-sm
-                transition-all duration-150 cursor-text
+                transition-colors duration-150 cursor-text
+                focus-within:ring-2 focus-within:ring-primary/40
                 ${
                     focused
                         ? "bg-surface-inner text-text border-primary/70 shadow-xs"
@@ -230,6 +231,8 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                     id="global-search-input"
                     ref={inputRef}
                     type="text"
+                    autoComplete="off"
+                    aria-label={t("common.search", { defaultValue: "Search" })}
                     maxLength={MAX_QUERY_LENGTH}
                     value={value}
                     onChange={(e) => {
@@ -252,13 +255,13 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                         blurTimeoutRef.current = window.setTimeout(() => setFocused(false), 200);
                     }}
                     onKeyDown={handleKeyDown}
-                    placeholder={t("search.placeholder", { defaultValue: "Tìm kiếm game, cộng đồng, bài viết..." })}
+                    placeholder={t("search.placeholder", { defaultValue: "Search games, posts, people…" })}
                     className="w-full focus:outline-none bg-transparent text-xs sm:text-sm text-text placeholder:text-text-faint"
                 />
 
                 {!focused && !value && (
                     <div className="hidden sm:flex shrink-0 items-center">
-                        <kbd className="flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-mono text-text-faint bg-surface border border-border/40">
+                        <kbd className="flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold text-text-muted bg-surface border border-border-strong/80 shadow-[0_1px_0_rgba(15,23,42,0.08)] dark:border-border/40 dark:shadow-none">
                             /
                         </kbd>
                     </div>
@@ -275,7 +278,7 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                             setIsSearching(false);
                             inputRef.current?.focus();
                         }}
-                        className="shrink-0 w-4 h-4 flex items-center justify-center rounded-full text-text-faint hover:text-text transition-colors text-xs cursor-pointer"
+                        className="shrink-0 w-4 h-4 flex items-center justify-center rounded-full text-text-faint hover:text-text transition-colors text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         <FontAwesomeIcon icon={faXmark} />
                     </button>
@@ -302,7 +305,7 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                                     </div>
                                 ) : isSearching || isDebouncePending ? (
                                     <div className="flex items-center justify-center p-6 text-primary gap-2 font-bold text-xs">
-                                        <span className="w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                                        <Spinner size={14} className="text-primary" />
                                         <span>{t("search.searching", { defaultValue: "Đang tìm kiếm..." })}</span>
                                     </div>
                                 ) : searchResults.totalCount === 0 ? (

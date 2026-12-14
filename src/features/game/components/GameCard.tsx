@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
-    BookmarkSimple,
     Check,
     GameController as Gamepad2,
     Plus,
-    PushPin,
     Star,
     Users,
 } from "@phosphor-icons/react";
@@ -15,21 +13,30 @@ import { type GameData } from "../types";
 
 interface GameCardProps {
     game: GameData;
-    isFollowing?: boolean;
-    onToggleFollow?: (game: GameData) => void;
-    isPinned?: boolean;
-    onTogglePin?: (game: GameData) => void;
     isInLibrary?: boolean;
     isAddingToLibrary?: boolean;
     onAddToLibrary?: (game: GameData) => void;
 }
 
+const FALLBACK_GRADIENTS = [
+    "from-sky-100/90 via-slate-50 to-slate-100 dark:from-sky-950/90 dark:via-slate-900 dark:to-slate-950",
+    "from-indigo-100/90 via-slate-50 to-slate-100 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-950",
+    "from-cyan-100/90 via-slate-50 to-slate-100 dark:from-cyan-950/90 dark:via-slate-900 dark:to-slate-950",
+    "from-emerald-100/85 via-slate-50 to-slate-100 dark:from-emerald-950/85 dark:via-slate-900 dark:to-slate-950",
+    "from-violet-100/85 via-slate-50 to-slate-100 dark:from-violet-950/85 dark:via-slate-900 dark:to-slate-950",
+    "from-amber-100/85 via-slate-50 to-slate-100 dark:from-amber-950/85 dark:via-slate-900 dark:to-slate-950",
+] as const;
+
+function getGameFallbackGradient(name: string): string {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+        hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    }
+    return FALLBACK_GRADIENTS[hash % FALLBACK_GRADIENTS.length];
+}
+
 export const GameCard: React.FC<GameCardProps> = ({
     game,
-    isFollowing,
-    onToggleFollow,
-    isPinned,
-    onTogglePin,
     isInLibrary,
     isAddingToLibrary,
     onAddToLibrary,
@@ -66,124 +73,100 @@ export const GameCard: React.FC<GameCardProps> = ({
         return match ? match[0] : null;
     }, [game.releaseDate]);
 
+    const realSentiment = lang === "vi" ? (game.sentimentVi || game.sentiment) : (game.sentiment || game.sentimentVi);
+    const hasMetaLine = Boolean(game.developer || releaseYear);
+    const fallbackGradient = React.useMemo(() => getGameFallbackGradient(game.name || "game"), [game.name]);
+
     return (
         <div
+            role="link"
+            tabIndex={0}
             onClick={handleCardClick}
-            className="group relative w-full flex flex-col rounded-xl bg-surface-inner/60 hover:bg-surface-inner p-2.5 sm:p-3 cursor-pointer select-none"
+            onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    handleCardClick();
+                }
+            }}
+            className="group relative w-full flex flex-col rounded-2xl bg-surface hover:bg-surface-inner border border-border/80 dark:border-border/60 hover:border-border-hover p-2.5 sm:p-3 cursor-pointer select-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
         >
-            {/* 1. Artwork Window (16:9 Aspect Ratio) - Borderless clean presentation */}
-            <div className="relative w-full aspect-[16/9] overflow-hidden rounded-lg bg-black/40">
+            {/* 1. Artwork Window (16:9 Aspect Ratio) */}
+            <div className="relative w-full aspect-[16/9] overflow-hidden rounded-xl bg-surface-inner">
                 {artworkUrl && !imageError ? (
                     <img
                         src={artworkUrl}
                         alt={game.name}
+                        width={460}
+                        height={259}
                         loading="lazy"
+                        decoding="async"
                         onError={() => setFailedArtworkUrl(artworkUrl)}
                         className="w-full h-full object-cover"
                     />
                 ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-surface-inner text-text-faint/30">
-                        <Gamepad2 className="w-8 h-8 opacity-30 mb-1" />
-                        <span className="text-[10px] font-mono font-medium text-text-faint/50 uppercase tracking-widest">
+                    <div className={cn("w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center bg-gradient-to-br border border-border/40 dark:border-transparent", fallbackGradient)}>
+                        <Gamepad2 className="w-6 h-6 text-slate-400 dark:text-white/35 shrink-0" aria-hidden="true" />
+                        <span className="text-xs font-semibold text-slate-700 dark:text-white/80 line-clamp-2 leading-snug">
                             {game.name}
                         </span>
                     </div>
                 )}
 
                 {/* Subtle dark gradient fading artwork into body */}
-                <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-
-                {/* Quick Pin & Follow Overlay (Top Left) */}
-                {(onTogglePin || onToggleFollow) && (
-                    <div className="absolute top-2 left-2 z-10 flex items-center gap-1">
-                        {onTogglePin && (
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onTogglePin(game);
-                                }}
-                                title={isPinned ? t("game.myGames.unpinSidebar") : t("game.myGames.pinSidebar")}
-                                className={cn(
-                                    "w-7 h-7 rounded-lg backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer",
-                                    isPinned
-                                        ? "bg-primary text-white shadow-xs"
-                                        : "bg-black/65 text-white/80 hover:text-white hover:bg-black/85"
-                                )}
-                            >
-                                <PushPin className="w-3.5 h-3.5" weight={isPinned ? "fill" : "regular"} />
-                            </button>
-                        )}
-                        {onToggleFollow && (
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onToggleFollow(game);
-                                }}
-                                title={isFollowing ? t("game.following") : t("game.followGame")}
-                                className={cn(
-                                    "w-7 h-7 rounded-lg backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer",
-                                    isFollowing
-                                        ? "bg-emerald-500/85 text-white shadow-xs"
-                                        : "bg-black/65 text-white/80 hover:text-white hover:bg-black/85"
-                                )}
-                            >
-                                <BookmarkSimple className="w-3.5 h-3.5" weight={isFollowing ? "fill" : "regular"} />
-                            </button>
-                        )}
-                    </div>
-                )}
+                <div
+                    className={cn(
+                        "absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t to-transparent pointer-events-none",
+                        artworkUrl && !imageError ? "from-black/60" : "from-slate-900/10 dark:from-black/60"
+                    )}
+                />
 
                 {/* Rating Badge Overlay (Top Right) */}
                 {game.ratingScore ? (
-                    <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-amber-400 text-xs font-bold shadow-xs">
-                        <Star className="w-3 h-3 fill-amber-400" />
+                    <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-amber-400 text-xs font-bold tabular-nums">
+                        <Star className="w-3 h-3 fill-amber-400" aria-hidden="true" />
                         <span>{game.ratingScore}</span>
                     </div>
                 ) : game.sentimentVi ? (
-                    <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-emerald-400 text-[10px] font-bold">
+                    <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-emerald-400 text-[11px] font-semibold">
                         {lang === "vi" ? game.sentimentVi : (game.sentiment || game.sentimentVi)}
                     </div>
                 ) : null}
 
                 {/* Genre Tag Overlay (Bottom Left) */}
                 {genreTags.length > 0 && (
-                    <span className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/75 text-white/90 backdrop-blur-xs">
+                    <span className="absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-black/75 text-white/90 backdrop-blur-xs">
                         {genreTags[0]}
                     </span>
                 )}
             </div>
 
-            {/* 2. Content Body - Natural spacing, high-contrast typography */}
+            {/* 2. Content Body - Uniform compact hierarchy without fake placeholders */}
             <div className="pt-2.5 px-0.5 flex flex-col justify-between flex-1 gap-2">
-                <div className="flex flex-col min-w-0">
-                    {/* Developer & Year */}
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted truncate pb-0.5">
-                        <span className="truncate">{game.developer || t("game.studioFallback")}</span>
-                        {releaseYear && (
-                            <>
-                                <span className="opacity-40">•</span>
-                                <span className="shrink-0">{releaseYear}</span>
-                            </>
-                        )}
-                    </div>
-
-                    {/* Title */}
+                <div className="flex flex-col min-w-0 gap-0.5">
+                    {/* Title first for crisp scannability */}
                     <h3
-                        className="text-sm sm:text-base font-semibold text-text line-clamp-1 leading-snug"
+                        className="text-sm sm:text-[15px] font-bold text-text group-hover:text-primary transition-colors line-clamp-1 leading-snug"
                         title={game.name}
                     >
                         {game.name}
                     </h3>
 
-                    {/* Tags */}
+                    {/* Real Developer & Year (only rendered when data exists) */}
+                    {hasMetaLine && (
+                        <div className="flex items-center gap-1.5 text-xs text-text-muted truncate">
+                            {game.developer && <span className="truncate">{game.developer}</span>}
+                            {game.developer && releaseYear && <span className="opacity-40" aria-hidden="true">·</span>}
+                            {releaseYear && <span className="shrink-0 tabular-nums">{releaseYear}</span>}
+                        </div>
+                    )}
+
+                    {/* Compact Tags (max 2) */}
                     {genreTags.length > 0 && (
-                        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 min-h-[1.25rem] pt-1">
-                            {genreTags.map((tag, idx) => (
+                        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 pt-0.5">
+                            {genreTags.slice(0, 2).map((tag, idx) => (
                                 <span
                                     key={`${tag}-${idx}`}
-                                    className="text-xs text-sky-400 font-medium"
+                                    className="text-xs text-primary dark:text-sky-400 font-medium"
                                 >
                                     #{tag.replace(/\s+/g, "")}
                                 </span>
@@ -192,31 +175,22 @@ export const GameCard: React.FC<GameCardProps> = ({
                     )}
                 </div>
 
-                {/* Short synopsis description */}
-                {(game.descriptionVi || game.description || game.shortDescription) && (
-                    <p className="text-xs text-text-muted/80 line-clamp-2 leading-relaxed">
-                        {lang === "vi"
-                            ? (game.descriptionVi || game.description || game.shortDescription)
-                            : (game.description || game.shortDescription || game.descriptionVi)}
-                    </p>
-                )}
-
-                {/* 3. Footer Metadata & Action Layer - Natural spacing without border-t */}
+                {/* 3. Footer Metadata & Action Layer */}
                 <div className="pt-2 mt-auto flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5 min-w-0 text-xs text-text-muted">
                         {game.platforms && game.platforms.length > 0 ? (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5">
                                 {game.platforms.slice(0, 3).map((p) => (
-                                    <span key={p} className="text-[10px] text-text-faint font-medium">
+                                    <span key={p} className="text-[11px] text-text-faint font-medium">
                                         {p}
                                     </span>
                                 ))}
                             </div>
-                        ) : (
-                            <span className="truncate text-text-faint">
-                                {(lang === "vi" ? game.sentimentVi : game.sentiment) || t("game.defaultSentiment")}
+                        ) : realSentiment ? (
+                            <span className="truncate text-text-faint text-[11px] font-medium">
+                                {realSentiment}
                             </span>
-                        )}
+                        ) : null}
                     </div>
 
                     {/* Action Pills */}
@@ -231,16 +205,16 @@ export const GameCard: React.FC<GameCardProps> = ({
                                 }}
                                 title={isInLibrary ? t("game.myGames.inLibrary") : t("game.myGames.addToLibrary")}
                                 className={cn(
-                                    "inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full transition-colors shrink-0",
+                                    "inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                     isInLibrary
-                                        ? "bg-emerald-500/15 text-emerald-400 cursor-default"
-                                        : "bg-surface hover:bg-primary/15 text-text-muted hover:text-primary cursor-pointer"
+                                        ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 cursor-default"
+                                        : "bg-surface-inner hover:bg-primary/12 border border-border/80 dark:border-transparent text-text-muted hover:text-primary cursor-pointer"
                                 )}
                             >
                                 {isInLibrary ? (
-                                    <Check className="w-3 h-3" weight="bold" />
+                                    <Check className="w-3 h-3" weight="bold" aria-hidden="true" />
                                 ) : (
-                                    <Plus className="w-3 h-3" weight="bold" />
+                                    <Plus className="w-3 h-3" weight="bold" aria-hidden="true" />
                                 )}
                                 <span>{isInLibrary ? t("game.myGames.inLibraryShort") : t("game.myGames.addShort")}</span>
                             </button>
@@ -250,10 +224,10 @@ export const GameCard: React.FC<GameCardProps> = ({
                             <button
                                 type="button"
                                 onClick={handleCommunityClick}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-text hover:text-primary bg-surface-hover/80 hover:bg-surface-hover rounded-full cursor-pointer transition-colors shrink-0"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-text hover:text-primary bg-surface-inner hover:bg-surface-hover border border-border/80 dark:border-transparent rounded-full cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 title={t("game.visitCommunity")}
                             >
-                                <Users className="w-3.5 h-3.5 text-primary" />
+                                <Users className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                                 <span>{t("game.hubShort")}</span>
                             </button>
                         )}
