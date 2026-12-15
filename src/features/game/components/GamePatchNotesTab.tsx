@@ -129,9 +129,25 @@ export const GamePatchNotesTab: React.FC<GamePatchNotesTabProps> = ({ game, game
 
             {/* Patch Notes Timeline Layout */}
             {isLoading ? (
-                <div className="flex flex-col gap-4">
+                <div className="relative pl-6 sm:pl-8 border-l-2 border-border/30 space-y-6 my-2 ml-2 sm:ml-3 animate-fade-in">
                     {[1, 2, 3].map((i) => (
-                        <Skeleton key={i} className="h-28 rounded-xl border border-border/10" />
+                        <div key={i} className="relative">
+                            <span className="absolute -left-[31px] sm:-left-[39px] top-4 w-3.5 h-3.5 rounded-full bg-background border-2 border-border/60 ring-4 ring-background" />
+                            <div className="p-4 sm:p-5 rounded-xl bg-surface/30 border border-border/20 flex flex-col gap-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <Skeleton step={0} className="h-5 w-14 rounded-md" />
+                                        <Skeleton step={1} className="h-5 w-16 rounded" />
+                                    </div>
+                                    <Skeleton step={2} className="h-3.5 w-24 rounded" />
+                                </div>
+                                <Skeleton step={1} className="h-5 w-2/3 rounded-md" />
+                                <div className="flex flex-col gap-1.5">
+                                    <Skeleton step={2} className="h-3.5 w-full rounded" />
+                                    <Skeleton step={3} className="h-3.5 w-4/5 rounded" />
+                                </div>
+                            </div>
+                        </div>
                     ))}
                 </div>
             ) : isError && patchNotes.length === 0 ? (

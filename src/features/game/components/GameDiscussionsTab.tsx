@@ -3,8 +3,8 @@ import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { ArrowRight as faArrowRight, Plus as faPlus, Chats as faComments } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { EmptyState, ErrorState, Skeleton } from "@/shared/components/ui";
-import { Post, type PostData } from "@/features/post";
+import { EmptyState, ErrorState } from "@/shared/components/ui";
+import { FeedListSkeleton, Post, type PostData } from "@/features/post";
 import { type GameData } from "../types";
 
 interface GameDiscussionsTabProps {
@@ -83,11 +83,7 @@ export const GameDiscussionsTab: React.FC<GameDiscussionsTabProps> = ({
 
             {/* Posts list */}
             {isLoading && posts.length === 0 ? (
-                <div className="flex flex-col gap-4">
-                    {[1, 2, 3].map((i) => (
-                        <Skeleton key={i} className="h-32 rounded-xl border border-border/10" />
-                    ))}
-                </div>
+                <FeedListSkeleton count={3} />
             ) : isError && posts.length === 0 ? (
                 <ErrorState
                     variant="dashed"

@@ -68,6 +68,124 @@ function scrollResultsToTop() {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function SearchResultsSkeleton({ activeTab }: { activeTab: SearchTabCategory }) {
+    const showGames = activeTab === "all" || activeTab === "games";
+    const showCommunities = activeTab === "all" || activeTab === "communities";
+    const showUsers = activeTab === "all" || activeTab === "users";
+    const showPosts = activeTab === "all" || activeTab === "posts";
+    const rowCount = activeTab === "all" ? 2 : 4;
+
+    return (
+        <div className="flex flex-col gap-8 animate-fade-in">
+            {showGames && (
+                <div className="flex flex-col gap-2.5">
+                    <Skeleton step={0} className="h-3.5 w-20 rounded" />
+                    <div className="flex flex-col gap-1.5">
+                        {Array.from({ length: rowCount }).map((_, idx) => (
+                            <div
+                                key={`sg-skel-${idx}`}
+                                className="flex items-center justify-between p-2.5 rounded-xl bg-surface"
+                            >
+                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                    <Skeleton step={0} className="w-14 h-9 sm:w-16 sm:h-10 rounded-lg shrink-0" />
+                                    <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+                                        <Skeleton step={1} className="h-3.5 w-40 max-w-[70%] rounded" />
+                                        <Skeleton step={2} className="h-3 w-28 max-w-[55%] rounded" />
+                                    </div>
+                                </div>
+                                <Skeleton step={3} className="h-7 w-16 rounded-lg shrink-0" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {showCommunities && (
+                <div className="flex flex-col gap-2.5">
+                    <Skeleton step={0} className="h-3.5 w-24 rounded" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {Array.from({ length: rowCount }).map((_, idx) => (
+                            <div
+                                key={`sc-skel-${idx}`}
+                                className="flex items-center justify-between p-3 rounded-xl bg-surface"
+                            >
+                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                    <Skeleton step={0} className="w-10 h-10 rounded-xl shrink-0" />
+                                    <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+                                        <Skeleton step={1} className="h-3.5 w-32 max-w-[75%] rounded" />
+                                        <Skeleton step={2} className="h-3 w-24 max-w-[60%] rounded" />
+                                    </div>
+                                </div>
+                                <Skeleton step={3} className="h-7 w-16 rounded-lg shrink-0" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {showUsers && (
+                <div className="flex flex-col gap-2.5">
+                    <Skeleton step={0} className="h-3.5 w-20 rounded" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {Array.from({ length: rowCount }).map((_, idx) => (
+                            <div
+                                key={`su-skel-${idx}`}
+                                className="flex items-center justify-between p-3 rounded-xl bg-surface"
+                            >
+                                <div className="flex items-center gap-3 min-w-0 flex-1">
+                                    <Skeleton step={0} className="w-10 h-10 rounded-full shrink-0" />
+                                    <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+                                        <Skeleton step={1} className="h-3.5 w-28 max-w-[70%] rounded" />
+                                        <Skeleton step={2} className="h-3 w-24 max-w-[60%] rounded" />
+                                    </div>
+                                </div>
+                                <Skeleton step={3} className="h-7 w-20 rounded-lg shrink-0" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {showPosts && (
+                <div className="flex flex-col gap-2.5">
+                    <Skeleton step={0} className="h-3.5 w-20 rounded" />
+                    <div className="flex flex-col gap-2">
+                        {Array.from({ length: rowCount }).map((_, idx) => (
+                            <div
+                                key={`sp-skel-${idx}`}
+                                className="flex flex-col p-4 rounded-xl bg-surface gap-2"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <Skeleton step={0} className="w-6 h-6 rounded-full shrink-0" />
+                                        <Skeleton step={1} className="h-3 w-28 rounded" />
+                                    </div>
+                                    <Skeleton step={2} className="h-3 w-12 rounded" />
+                                </div>
+                                <Skeleton step={1} className="h-4 w-3/4 rounded" />
+                                <div className="flex flex-col gap-1">
+                                    <Skeleton step={2} className="h-3 w-full rounded" />
+                                    <Skeleton step={3} className="h-3 w-5/6 rounded" />
+                                </div>
+                                <div className="flex items-center justify-between pt-1">
+                                    <div className="flex items-center gap-3">
+                                        <Skeleton step={3} className="h-3 w-8 rounded" />
+                                        <Skeleton step={4} className="h-3 w-8 rounded" />
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Skeleton step={4} className="h-3 w-12 rounded" />
+                                        <Skeleton step={5} className="h-3 w-12 rounded" />
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export const SearchResultsPage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -448,17 +566,8 @@ export const SearchResultsPage = () => {
                 </div>
             )}
 
-            {/* Loading Indicator - Quiet Skeletons */}
-            {isLoading && (
-                <div className="flex flex-col gap-6">
-                    <Skeleton className="h-3 w-20 rounded" />
-                    <div className="flex flex-col gap-2">
-                        {[1, 2, 3, 4].map((i) => (
-                            <Skeleton key={i} className="h-14 rounded-xl" />
-                        ))}
-                    </div>
-                </div>
-            )}
+            {/* Loading Indicator - Card-Matched Skeletons */}
+            {isLoading && <SearchResultsSkeleton activeTab={activeTab} />}
 
             {/* Results Section */}
             {!isLoading && (

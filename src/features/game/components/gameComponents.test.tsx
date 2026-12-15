@@ -18,16 +18,20 @@ vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => vi.fn(),
 }));
 
+const { mockUseGamePatchNotesQuery } = vi.hoisted(() => ({
+    mockUseGamePatchNotesQuery: vi.fn(() => ({
+        data: undefined,
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn(),
+    })),
+}));
+
 vi.mock("@/shared/api/useQueries", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/shared/api/useQueries")>();
     return {
         ...actual,
-        useGamePatchNotesQuery: () => ({
-            data: undefined,
-            isLoading: false,
-            isError: false,
-            refetch: vi.fn(),
-        }),
+        useGamePatchNotesQuery: () => mockUseGamePatchNotesQuery(),
         useSearchGamesQuery: () => ({
             data: undefined,
             isFetching: false,
@@ -340,5 +344,21 @@ describe("My Games UI Components & Store", () => {
         expect(libSkelHtml).toContain("h-7 w-16 rounded-full");
         expect(libSkelHtml).toContain("h-7 w-8 rounded-lg");
         expect((libSkelHtml.match(/h-7 w-8 rounded-lg/g) || []).length).toBe(2);
+    });
+
+    it("renders GamePatchNotesTab loading skeleton matching timeline article structure", () => {
+        mockUseGamePatchNotesQuery.mockReturnValueOnce({
+            data: undefined,
+            isLoading: true,
+            isError: false,
+            refetch: vi.fn(),
+        });
+
+        const html = renderToStaticMarkup(
+            <GamePatchNotesTab game={sampleGame} gameAppid={730} />
+        );
+
+        expect(html).toContain("border-l-2 border-border/30");
+        expect(html).toContain("animation-delay:-450ms");
     });
 });
