@@ -86,13 +86,22 @@ export const CommunitiesTab = ({
             )}
 
             {isLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
                     {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="h-44 rounded-2xl bg-surface overflow-hidden">
-                            <Skeleton className="h-20 w-full rounded-none" />
-                            <div className="p-4 flex flex-col gap-2">
-                                <Skeleton className="h-4 w-36 rounded-lg" />
-                                <Skeleton className="h-3 w-24 rounded-lg" />
+                        <div key={i} className="flex flex-col rounded-2xl bg-surface overflow-hidden">
+                            <Skeleton step={0} className="h-20 w-full rounded-none" />
+                            <div className="p-4 pt-0 relative flex flex-col">
+                                <Skeleton step={1} className="w-12 h-12 rounded-xl ring-4 ring-surface -mt-6 mb-2.5 shrink-0" />
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+                                        <Skeleton step={2} className="h-4 w-36 max-w-full rounded-md" />
+                                        <div className="flex items-center gap-2.5">
+                                            <Skeleton step={3} className="h-3 w-16 rounded" />
+                                            <Skeleton step={4} className="h-3 w-14 rounded" />
+                                        </div>
+                                    </div>
+                                    <Skeleton step={5} className="h-7 w-16 rounded-full shrink-0" />
+                                </div>
                             </div>
                         </div>
                     ))}

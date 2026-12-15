@@ -107,16 +107,28 @@ export const GuestbookTab = ({
 
             <div className="flex flex-col gap-3.5">
                 {isLoading ? (
-                    <div className="flex flex-col gap-3">
-                        {[1, 2].map((i) => (
-                            <div key={i} className="bg-surface rounded-2xl p-4 flex items-start gap-3">
-                                <Skeleton className="w-10 h-10 rounded-full shrink-0" />
-                                <div className="flex flex-col gap-2 flex-1">
-                                    <Skeleton className="h-3.5 w-32 rounded-lg" />
-                                    <Skeleton className="h-3.5 w-4/5 rounded-lg" />
+                    <div className="flex flex-col gap-3.5 animate-fade-in">
+                        {[1, 2, 3].map((i) => {
+                            const fromRight = i % 2 === 0;
+                            return (
+                                <div
+                                    key={i}
+                                    className={`flex items-start gap-3 w-full max-w-[92%] sm:max-w-[78%] ${
+                                        fromRight ? "self-end flex-row-reverse" : "self-start"
+                                    }`}
+                                >
+                                    <Skeleton step={0} className="w-10 h-10 mt-0.5 rounded-full shrink-0" />
+                                    <div className="flex flex-col gap-2 rounded-2xl px-4 py-3 bg-surface flex-1 min-w-[200px]">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <Skeleton step={1} className="h-3.5 w-28 rounded" />
+                                            <Skeleton step={2} className="h-3 w-12 rounded" />
+                                        </div>
+                                        <Skeleton step={2} className="h-3.5 w-full rounded" />
+                                        <Skeleton step={3} className="h-3.5 w-4/5 rounded" />
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 ) : comments.length > 0 ? (
                     comments.map((c, idx) => {

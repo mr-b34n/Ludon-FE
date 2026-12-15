@@ -65,8 +65,8 @@ const EVENTS: UpcomingEventItem[] = [];
 
 const RightBarSkeleton = () => (
     <div className="flex flex-col gap-1.5 py-1">
-        <Skeleton className="h-3 w-4/5 rounded" />
-        <Skeleton className="h-2.5 w-1/2 rounded" />
+        <Skeleton step={0} className="h-3 w-4/5 rounded" />
+        <Skeleton step={1} className="h-2.5 w-1/2 rounded" />
     </div>
 );
 

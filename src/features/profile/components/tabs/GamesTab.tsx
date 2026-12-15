@@ -289,14 +289,20 @@ export const GamesTab = ({
                 <div className="bg-surface rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex flex-col gap-2">
-                            <Skeleton className="h-5 w-32 rounded-lg" />
-                            <Skeleton className="h-3.5 w-24 rounded-lg" />
+                            <Skeleton step={0} className="h-5 w-32 rounded-lg" />
+                            <Skeleton step={1} className="h-3.5 w-24 rounded-lg" />
                         </div>
-                        <Skeleton className="h-9 w-28 rounded-xl" />
+                        <Skeleton step={2} className="h-9 w-28 rounded-xl" />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
                         {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <Skeleton key={i} className="aspect-[16/9] rounded-2xl" />
+                            <div key={i} className="rounded-2xl overflow-hidden bg-surface-inner flex flex-col">
+                                <Skeleton step={0} className="aspect-[16/9] w-full rounded-none" />
+                                <div className="px-3.5 py-3 flex items-center justify-between gap-2">
+                                    <Skeleton step={1} className="h-4 w-3/5 rounded-md" />
+                                    <Skeleton step={2} className="h-3.5 w-3.5 rounded" />
+                                </div>
+                            </div>
                         ))}
                     </div>
                 </div>

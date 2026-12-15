@@ -273,7 +273,16 @@ export function OnboardingModal() {
                     {isGamesLoading && gameOptions.length === 0 ? (
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                             {[1, 2, 3, 4, 5, 6].map((i) => (
-                                <Skeleton key={i} className="h-16 rounded-xl" />
+                                <div
+                                    key={i}
+                                    className="flex items-center gap-2.5 p-2.5 rounded-xl bg-surface-inner border border-border"
+                                >
+                                    <Skeleton step={0} className="w-9 h-9 rounded-lg shrink-0" />
+                                    <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                                        <Skeleton step={1} className="h-3 w-4/5 rounded" />
+                                        <Skeleton step={2} className="h-2.5 w-1/2 rounded" />
+                                    </div>
+                                </div>
                             ))}
                         </div>
                     ) : (
@@ -356,7 +365,19 @@ export function OnboardingModal() {
                         {isCommunitiesLoading ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {[1, 2, 3, 4].map((i) => (
-                                    <Skeleton key={i} className="h-14 rounded-xl" />
+                                    <div
+                                        key={i}
+                                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-surface-inner border border-border"
+                                    >
+                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <Skeleton step={0} className="w-9 h-9 rounded-lg shrink-0" />
+                                            <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                                                <Skeleton step={1} className="h-3 w-3/4 rounded" />
+                                                <Skeleton step={2} className="h-2.5 w-1/2 rounded" />
+                                            </div>
+                                        </div>
+                                        <Skeleton step={3} className="h-7 w-16 rounded-lg shrink-0" />
+                                    </div>
                                 ))}
                             </div>
                         ) : suggestedCommunities.length === 0 ? (

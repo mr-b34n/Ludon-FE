@@ -195,10 +195,13 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                                     key={idx}
                                     className="flex items-center gap-3 px-3 py-2.5 rounded-2xl"
                                 >
-                                    <Skeleton className="w-11 h-11 rounded-full shrink-0" />
-                                    <div className="flex-1 space-y-2">
-                                        <Skeleton className="h-3.5 w-2/3" />
-                                        <Skeleton className="h-3 w-4/5" />
+                                    <Skeleton step={0} className="w-11 h-11 rounded-full shrink-0" />
+                                    <div className="flex-1 min-w-0 space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <Skeleton step={1} className="h-3.5 w-1/2" />
+                                            <Skeleton step={2} className="h-2.5 w-8 shrink-0" />
+                                        </div>
+                                        <Skeleton step={3} className="h-3 w-4/5" />
                                     </div>
                                 </div>
                             ))}

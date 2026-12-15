@@ -275,13 +275,13 @@ export const CommunityHubMembers = ({
                             className="px-3 py-2.5 rounded-xl bg-surface-inner/60 flex items-center justify-between gap-2.5"
                         >
                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+                                <Skeleton step={0} className="w-9 h-9 rounded-full shrink-0" />
                                 <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                                    <Skeleton className="h-3.5 w-28 rounded-md" />
-                                    <Skeleton className="h-3 w-20 rounded-md" />
+                                    <Skeleton step={1} className="h-3.5 w-28 rounded-md" />
+                                    <Skeleton step={2} className="h-3 w-20 rounded-md" />
                                 </div>
                             </div>
-                            <Skeleton className="h-5 w-16 rounded-full shrink-0" />
+                            <Skeleton step={3} className="h-5 w-16 rounded-full shrink-0" />
                         </div>
                     ))}
                 </div>
