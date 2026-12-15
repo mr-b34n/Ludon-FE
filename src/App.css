@@ -116,16 +116,11 @@
         animation: indeterminate-line 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
 
-    /* Facebook-style Skeleton Shimmer Animation */
+    /* Slow Per-Part Color-Transition Skeleton Pulse */
     .skeleton-fb {
-        background: linear-gradient(
-            90deg,
-            var(--app-skeleton-base) 0%,
-            var(--app-skeleton-highlight) 35%,
-            var(--app-skeleton-base) 70%
-        );
-        background-size: 200% 100%;
-        animation: fb-shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        background-color: var(--app-skeleton-base);
+        animation: skeleton-color-pulse 2.8s ease-in-out infinite;
+        will-change: background-color;
     }
 
     /* Cyberpunk / Tactical Gaming Loading Utilities */
@@ -286,12 +281,13 @@
     100% { height: 18px; }
 }
 
-@keyframes fb-shimmer {
-    0% {
-        background-position: -200% 0;
-    }
+@keyframes skeleton-color-pulse {
+    0%,
     100% {
-        background-position: 200% 0;
+        background-color: var(--app-skeleton-base);
+    }
+    50% {
+        background-color: var(--app-skeleton-highlight);
     }
 }
 
@@ -467,8 +463,8 @@
     --app-primary-soft: #E3F0FF;
     --app-primary-glow: rgba(11, 107, 203, 0.14);
 
-    --app-skeleton-base: #e4e6eb;
-    --app-skeleton-highlight: #f0f2f5;
+    --app-skeleton-base: #dfe4ec;
+    --app-skeleton-highlight: #f2f4f8;
 
     /* High-contrast Theme Adaptations for Radar & Telemetry */
     --radar-sweep-trail: conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 315deg, rgba(11, 107, 203, 0.05) 325deg, rgba(11, 107, 203, 0.20) 345deg, rgba(11, 107, 203, 0.40) 360deg);
@@ -527,7 +523,7 @@
     --app-primary-soft: #0e2740;
     --app-primary-glow: rgba(22, 136, 232, 0.14);
 
-    --app-skeleton-base: rgba(255, 255, 255, 0.06);
+    --app-skeleton-base: rgba(255, 255, 255, 0.055);
     --app-skeleton-highlight: rgba(255, 255, 255, 0.14);
 
     /* High-contrast Theme Adaptations for Radar & Telemetry (Dark Mode) */

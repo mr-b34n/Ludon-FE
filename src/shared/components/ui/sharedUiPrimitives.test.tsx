@@ -14,6 +14,7 @@ import {
     Switch,
     UserAvatar,
     SearchInput,
+    Skeleton,
     ErrorState,
 } from "./index";
 
@@ -177,5 +178,18 @@ describe("Shared UI Primitives", () => {
         );
         expect(errCompactHtml).toContain('role="alert"');
         expect(errCompactHtml).toContain("Failed to load");
+    });
+
+    it("renders Skeleton with optional staggered step delay and merges custom styles", () => {
+        const defaultHtml = renderToStaticMarkup(<Skeleton className="h-4 w-20" />);
+        expect(defaultHtml).toContain('aria-hidden="true"');
+        expect(defaultHtml).toContain("skeleton-fb");
+        expect(defaultHtml).not.toContain("animation-delay");
+
+        const steppedHtml = renderToStaticMarkup(
+            <Skeleton step={2} style={{ width: "40px" }} />
+        );
+        expect(steppedHtml).toContain("animation-delay:-900ms");
+        expect(steppedHtml).toContain("width:40px");
     });
 });
