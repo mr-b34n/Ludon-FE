@@ -88,14 +88,11 @@ export const CommunityDetailSkeleton: React.FC = () => {
                     <div className="rounded-2xl bg-surface overflow-hidden border border-border/60">
                         <Skeleton step={0} className="h-36 sm:h-44 w-full rounded-none" />
                         <div className="p-4 sm:p-5 flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <Skeleton step={1} className="w-12 h-12 rounded-xl shrink-0" />
-                                <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-                                    <Skeleton step={2} className="h-5 w-44 max-w-full rounded-md" />
-                                    <Skeleton step={3} className="h-3 w-28 rounded" />
-                                </div>
+                            <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+                                <Skeleton step={1} className="h-5 w-44 max-w-full rounded-md" />
+                                <Skeleton step={2} className="h-3 w-28 rounded" />
                             </div>
-                            <Skeleton step={4} className="h-8 w-24 rounded-full shrink-0" />
+                            <Skeleton step={3} className="h-8 w-24 rounded-full shrink-0" />
                         </div>
                     </div>
                     <PostSkeleton withMedia={false} />
