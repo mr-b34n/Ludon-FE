@@ -5,6 +5,7 @@ import { translate } from "@/shared/hooks/useTranslate";
 import { useGameStore } from "../store/useGameStore";
 import type { GameData } from "../types";
 import { GameCard } from "./GameCard";
+import { GameCardSkeleton, LibraryListSkeleton } from "./GameCardSkeleton";
 import { GameHero } from "./GameHero";
 import { GamePatchNotesTab } from "./GamePatchNotesTab";
 import { GameSidebar } from "./GameSidebar";
@@ -326,5 +327,18 @@ describe("My Games UI Components & Store", () => {
         );
         expect(sidebarHtml).toContain("CS2 Community");
         expect(sidebarHtml).toContain(translate("game.joined"));
+    });
+
+    it("renders GameCardSkeleton and LibraryListSkeleton matching GameCard and LibraryGameCard structure", () => {
+        const gameSkelHtml = renderToStaticMarkup(<GameCardSkeleton />);
+        expect(gameSkelHtml).toContain("bg-surface border border-border/80");
+        expect(gameSkelHtml).toContain("top-2 right-2");
+        expect(gameSkelHtml).toContain("bottom-2 left-2");
+        expect(gameSkelHtml).not.toContain("w-4/5");
+
+        const libSkelHtml = renderToStaticMarkup(<LibraryListSkeleton count={1} />);
+        expect(libSkelHtml).toContain("h-7 w-16 rounded-full");
+        expect(libSkelHtml).toContain("h-7 w-8 rounded-lg");
+        expect((libSkelHtml.match(/h-7 w-8 rounded-lg/g) || []).length).toBe(2);
     });
 });

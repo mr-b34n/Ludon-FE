@@ -7,6 +7,7 @@ import { SquadAccessPanel } from "./SquadAccessPanel";
 import { SquadLobbyRow } from "./SquadLobbyRow";
 import { SquadToolbar } from "./SquadToolbar";
 import { SquadCreateModal } from "./SquadCreateModal";
+import { SquadSkeleton } from "./SquadSkeleton";
 
 const baseSquad: SquadDto = {
     id: "squad-1",
@@ -267,5 +268,12 @@ describe("Squad UI Components", () => {
         for (const palette of SQUAD_THEME_PALETTES) {
             expect(html).toContain(`aria-label="${palette.id}"`);
         }
+    });
+
+    it("renders SquadSkeleton matching SquadLobbyRow with expand chevron placeholder", () => {
+        const html = renderToStaticMarkup(<SquadSkeleton count={1} />);
+        expect(html).toContain("px-4 py-3 sm:px-5 sm:py-3.5");
+        expect(html).toContain("size-8 rounded-full");
+        expect(html).toContain("animation-delay:-450ms");
     });
 });

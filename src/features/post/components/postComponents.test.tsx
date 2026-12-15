@@ -4,6 +4,7 @@ import { PostHeader } from "./post/PostHeader";
 import { PostTitle } from "./post/PostTitle";
 import { PostMedia } from "./post/PostMedia";
 import { PostActions } from "./post/PostActions";
+import { FeedListSkeleton, PostSkeleton } from "./PostSkeleton";
 import { COMMENT_MIN_LENGTH, CommentComposer } from "./comments/CommentComposer";
 import { CommentItem } from "./comments/CommentItem";
 import { usePostsStore } from "../store/usePostsStore";
@@ -223,5 +224,17 @@ describe("Post & Comment UI Components", () => {
 
         expect(firstRead?.commentsCount).toBe(1);
         expect(firstRead).toBe(secondRead);
+    });
+
+    it("renders PostSkeleton and FeedListSkeleton matching Post card surface, footer alignment, and staggered pulse", () => {
+        const postSkelHtml = renderToStaticMarkup(<PostSkeleton />);
+        expect(postSkelHtml).toContain("bg-surface border border-border/80 rounded-2xl dark:bg-transparent");
+        expect(postSkelHtml).toContain("ml-auto");
+        expect(postSkelHtml).toContain("animation-delay:-450ms");
+        expect(postSkelHtml).toContain("animation-delay:-900ms");
+
+        const feedSkelHtml = renderToStaticMarkup(<FeedListSkeleton count={2} />);
+        expect(feedSkelHtml).toContain("bg-divider-primary");
+        expect(feedSkelHtml).toContain("h-48 sm:h-60");
     });
 });
