@@ -5,7 +5,7 @@ import { translate } from "@/shared/hooks/useTranslate";
 import { useGameStore } from "../store/useGameStore";
 import type { GameData } from "../types";
 import { GameCard } from "./GameCard";
-import { GameCardSkeleton, LibraryListSkeleton } from "./GameCardSkeleton";
+import { GameCardSkeleton, GameDetailSkeleton, LibraryListSkeleton } from "./GameCardSkeleton";
 import { GameHero } from "./GameHero";
 import { GamePatchNotesTab } from "./GamePatchNotesTab";
 import { GameSidebar } from "./GameSidebar";
@@ -360,5 +360,14 @@ describe("My Games UI Components & Store", () => {
 
         expect(html).toContain("border-l-2 border-border/30");
         expect(html).toContain("animation-delay:-450ms");
+    });
+
+    it("renders GameDetailSkeleton matching GameHero, GameTabs, overview, and lg:w-80 GameSidebar", () => {
+        const html = renderToStaticMarkup(<GameDetailSkeleton />);
+        expect(html).toContain("max-w-[1240px]");
+        expect(html).toContain("aspect-[460/215]");
+        expect(html).toContain("lg:w-80");
+        expect(html).toContain("animation-delay:-450ms");
+        expect(html).toContain("animation-delay:-900ms");
     });
 });

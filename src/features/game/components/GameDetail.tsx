@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, GameController } from "@phosphor-icons/react";
-import { ErrorState, Skeleton, Spinner } from "@/shared/components/ui";
+import { ErrorState, Spinner } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useGameStore } from "../store/useGameStore";
 import { usePostsStore, type PostData } from "@/features/post";
@@ -39,6 +39,7 @@ import { GameOverviewTab } from "./GameOverviewTab";
 import { GamePatchNotesTab } from "./GamePatchNotesTab";
 import { GameDiscussionsTab } from "./GameDiscussionsTab";
 import { GameSidebar } from "./GameSidebar";
+import { GameDetailSkeleton } from "./GameCardSkeleton";
 import { LibraryGameModal } from "./LibraryGameModal";
 
 interface GameDetailProps {
@@ -385,20 +386,14 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
 
     if (isResolvingInitial) {
         return (
-            <div className="w-full pb-24 animate-fade-in bg-background min-h-screen text-text">
-                <div className="w-full py-1.5 bg-primary/10 text-primary text-xs font-medium text-center flex items-center justify-center gap-2">
-                    <Spinner size="xs" />
-                    <span>{t("game.syncingGameData")}</span>
-                </div>
-                <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 flex flex-col gap-8">
-                    <Skeleton className="h-72 rounded-2xl border border-border/15" />
-                    <Skeleton className="h-10 w-80 rounded-lg" />
-                    <div className="flex flex-col lg:flex-row gap-10">
-                        <Skeleton className="flex-1 h-80 rounded-xl" />
-                        <Skeleton className="w-full lg:w-80 h-64 rounded-xl" />
+            <GameDetailSkeleton
+                syncBanner={
+                    <div className="w-full py-1.5 bg-primary/10 text-primary text-xs font-medium text-center flex items-center justify-center gap-2">
+                        <Spinner size="xs" />
+                        <span>{t("game.syncingGameData")}</span>
                     </div>
-                </div>
-            </div>
+                }
+            />
         );
     }
 

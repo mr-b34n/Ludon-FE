@@ -6,8 +6,8 @@ import { useGameStore } from '@/features/game';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 import { useAuthStore } from '@/features/auth';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
-import { TabBar, ErrorState, Skeleton } from '@/shared/components/ui';
-import { PostSkeleton } from '@/features/post';
+import { TabBar, ErrorState } from '@/shared/components/ui';
+import { CommunityDetailSkeleton } from '../CommunitySkeleton';
 import { toast } from '@/shared/store/useToastStore';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -609,19 +609,7 @@ export function CommunityDetailPage() {
     };
 
     if (!community && isCommunityLoading) {
-        return (
-            <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 pb-16 animate-fade-in">
-                <Skeleton step={0} className="h-9 w-full rounded-lg" />
-                <div className="flex flex-col md:flex-row gap-6">
-                    <Skeleton step={1} className="hidden md:block w-[220px] h-72 rounded-xl shrink-0" />
-                    <div className="flex-1 flex flex-col gap-4">
-                        <Skeleton step={0} className="h-56 w-full rounded-2xl" />
-                        <Skeleton step={2} className="h-20 w-full rounded-xl" />
-                        <PostSkeleton withMedia={false} />
-                    </div>
-                </div>
-            </div>
-        );
+        return <CommunityDetailSkeleton />;
     }
 
     if (!community) {
