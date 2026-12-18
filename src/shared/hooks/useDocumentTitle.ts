@@ -4,8 +4,34 @@ import { useTitleStore } from '@/shared/store/useTitleStore';
 import { useNotificationStore } from '@/features/notification/store/useNotificationStore';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useTranslation } from './useTranslate';
+import {
+    SITE_URL,
+    isNoindexOverrideActive,
+    isPrivatePath,
+    normalizeCanonicalPath,
+} from '@/shared/config/seo';
 
 export const APP_NAME = 'Ludon';
+
+function setHeadLink(rel: string, href: string): void {
+    let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+    if (!link) {
+        link = document.createElement('link');
+        link.setAttribute('rel', rel);
+        document.head.appendChild(link);
+    }
+    link.setAttribute('href', href);
+}
+
+function setHeadMeta(attr: 'name' | 'property', key: string, content: string): void {
+    let meta = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+    if (!meta) {
+        meta = document.createElement('meta');
+        meta.setAttribute(attr, key);
+        document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', content);
+}
 export const DEFAULT_FAVICON = '/favicon.svg?v=3';
 
 /**
@@ -99,6 +125,21 @@ export const useSyncDocumentTitle = () => {
         if (document.title !== finalTitle) {
             document.title = finalTitle;
         }
+
+        // 3b. Sync canonical URL, Open Graph URL/title and robots directive
+        const canonicalPath = normalizeCanonicalPath(pathname);
+        const canonicalUrl = `${SITE_URL}${canonicalPath === '/' ? '/' : canonicalPath}`;
+        setHeadLink('canonical', canonicalUrl);
+        setHeadMeta('property', 'og:url', canonicalUrl);
+        setHeadMeta('property', 'og:title', baseTitle);
+        setHeadMeta('name', 'twitter:title', baseTitle);
+        setHeadMeta(
+            'name',
+            'robots',
+            isPrivatePath(canonicalPath) || isNoindexOverrideActive()
+                ? 'noindex, nofollow'
+                : 'index, follow'
+        );
 
         // 4. Ensure tab icon displays the official logo
         const iconLinks = Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']"));

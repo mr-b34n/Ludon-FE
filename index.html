@@ -13,6 +13,8 @@
     <link rel="dns-prefetch" href="https://api.dicebear.com" />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#090B0E" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://ludon.games/" />
     <title>Ludon - Gaming Social Network & Community</title>
     <style>
       /* Zero-FOUC anti-flash: instantaneous canvas paint before CSS/JS load */
@@ -70,13 +72,43 @@
     <meta name="description" content="Ludon - The social network, strategy hub, and game discovery community built for gamers." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ludon" />
+    <meta property="og:url" content="https://ludon.games/" />
     <meta property="og:title" content="Ludon - Gaming Social Network & Community" />
     <meta property="og:description" content="Ludon - The social network, strategy hub, and game discovery community built for gamers." />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image" content="https://ludon.games/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Ludon - Gaming Social Network & Community" />
     <meta name="twitter:description" content="Ludon - The social network, strategy hub, and game discovery community built for gamers." />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="https://ludon.games/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://ludon.games/#website",
+            "url": "https://ludon.games/",
+            "name": "Ludon",
+            "description": "Ludon - The social network, strategy hub, and game discovery community built for gamers.",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://ludon.games/search?q={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://ludon.games/#organization",
+            "name": "Ludon",
+            "url": "https://ludon.games/",
+            "logo": "https://ludon.games/logo/logo_256x256_transparent.png"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

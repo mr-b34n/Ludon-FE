@@ -3,6 +3,7 @@ import { Warning, ArrowClockwise, House, Compass } from "@phosphor-icons/react";
 import { AppIcon } from "./Icon";
 import { ENABLE_LANGUAGE_SWITCH } from "@/shared/store/useThemeStore";
 import { translate } from "@/shared/hooks/useTranslate";
+import { useSeo } from "@/shared/hooks/useSeo";
 
 interface GlobalErrorBoundaryProps {
     children: ReactNode;
@@ -122,6 +123,7 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset?: (
 }
 
 export function NotFoundFallback() {
+    useSeo({ noindex: true, description: tBoundary("errors.pageNotFoundDesc") });
     return (
         <div className="min-h-[70vh] w-full flex items-center justify-center p-6">
             <div className="w-full max-w-md rounded-2xl bg-surface border border-border/70 p-8 shadow-xl flex flex-col items-center text-center gap-4">
