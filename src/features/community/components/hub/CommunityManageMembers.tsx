@@ -419,22 +419,12 @@ export const CommunityManageMembers = ({
         });
     }, [members, filter, searchQuery]);
 
-    const counts = useMemo(() => {
-        return {
-            all: members.length,
-            members: members.filter((m) => m.role === "Member").length,
-            moderators: members.filter((m) => m.role === "Moderator" || m.role === "Owner").length,
-            banned: members.filter((m) => m.status === "Banned").length,
-            muted: members.filter((m) => m.status === "Muted").length,
-            pending: members.filter((m) => m.status === "Pending").length,
-        };
-    }, [members]);
-
     // Member view restriction
     if (!isOwner && !isModerator) {
         return (
             <EmptyState
                 variant="inner"
+                className="border-0"
                 icon={<FontAwesomeIcon icon={faShieldHalved} />}
                 title={t('hub.communitymanagemembers_51')}
                 description={t('hub.communitymanagemembers_52')}
@@ -557,10 +547,10 @@ export const CommunityManageMembers = ({
             {/* Toast Feedback */}
             {toastMessage && (
                 <div
-                    className={`p-3 border rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs ${
+                    className={`p-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs ${
                         toastIsError
-                            ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
-                            : "bg-primary/10 border-primary/30 text-primary"
+                            ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                            : "bg-primary/10 text-primary"
                     }`}
                 >
                     <div className="flex items-center gap-2">
@@ -579,7 +569,7 @@ export const CommunityManageMembers = ({
 
             {/* Owner Protected Safety Notice */}
             {ownerProtectedNotice && (
-                <div className="p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-2xl text-xs text-amber-700 dark:text-amber-300 flex items-start justify-between gap-3 animate-fade-in">
+                <div className="p-3.5 bg-amber-500/10 rounded-2xl text-xs text-amber-700 dark:text-amber-300 flex items-start justify-between gap-3 animate-fade-in">
                     <div className="flex items-start gap-2.5">
                         <FontAwesomeIcon icon={faTriangleExclamation} className="text-amber-600 dark:text-amber-400 mt-0.5 text-xs shrink-0" />
                         <div>
@@ -602,7 +592,7 @@ export const CommunityManageMembers = ({
             )}
 
             {/* HEADER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
                 <div>
                     <h2 className="text-lg font-extrabold text-text">
                         {t("hub.manageMembersTitle")}
@@ -618,7 +608,7 @@ export const CommunityManageMembers = ({
                     onChange={setSearchQuery}
                     placeholder={t('hub.communitymanagemembers_55')}
                     ariaLabel={t('hub.communitymanagemembers_55')}
-                    className="w-full sm:w-64"
+                    className="w-full sm:w-64 border-0"
                     inputClassName="py-1.5 text-xs"
                 />
             </div>
@@ -630,7 +620,7 @@ export const CommunityManageMembers = ({
                     value={inviteUsername}
                     onChange={(e) => setInviteUsername(e.target.value)}
                     placeholder={t("hub.inviteByUsernamePlaceholder", { defaultValue: "Invite member by @username..." })}
-                    className="flex-1 max-w-xs h-9 px-3 bg-surface-inner border border-border/60 rounded-xl text-xs text-text placeholder:text-text-faint focus:outline-none focus:border-primary/70 transition-colors"
+                    className="flex-1 max-w-xs h-9 px-3 bg-surface-inner rounded-xl text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors"
                 />
                 <button
                     type="submit"
@@ -645,33 +635,12 @@ export const CommunityManageMembers = ({
             {/* FILTERS BAR */}
             <TabBar<"all" | "members" | "moderators" | "muted" | "banned" | "pending">
                 items={[
-                    { id: "all", label: t('hub.communitymanagemembers_56'), badge: counts.all },
-                    { id: "members", label: t('hub.communitymanagemembers_57'), badge: counts.members },
-                    {
-                        id: "moderators",
-                        label: t('hub.communitymanagemembers_58'),
-                        badge: counts.moderators,
-                        icon: <FontAwesomeIcon icon={faShieldHalved} className="text-[11px] text-primary" />,
-                    },
-                    {
-                        id: "muted",
-                        label: t('hub.communitymanagemembers_59'),
-                        badge: counts.muted,
-                        icon: <FontAwesomeIcon icon={faVolumeXmark} className="text-[11px] text-amber-500" />,
-                    },
-                    {
-                        id: "banned",
-                        label: t('hub.communitymanagemembers_60'),
-                        badge: counts.banned,
-                        icon: <FontAwesomeIcon icon={faBan} className="text-[11px] text-rose-500" />,
-                    },
-                    {
-                        id: "pending",
-                        label: t('hub.communitymanagemembers_61'),
-                        badge: counts.pending,
-                        icon: <FontAwesomeIcon icon={faUserCheck} className="text-[11px] text-amber-500" />,
-                        badgeDot: counts.pending > 0,
-                    },
+                    { id: "all", label: t('hub.communitymanagemembers_56') },
+                    { id: "members", label: t('hub.communitymanagemembers_57') },
+                    { id: "moderators", label: t('hub.communitymanagemembers_58') },
+                    { id: "muted", label: t('hub.communitymanagemembers_59') },
+                    { id: "banned", label: t('hub.communitymanagemembers_60') },
+                    { id: "pending", label: t('hub.communitymanagemembers_61') },
                 ]}
                 value={filter}
                 onChange={(nextFilter) => {
@@ -688,10 +657,10 @@ export const CommunityManageMembers = ({
             />
 
             {/* MEMBER TABLE / LIST */}
-            <div className={`w-full overflow-x-auto rounded-2xl border border-border/60 bg-surface-inner/40 ${activeMenuMemberId ? "pb-36" : ""}`}>
+            <div className={`w-full overflow-x-auto rounded-2xl bg-surface-inner/40 ${activeMenuMemberId ? "pb-36" : ""}`}>
                 <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                        <tr className="border-b border-border/50 text-[11px] font-semibold text-text-muted bg-surface-inner/60">
+                        <tr className="text-[11px] font-semibold text-text-muted bg-surface-inner/60">
                             <th className="py-3 pl-4 pr-3">{t('hub.communitymanagemembers_62')}</th>
                             <th className="py-3 pr-3">{t('hub.communitymanagemembers_63')}</th>
                             <th className="py-3 pr-3">{t('hub.communitymanagemembers_64')}</th>
@@ -700,7 +669,7 @@ export const CommunityManageMembers = ({
                             <th className="py-3 pr-4 text-right">•••</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-border/40">
+                    <tbody className="divide-y-0">
                         {filteredMembers.map((member, idx) => {
                             const isMenuOpen = activeMenuMemberId === member.id;
 
@@ -799,7 +768,7 @@ export const CommunityManageMembers = ({
                                             onOpenChange={(open) =>
                                                 setActiveMenuMemberId(open ? member.id : null)
                                             }
-                                            triggerClassName="w-8 h-8 rounded-lg hover:bg-surface border border-transparent hover:border-border/60"
+                                            triggerClassName="w-8 h-8 rounded-lg hover:bg-surface"
                                             menuClassName="w-52"
                                         />
                                     </td>
@@ -852,7 +821,7 @@ export const CommunityManageMembers = ({
                     filteredMembers.length === 0 && (
                     <EmptyState
                         variant="plain"
-                        icon={<FontAwesomeIcon icon={faUser} className="text-xl" />}
+                        icon={<FontAwesomeIcon icon={faUser} />}
                         title={t('hub.communitymanagemembers_81')}
                         className="py-12"
                     />

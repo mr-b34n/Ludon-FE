@@ -8,12 +8,14 @@ export * from "./queries/community.queries";
 export * from "./queries/game.queries";
 export * from "./queries/social.queries";
 export * from "./queries/platform.queries";
+export * from "./queries/steam.queries";
 
 // Re-export API modules for existing consumers importing them from useQueries
 export {
     authApi,
     usersApi,
     profilesApi,
+    steamApi,
 } from "./endpoints/auth.api";
 export {
     communitiesApi,

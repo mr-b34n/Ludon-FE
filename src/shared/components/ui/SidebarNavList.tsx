@@ -18,12 +18,15 @@ export interface SidebarNavSection<T extends string = string> {
     items: readonly SidebarNavItem<T>[];
 }
 
+export type SidebarNavActiveVariant = "default" | "accent";
+
 export interface SidebarNavListProps<T extends string = string> {
     sections: readonly SidebarNavSection<T>[];
     value: T;
     onChange: (id: T) => void;
     collapsed?: boolean;
     showChevron?: boolean;
+    activeVariant?: SidebarNavActiveVariant;
     ariaLabel?: string;
     className?: string;
 }
@@ -43,9 +46,11 @@ export function SidebarNavList<T extends string>({
     onChange,
     collapsed = false,
     showChevron = false,
+    activeVariant = "default",
     ariaLabel,
     className,
 }: SidebarNavListProps<T>) {
+    const isAccent = activeVariant === "accent";
     return (
         <nav aria-label={ariaLabel} className={cn("flex flex-col gap-3", className)}>
             {sections.map((section, sectionIdx) => {
@@ -75,22 +80,34 @@ export function SidebarNavList<T extends string>({
                                     title={collapsed ? item.label : undefined}
                                     onClick={() => onChange(item.id)}
                                     className={cn(
-                                        "group relative w-full flex items-center rounded-xl transition-colors cursor-pointer text-left disabled:opacity-45 disabled:pointer-events-none",
+                                        "group relative w-full flex items-center rounded-xl transition-colors cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-45 disabled:pointer-events-none",
                                         collapsed
                                             ? "justify-center p-2.5"
                                             : item.description
-                                              ? "gap-3 px-3 py-2.5"
-                                              : "gap-2.5 px-3 py-2",
+                                              ? isAccent
+                                                  ? "gap-3 pl-4 pr-3 py-2.5"
+                                                  : "gap-3 px-3 py-2.5"
+                                              : isAccent
+                                                ? "gap-2.5 pl-4 pr-3 py-2"
+                                                : "gap-2.5 px-3 py-2",
                                         isActive
-                                            ? "bg-surface-hover text-text font-bold"
+                                            ? isAccent
+                                                ? "bg-surface-active text-text font-bold"
+                                                : "bg-surface-hover text-text font-bold"
                                             : "text-text-muted hover:text-text hover:bg-surface-hover/60 font-medium"
                                     )}
                                 >
+                                    {isActive && isAccent && !collapsed && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute left-1 top-2.5 bottom-2.5 w-[3px] rounded-full bg-primary"
+                                        />
+                                    )}
                                     {item.icon && (
                                         <span
                                             className={cn(
                                                 "shrink-0 flex items-center justify-center transition-colors",
-                                                item.description && !collapsed
+                                                item.description && !collapsed && !isAccent
                                                     ? cn(
                                                           "w-9 h-9 rounded-xl",
                                                           isActive

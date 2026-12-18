@@ -224,7 +224,7 @@ export function CommunityViewContent({
                 ) : (
                     <EmptyState
                         variant="dashed"
-                        icon={<FontAwesomeIcon icon={faThumbtack} className="text-xl rotate-45" />}
+                        icon={<FontAwesomeIcon icon={faThumbtack} className="rotate-45" />}
                         title={t("hub.noPinnedPostsTitle")}
                         description={t("hub.noPinnedPostsDesc")}
                     />

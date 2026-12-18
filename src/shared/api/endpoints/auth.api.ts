@@ -1,6 +1,25 @@
 import { apiRequest, performTokenRefresh } from "../client";
 import { extractProfileList, extractUserProfile, sanitizePaginationParams } from "../extractors";
-import type { AuthForgotPasswordDto, AuthGoogleLoginDto, AuthLoginDto, AuthLoginResponse, AuthRegisterDto, AuthResendVerificationDto, AuthResetPasswordDto, ChangeEmailDto, ChangePasswordDto, CheckUsernameResponseDto, UpdateProfileDto, UpdateUserSettingsDto, UserProfileDto, UserSessionDto, UserSettingsDto } from "../types/auth.types";
+import type {
+    AuthForgotPasswordDto,
+    AuthGoogleLoginDto,
+    AuthLoginDto,
+    AuthLoginResponse,
+    AuthRegisterDto,
+    AuthResendVerificationDto,
+    AuthResetPasswordDto,
+    ChangeEmailDto,
+    ChangePasswordDto,
+    CheckUsernameResponseDto,
+    SteamInitLinkDto,
+    SteamInitLinkResponseDto,
+    SteamStatusResponseDto,
+    UpdateProfileDto,
+    UpdateUserSettingsDto,
+    UserProfileDto,
+    UserSessionDto,
+    UserSettingsDto,
+} from "../types/auth.types";
 
 function getStoredRefreshToken(): string | null {
     if (typeof window === "undefined") return null;
@@ -253,5 +272,36 @@ export const profilesApi = {
         apiRequest<CheckUsernameResponseDto>("/profiles/check-username", {
             method: "GET",
             params: { username },
+        }),
+};
+
+// =========================================================================
+// 4. STEAM LINK & LIBRARY SERVICES (/auth/steam/*, /users/me/steam*)
+// =========================================================================
+export const steamApi = {
+    initLink: (data?: SteamInitLinkDto) =>
+        apiRequest<SteamInitLinkResponseDto>("/auth/steam/link/init", {
+            method: "POST",
+            body: data,
+        }),
+
+    getStatus: (options?: { refresh?: boolean; includeGames?: boolean }) => {
+        const params: Record<string, string> = {};
+        if (options?.refresh) {
+            params.refresh = "true";
+        }
+        if (options?.includeGames === false) {
+            params.includeGames = "false";
+        }
+        return apiRequest<SteamStatusResponseDto>("/users/me/steam", {
+            method: "GET",
+            params: Object.keys(params).length > 0 ? params : undefined,
+        });
+    },
+
+    getUserLibrary: (userId: string, refresh = false) =>
+        apiRequest<SteamStatusResponseDto>(`/users/${encodeURIComponent(userId)}/steam-library`, {
+            method: "GET",
+            params: refresh ? { refresh: "true" } : undefined,
         }),
 };

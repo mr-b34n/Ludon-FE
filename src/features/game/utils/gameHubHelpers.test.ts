@@ -3,6 +3,7 @@ import type { LibraryGameDto } from "@/shared/api/types";
 import type { GameData } from "../types";
 import {
     buildGameAliases,
+    buildLibraryGameArtworkCandidates,
     buildLibraryGameDto,
     computeLibrarySummary,
     createLibraryOwnershipIndex,
@@ -10,9 +11,14 @@ import {
     filterAndSortLibraryGames,
     filterCatalogGames,
     filterRelatedGamePosts,
+    filterSyncedSteamLibraryGames,
     findMatchingCommunityForGame,
+    findMatchingSelectedSlugForSteamGame,
+    findSteamGameForSlug,
     isGameOwnedInIndex,
     isLibraryGameOwned,
+    isNonSteamAppId,
+    isSteamCatalogGame,
     isValidPositiveAppid,
     resolveLeftBarShortcutGames,
     resolveLibraryGameArtwork,
@@ -107,6 +113,33 @@ describe("gameHubHelpers", () => {
                 sampleCatalog
             )
         ).toBe("https://custom.img/cover.png");
+
+        const syncedSteamIcon =
+            "https://media.steampowered.com/steamcommunity/public/images/apps/3513350/wuwa.jpg";
+
+        expect(
+            resolveLibraryGameArtwork(
+                { gameAppid: "3513350", logo: syncedSteamIcon },
+                sampleCatalog
+            )
+        ).toBe("https://cdn.akamai.steamstatic.com/steam/apps/3513350/header.jpg");
+
+        expect(
+            buildLibraryGameArtworkCandidates(
+                { gameAppid: "3513350", logo: syncedSteamIcon },
+                sampleCatalog,
+                "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3513350/hash/header.jpg"
+            )
+        ).toEqual([
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3513350/hash/header.jpg",
+            "https://cdn.akamai.steamstatic.com/steam/apps/3513350/header.jpg",
+            "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3513350/header.jpg",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3513350/library_hero.jpg",
+            "https://cdn.akamai.steamstatic.com/steam/apps/3513350/library_hero.jpg",
+            "https://shared.akamai.steamstatic.com/community_assets/images/apps/3513350/wuwa.jpg",
+            "https://shared.fastly.steamstatic.com/community_assets/images/apps/3513350/wuwa.jpg",
+            syncedSteamIcon,
+        ]);
     });
 
     it("isLibraryGameOwned matches by appid or case-insensitive name", () => {
@@ -319,5 +352,130 @@ describe("gameHubHelpers", () => {
 
         const emptyGamePosts = filterRelatedGamePosts(posts, { name: "", tag: "", slug: "" }, undefined);
         expect(emptyGamePosts).toEqual([]);
+    });
+
+    it("resolves pinned Steam games by appid/alias/name and attaches 1:1 Steam iconUrl for LeftBar shortcuts", () => {
+        const steamOwned = [
+            {
+                appid: 730,
+                name: "Counter-Strike 2",
+                playtimeForever: 1200,
+                playtimeHours: 20,
+                playtime2Weeks: null,
+                iconUrl: "https://media.steampowered.com/steamcommunity/public/images/apps/730/cs2_icon.jpg",
+                logoUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg",
+            },
+            {
+                appid: 648800,
+                name: "Raft",
+                playtimeForever: 300,
+                playtimeHours: 5,
+                playtime2Weeks: null,
+                iconUrl: "https://media.steampowered.com/steamcommunity/public/images/apps/648800/raft_icon.jpg",
+                logoUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/648800/header.jpg",
+            },
+        ];
+
+        expect(findSteamGameForSlug("counter-strike-2", steamOwned)?.appid).toBe(730);
+        expect(findSteamGameForSlug("648800", steamOwned)?.name).toBe("Raft");
+        expect(findMatchingSelectedSlugForSteamGame(steamOwned[0], ["counter-strike-2"])).toBe("counter-strike-2");
+
+        const shortcuts = resolveLeftBarShortcutGames(
+            ["counter-strike-2", "648800"],
+            sampleCatalog,
+            [],
+            steamOwned
+        );
+
+        expect(shortcuts).toHaveLength(2);
+        expect(shortcuts[0].slug).toBe("counter-strike-2");
+        expect(shortcuts[0].iconUrl).toBe(
+            "https://shared.akamai.steamstatic.com/community_assets/images/apps/730/cs2_icon.jpg"
+        );
+        expect(shortcuts[1].slug).toBe("648800");
+        expect(shortcuts[1].name).toBe("Raft");
+        expect(shortcuts[1].iconUrl).toBe(
+            "https://shared.akamai.steamstatic.com/community_assets/images/apps/648800/raft_icon.jpg"
+        );
+    });
+
+    it("filterSyncedSteamLibraryGames keeps only synced Steam appids and hides non-Steam or manual entries", () => {
+        const mixedLibrary: LibraryGameDto[] = [
+            { id: "1", userId: "u1", gameAppid: "730", name: "Counter-Strike 2" },
+            { id: "2", userId: "u1", gameAppid: "3513350", name: "Wuthering Waves" },
+            { id: "3", userId: "u1", gameAppid: "2358720", name: "Black Myth: Wukong" },
+            { id: "4", userId: "u1", gameAppid: "999901", name: "Valorant" },
+            { id: "5", userId: "u1", gameAppid: "900000002", name: "League of Legends" },
+            { id: "6", userId: "u1", gameAppid: null, name: "Custom Game" },
+        ];
+
+        const syncedSet = new Set(["730", "3513350"]);
+        expect(filterSyncedSteamLibraryGames(mixedLibrary, syncedSet).map((g) => g.id)).toEqual(["1", "2"]);
+        expect(filterSyncedSteamLibraryGames(mixedLibrary, new Set())).toEqual([]);
+        expect(filterSyncedSteamLibraryGames(mixedLibrary).map((g) => g.id)).toEqual(["1", "2", "3"]);
+
+        expect(isNonSteamAppId("999901")).toBe(true);
+        expect(isNonSteamAppId("900000004")).toBe(true);
+        expect(isNonSteamAppId("730")).toBe(false);
+    });
+
+    it("isSteamCatalogGame excludes non-Steam games for Following tab filtering", () => {
+        expect(isSteamCatalogGame({ appid: 730, steamAvailable: true })).toBe(true);
+        expect(isSteamCatalogGame({ appid: 3513350 })).toBe(true);
+        expect(isSteamCatalogGame({ appid: 999901, steamAvailable: false })).toBe(false);
+        expect(isSteamCatalogGame({ appid: 900000004 })).toBe(false);
+        expect(isSteamCatalogGame({ appid: 730, steamAvailable: false })).toBe(false);
+        expect(isSteamCatalogGame({ appid: undefined })).toBe(false);
+    });
+
+    it("buildLibraryGameArtworkCandidates prioritizes entry.game.metadata and library_hero.jpg before 1:1 Steam icons", () => {
+        const wuwaEntry: LibraryGameDto = {
+            id: "lib-wuwa",
+            userId: "u1",
+            gameAppid: "3513350",
+            name: "Wuthering Waves",
+            logo: "https://media.steampowered.com/steamcommunity/public/images/apps/3513350/wuwaicon.jpg",
+            game: {
+                appid: "3513350",
+                slug: "wuthering-waves",
+                metadata: {
+                    headerImage: "https://www.freetogame.com/g/629/thumbnail.jpg",
+                    background: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3513350/library_hero.jpg",
+                },
+            },
+        };
+        const wuwaCandidates = buildLibraryGameArtworkCandidates(wuwaEntry, []);
+        expect(wuwaCandidates[0]).toBe("https://www.freetogame.com/g/629/thumbnail.jpg");
+        expect(wuwaCandidates).toContain(
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3513350/library_hero.jpg"
+        );
+        expect(wuwaCandidates.indexOf("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3513350/library_hero.jpg")).toBeLessThan(
+            wuwaCandidates.indexOf("https://shared.akamai.steamstatic.com/community_assets/images/apps/3513350/wuwaicon.jpg")
+        );
+
+        const wuwaWithStoreLogo: LibraryGameDto = {
+            ...wuwaEntry,
+            logo: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3513350/e8eba9795ee09675873ba60232a7ddcc4f222ad9/header.jpg?t=1794439536",
+        };
+        expect(buildLibraryGameArtworkCandidates(wuwaWithStoreLogo, [])[0]).toBe(
+            "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3513350/e8eba9795ee09675873ba60232a7ddcc4f222ad9/header.jpg?t=1794439536"
+        );
+
+        const wwmEntry: LibraryGameDto = {
+            id: "lib-wwm",
+            userId: "u1",
+            gameAppid: "3564740",
+            name: "Where Winds Meet",
+            logo: "https://media.steampowered.com/steamcommunity/public/images/apps/3564740/wwmicon.jpg",
+            game: {
+                appid: "3564740",
+                slug: "where-winds-meet",
+                metadata: null,
+            },
+        };
+        const wwmCandidates = buildLibraryGameArtworkCandidates(wwmEntry, []);
+        expect(wwmCandidates.indexOf("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3564740/library_hero.jpg")).toBeLessThan(
+            wwmCandidates.indexOf("https://shared.akamai.steamstatic.com/community_assets/images/apps/3564740/wwmicon.jpg")
+        );
     });
 });

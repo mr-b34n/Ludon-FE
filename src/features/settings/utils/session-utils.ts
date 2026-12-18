@@ -59,6 +59,12 @@ export function parseSessionDeviceInfo(
             os = 'SteamOS';
         } else if (ua.includes('ubuntu')) {
             os = 'Ubuntu';
+        } else if (ua.includes('fedora')) {
+            os = 'Fedora';
+        } else if (ua.includes('debian')) {
+            os = 'Debian';
+        } else if (ua.includes('arch')) {
+            os = 'Arch Linux';
         } else if (ua.includes('linux')) {
             os = 'Linux';
         } else if (rawDevice && !['desktop', 'mobile'].includes(rawDevice.toLowerCase())) {
@@ -157,7 +163,13 @@ export function parseSessionDeviceInfo(
     let osIcon: IconDefinition = isMobile ? faMobileScreen : faLaptopCode;
     if (osLower.includes('windows')) osIcon = faWindows;
     else if (osLower.includes('mac') || osLower.includes('ios') || osLower.includes('iphone') || osLower.includes('ipad') || osLower.includes('apple')) osIcon = faApple;
-    else if (osLower.includes('linux') || osLower.includes('ubuntu')) osIcon = faLinux;
+    else if (
+        osLower.includes('linux') ||
+        osLower.includes('ubuntu') ||
+        osLower.includes('fedora') ||
+        osLower.includes('debian') ||
+        osLower.includes('arch')
+    ) osIcon = faLinux;
     else if (osLower.includes('android')) osIcon = faAndroid;
     else if (osLower.includes('steam')) osIcon = faGamepad;
 

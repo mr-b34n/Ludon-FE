@@ -63,26 +63,24 @@ const sampleLibraryEntry: LibraryGameDto = {
 };
 
 describe("My Games UI Components & Store", () => {
-    it("renders MyGamesToolbar with Add Game button only and without filter input or scale animation", () => {
-        const html = renderToStaticMarkup(
+    it("renders MyGamesToolbar with Library and Following tabs (without Discover or Add Game button)", () => {
+        const withTabsHtml = renderToStaticMarkup(
             <MyGamesToolbar
-                isLoggedIn={true}
-                onOpenAddModal={vi.fn()}
+                activeTab="library"
+                onTabChange={vi.fn()}
             />
         );
 
-        expect(html).toContain(translate("game.myGames.addGame"));
-        expect(html).not.toContain("<input");
-        expect(html).not.toContain("active:scale-95");
-        expect(html).not.toContain("<select");
+        expect(withTabsHtml).toContain(translate("game.myGames.tabLibrary"));
+        expect(withTabsHtml).toContain(translate("game.myGames.tabFollowing"));
+        expect(withTabsHtml).not.toContain(translate("game.myGames.tabDiscover"));
+        expect(withTabsHtml).not.toContain(translate("game.myGames.addGame"));
+        expect(withTabsHtml).not.toContain("<input");
+        expect(withTabsHtml).not.toContain("active:scale-95");
+        expect(withTabsHtml).not.toContain("<select");
 
-        const guestHtml = renderToStaticMarkup(
-            <MyGamesToolbar
-                isLoggedIn={false}
-                onOpenAddModal={vi.fn()}
-            />
-        );
-        expect(guestHtml).toBe("");
+        const emptyToolbarHtml = renderToStaticMarkup(<MyGamesToolbar />);
+        expect(emptyToolbarHtml).toBe("");
     });
 
     it("renders LibraryGameModal in Add mode with search picker only, keeping stat inputs in Edit mode", () => {
@@ -124,26 +122,42 @@ describe("My Games UI Components & Store", () => {
         expect(editHtml).toContain(translate("game.myGames.coverUrlLabel"));
     });
 
-    it("renders LibraryGameCard as a compact list row without Pin, Follow, or Edit buttons", () => {
+    it("renders LibraryGameCard as a compact read-only list row without Pin, Follow, Edit, or Delete buttons", () => {
         const html = renderToStaticMarkup(
             <LibraryGameCard
                 entry={sampleLibraryEntry}
                 catalogGames={[sampleGame]}
-                onDelete={vi.fn()}
             />
         );
 
         expect(html).toContain("flex items-center");
+        expect(html).toContain("aspect-[460/215]");
         expect(html).toContain("Counter-Strike 2");
         expect(html).toContain("420h");
         expect(html).toContain("Premier 18k");
         expect(html).toContain("100%");
         expect(html).toContain("1/1 (100%)");
-        expect(html).toContain(translate("game.hubShort"));
+        expect(html).not.toContain(translate("game.hubShort"));
+        expect(html).not.toContain(translate("game.visitCommunity"));
         expect(html).not.toContain(translate("common.edit"));
+        expect(html).not.toContain(translate("profile.removeFromLibrary"));
         expect(html).not.toContain(translate("game.myGames.pinSidebar"));
         expect(html).not.toContain(translate("game.myGames.unpinSidebar"));
         expect(html).not.toContain(translate("game.followGame"));
+
+        const syncedHtml = renderToStaticMarkup(
+            <LibraryGameCard
+                entry={{
+                    ...sampleLibraryEntry,
+                    id: "lib-wuwa",
+                    gameAppid: "3513350",
+                    name: "Wuthering Waves",
+                    logo: "https://media.steampowered.com/steamcommunity/public/images/apps/3513350/wuwa.jpg",
+                }}
+                catalogGames={[]}
+            />
+        );
+        expect(syncedHtml).toContain("https://cdn.akamai.steamstatic.com/steam/apps/3513350/header.jpg");
     });
 
     it("renders GameCard without top-left Pin or Follow overlay buttons", () => {
@@ -157,6 +171,7 @@ describe("My Games UI Components & Store", () => {
 
         expect(ownedHtml).toContain("Counter-Strike 2");
         expect(ownedHtml).toContain(translate("game.myGames.inLibraryShort"));
+        expect(ownedHtml).not.toContain(translate("game.hubShort"));
         expect(ownedHtml).not.toContain(translate("game.myGames.pinSidebar"));
         expect(ownedHtml).not.toContain(translate("game.followGame"));
 
@@ -241,7 +256,6 @@ describe("My Games UI Components & Store", () => {
             <LibraryGameCard
                 entry={sampleLibraryEntry}
                 catalogGames={[sampleGame]}
-                onDelete={vi.fn()}
             />
         );
         expect(libCardHtml).toContain("hover:bg-surface-inner");
@@ -341,9 +355,9 @@ describe("My Games UI Components & Store", () => {
         expect(gameSkelHtml).not.toContain("w-4/5");
 
         const libSkelHtml = renderToStaticMarkup(<LibraryListSkeleton count={1} />);
-        expect(libSkelHtml).toContain("h-7 w-16 rounded-full");
-        expect(libSkelHtml).toContain("h-7 w-8 rounded-lg");
-        expect((libSkelHtml.match(/h-7 w-8 rounded-lg/g) || []).length).toBe(2);
+        expect(libSkelHtml).toContain("aspect-[460/215]");
+        expect(libSkelHtml).not.toContain("h-7 w-16 rounded-full");
+        expect(libSkelHtml).not.toContain("h-7 w-8 rounded-lg");
     });
 
     it("renders GamePatchNotesTab loading skeleton matching timeline article structure", () => {

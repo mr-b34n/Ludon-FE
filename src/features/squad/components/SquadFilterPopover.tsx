@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef } from "react";
-import { SlidersHorizontal, Check } from "@phosphor-icons/react";
+import { Funnel, Check } from "@phosphor-icons/react";
 import type { SquadStatus } from "@/shared/api/types";
 import { FilterChips, type FilterChipItem } from "@/shared/components/ui";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
@@ -96,7 +96,7 @@ export const SquadFilterPopover: React.FC<SquadFilterPopoverProps> = ({
                         : "bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text"
                 )}
             >
-                <SlidersHorizontal weight="bold" className="size-3.5" />
+                <Funnel weight="fill" className="size-3.5" />
                 {activeFilterCount > 0 && (
                     <span className="text-[11px] font-bold tabular-nums">{activeFilterCount}</span>
                 )}

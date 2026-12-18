@@ -81,7 +81,7 @@ export const BookmarkList = ({ showHeader = false }: BookmarkListProps) => {
             bookmarksData.forEach((b) => {
                 if (b.target && typeof b.target === "object" && ("title" in b.target || "content" in b.target)) {
                     const mapped = mapPostDtoToPostData(b.target as PostDto);
-                    postMap.set(String(mapped.id), mapped);
+                    postMap.set(String(mapped.id), { ...mapped, isBookmarked: true });
                 }
             });
         }
@@ -94,9 +94,10 @@ export const BookmarkList = ({ showHeader = false }: BookmarkListProps) => {
                       .filter((id) => !hasSyncedBookmarks || liveBookmarkedSet.has(id))
                 : bookmarkedIds.map((id) => String(id));
 
-        return activeIds
-            .map((id) => postMap.get(id))
-            .filter((item): item is PostData => Boolean(item));
+        return activeIds.flatMap((id) => {
+            const post = postMap.get(id);
+            return post ? [{ ...post, isBookmarked: true }] : [];
+        });
     }, [bookmarksData, bookmarkedIds, hasSyncedBookmarks, posts]);
 
     const totalPages = Math.ceil(bookmarkedPosts.length / ITEMS_PER_PAGE);
@@ -117,7 +118,6 @@ export const BookmarkList = ({ showHeader = false }: BookmarkListProps) => {
         return (
             <EmptyState
                 icon={<FontAwesomeIcon icon={faBookmark} />}
-                iconClassName="bg-surface-inner text-text-faint"
                 title={t("bookmark.emptyTitle")}
                 description={t("bookmark.loginRequiredDesc", { defaultValue: "Vui lòng đăng nhập để xem danh sách bài viết bạn đã đánh dấu và đồng bộ trên mọi thiết bị." })}
                 className="bg-surface/90 border border-border"
@@ -192,7 +192,6 @@ export const BookmarkList = ({ showHeader = false }: BookmarkListProps) => {
             ) : (
                 <EmptyState
                     icon={<FontAwesomeIcon icon={faBookmark} />}
-                    iconClassName="bg-surface-inner text-text-faint"
                     title={t("bookmark.emptyTitle")}
                     description={t("bookmark.emptyDesc")}
                     className="bg-surface/90 backdrop-blur-md border border-border p-10"

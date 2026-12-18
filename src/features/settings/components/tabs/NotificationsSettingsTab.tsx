@@ -40,28 +40,24 @@ export function NotificationsSettingsTab({
         {
             key: 'comments' as const,
             icon: MessageSquare,
-            iconClass: 'bg-primary/15 text-primary',
             label: t('settings.notifications.comments', { defaultValue: 'Bình luận mới trong bài viết' }),
             desc: t('settings.notifications.commentsDesc', { defaultValue: 'Nhận thông báo khi ai đó bình luận bài viết của bạn' }),
         },
         {
             key: 'replies' as const,
             icon: CornerDownRight,
-            iconClass: 'bg-cyan-500/15 text-cyan-400',
             label: t('settings.notifications.replies', { defaultValue: 'Phản hồi bình luận của bạn' }),
             desc: t('settings.notifications.repliesDesc', { defaultValue: 'Nhận thông báo khi ai đó trả lời trực tiếp bình luận của bạn' }),
         },
         {
             key: 'likes' as const,
             icon: Heart,
-            iconClass: 'bg-rose-500/15 text-rose-400',
             label: t('settings.notifications.likes', { defaultValue: 'Lượt thích bài viết & bình luận' }),
             desc: t('settings.notifications.likesDesc', { defaultValue: 'Nhận thông báo khi nội dung của bạn nhận lượt thích' }),
         },
         {
             key: 'mentions' as const,
             icon: AtSign,
-            iconClass: 'bg-purple-500/15 text-purple-400',
             label: t('settings.notifications.mentions', { defaultValue: 'Thẻ nhắc tên (@Mentions)' }),
             desc: t('settings.notifications.mentionsDesc', { defaultValue: 'Nhận thông báo khi có người nhắc đến tên người dùng của bạn' }),
         },
@@ -71,7 +67,6 @@ export function NotificationsSettingsTab({
         {
             key: 'communityActivity' as const,
             icon: Users,
-            iconClass: 'bg-amber-500/15 text-amber-400',
             label: t('settings.notifications.communityActivity', { defaultValue: 'Hoạt động từ Cộng đồng' }),
             desc: t('settings.notifications.communityActivityDesc', { defaultValue: 'Nhận thông tin cập nhật từ các hội nhóm và cộng đồng bạn đã tham gia' }),
         },
@@ -147,7 +142,7 @@ export function NotificationsSettingsTab({
                             title={item.label}
                             description={item.desc}
                             icon={<AppIcon icon={item.icon} className="size-4.5" />}
-                            iconClassName={`${item.iconClass} shadow-xs`}
+                            iconClassName="bg-primary/15 text-primary shadow-xs"
                             className="hover:bg-surface-hover transition-colors shadow-xs"
                             control={
                                 <Switch
@@ -177,7 +172,7 @@ export function NotificationsSettingsTab({
                             title={item.label}
                             description={item.desc}
                             icon={<AppIcon icon={item.icon} className="size-4.5" />}
-                            iconClassName={`${item.iconClass} shadow-xs`}
+                            iconClassName="bg-primary/15 text-primary shadow-xs"
                             className="hover:bg-surface-hover transition-colors shadow-xs"
                             control={
                                 <Switch
@@ -205,7 +200,7 @@ export function NotificationsSettingsTab({
                         title={t('settings.notifications.emailChannel', { defaultValue: 'Thông báo qua Email' })}
                         description={t('settings.notifications.emailChannelDesc', { defaultValue: 'Nhận thư thông báo định kỳ vào hòm thư điện tử đã đăng ký' })}
                         icon={<Mail className="size-4.5" />}
-                        iconClassName="bg-indigo-500/15 text-indigo-400 shadow-xs"
+                        iconClassName="bg-primary/15 text-primary shadow-xs"
                         className="hover:bg-surface-hover transition-colors shadow-xs"
                         control={
                             <Switch
@@ -222,7 +217,7 @@ export function NotificationsSettingsTab({
                         title={t('settings.notifications.pushChannel', { defaultValue: 'Thông báo đẩy trình duyệt' })}
                         description={t('settings.notifications.pushChannelDesc', { defaultValue: 'Hiển thị thông báo tức thì trên thiết bị khi có hoạt động mới' })}
                         icon={<Bell className="size-4.5" />}
-                        iconClassName="bg-amber-500/15 text-amber-400 shadow-xs"
+                        iconClassName="bg-primary/15 text-primary shadow-xs"
                         className="hover:bg-surface-hover transition-colors shadow-xs"
                         control={
                             <Switch

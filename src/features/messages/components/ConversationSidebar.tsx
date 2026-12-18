@@ -211,8 +211,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                             <EmptyState
                                 variant="plain"
                                 className="px-6 py-12"
-                                icon={<ChatCircleDots className="size-5" />}
-                                iconClassName="w-11 h-11 rounded-2xl bg-surface-inner text-text-faint"
+                                icon={<ChatCircleDots />}
                                 title={
                                     conversations.length === 0
                                         ? t("messages.sidebar.emptyTitle")

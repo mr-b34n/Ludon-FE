@@ -136,7 +136,6 @@ function PostDetail() {
                     {backHeader}
                     <EmptyState
                         className="py-16"
-                        iconClassName="bg-rose-500/10 text-rose-500"
                         icon={<FontAwesomeIcon icon={WarningCircle} />}
                         title={
                             isForbidden
@@ -170,7 +169,10 @@ function PostDetail() {
                     />
                 </div>
 
-                <CommentSection postId={postId} />
+                <CommentSection
+                    postId={postId}
+                    allowComments={post.allowComments !== false && !post.locked}
+                />
             </div>
         </div>
     );

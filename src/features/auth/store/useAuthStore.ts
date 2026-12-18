@@ -384,7 +384,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 localStorage.removeItem("ludon_recent_communities");
                 localStorage.removeItem("indieg_recent_communities");
                 localStorage.removeItem("gamerhub_recent_searches");
-                localStorage.removeItem("ludon_needs_onboarding");
 
                 // Remove all user-scoped keys (prefixed session/profile/draft data)
                 const keysToRemove: string[] = [];

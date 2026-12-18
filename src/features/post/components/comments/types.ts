@@ -36,6 +36,7 @@ export type CommentPatchMap = Record<string, CommentPatch>;
 
 export interface CommentSectionProps {
     postId: string;
+    allowComments?: boolean;
 }
 
 export interface CommentItemProps {

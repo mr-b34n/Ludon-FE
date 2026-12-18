@@ -1,5 +1,5 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import {
@@ -10,11 +10,15 @@ import {
     EmptyState,
     ErrorState,
     Badge,
+    LoadMoreFooter,
 } from "@/shared/components/ui";
 import { Users as faUsers, Crown as faCrown, Shield as faShieldHalved } from "@phosphor-icons/react";
-import { useCommunityMembersQuery, useSearchCommunityMembersQuery, useProfilesListQuery } from "@/shared/api/useQueries";
+import { useInfiniteCommunityMembersQuery, useInfiniteSearchCommunityMembersQuery } from "@/shared/api/useQueries";
 import { extractMemberList } from "@/shared/api";
+import type { CommunityMemberRoleFilter } from "@/shared/api/types/community.types";
 import type { ContributorItem } from "./CommunityHubRightRail";
+
+const MEMBERS_PAGE_SIZE = 20;
 
 interface MemberItem {
     id: string;
@@ -62,7 +66,7 @@ export const CommunityHubMembers = ({
 }: CommunityHubMembersProps) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const [subTab, setSubTab] = useState<"all" | "staff">("all");
+    const [activeRole, setActiveRole] = useState<CommunityMemberRoleFilter>("owner");
     const [searchQuery, setSearchQuery] = useState("");
     const [debouncedKeyword, setDebouncedKeyword] = useState("");
 
@@ -73,132 +77,136 @@ export const CommunityHubMembers = ({
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
-    // Query active members (PaginationDto — no keyword param) and use /members/search when keyword >= 3 chars
-    const shouldRemoteSearch = debouncedKeyword.length >= 3;
+    // Query paginated active members filtered by role on server; switch cleanly to /members/search when keyword is present
+    const shouldRemoteSearch = debouncedKeyword.length >= 1;
     const {
-        data: baseMembersData,
+        data: baseMembersPages,
         isLoading: isBaseMembersLoading,
         isError: isBaseMembersError,
+        hasNextPage: hasMoreBaseMembers,
+        isFetchingNextPage: isFetchingMoreBaseMembers,
+        fetchNextPage: fetchMoreBaseMembers,
         refetch: refetchBaseMembers,
-    } = useCommunityMembersQuery(communityId || "", { page: 1, limit: 50 });
+    } = useInfiniteCommunityMembersQuery(
+        communityId || "",
+        { limit: MEMBERS_PAGE_SIZE, role: activeRole },
+        { enabled: Boolean(communityId) && !shouldRemoteSearch },
+    );
     const {
-        data: searchedMembersData,
+        data: searchedMembersPages,
         isLoading: isSearchMembersLoading,
         isError: isSearchMembersError,
+        hasNextPage: hasMoreSearchedMembers,
+        isFetchingNextPage: isFetchingMoreSearchedMembers,
+        fetchNextPage: fetchMoreSearchedMembers,
         refetch: refetchSearchedMembers,
-    } = useSearchCommunityMembersQuery(
+    } = useInfiniteSearchCommunityMembersQuery(
         communityId || "",
-        { keyword: debouncedKeyword, page: 1, limit: 50 },
+        { keyword: debouncedKeyword, limit: MEMBERS_PAGE_SIZE, role: activeRole },
+        { enabled: Boolean(communityId) && shouldRemoteSearch },
     );
-    const apiMembersData = shouldRemoteSearch ? searchedMembersData : baseMembersData;
+
+    const activeInfiniteData = shouldRemoteSearch ? searchedMembersPages : baseMembersPages;
+    const apiPages = useMemo(() => activeInfiniteData?.pages ?? [], [activeInfiniteData]);
     const isMembersLoading = shouldRemoteSearch ? isSearchMembersLoading : isBaseMembersLoading;
     const isMembersError = shouldRemoteSearch ? isSearchMembersError : isBaseMembersError;
+    const hasNextPage = shouldRemoteSearch ? Boolean(hasMoreSearchedMembers) : Boolean(hasMoreBaseMembers);
+    const isFetchingNextPage = shouldRemoteSearch ? isFetchingMoreSearchedMembers : isFetchingMoreBaseMembers;
+    const fetchNextPage = shouldRemoteSearch ? fetchMoreSearchedMembers : fetchMoreBaseMembers;
     const refetchMembers = shouldRemoteSearch ? refetchSearchedMembers : refetchBaseMembers;
-    const { data: profilesData } = useProfilesListQuery();
 
-    const profilesMap = useMemo(() => {
-        const map = new Map<string, { name?: string; username?: string; avatar?: string }>();
-        if (!profilesData) return map;
-        const rawProfiles = Array.isArray(profilesData)
-            ? profilesData
-            : (profilesData as { data?: unknown[]; items?: unknown[] })?.data ||
-              (profilesData as { items?: unknown[] })?.items ||
-              [];
-        for (const p of rawProfiles as Record<string, unknown>[]) {
-            const uid = String(p.id || p.userId || "");
-            if (uid) {
-                map.set(uid, {
-                    name: String(p.displayName || p.name || p.username || ""),
-                    username: String(p.username || p.name || ""),
-                    avatar: String(p.avatarUrl || p.avatar || ""),
+    const sentinelRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = sentinelRef.current;
+        if (!el || !hasNextPage || isFetchingNextPage || typeof IntersectionObserver === "undefined") return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting) {
+                    void fetchNextPage();
+                }
+            },
+            { rootMargin: "200px" },
+        );
+
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+    const apiMappedMembers: MemberItem[] = useMemo(() => {
+        if (!apiPages.length) return [];
+
+        const seenIds = new Set<string>();
+        const mapped: MemberItem[] = [];
+
+        for (const pageData of apiPages) {
+            const extracted = extractMemberList(pageData);
+            for (let idx = 0; idx < extracted.length; idx++) {
+                const m = extracted[idx] as GenericMemberObj;
+                const uid = String(m.userId || m.id || m.user?.id || "");
+                if (uid && seenIds.has(uid)) continue;
+                if (uid) seenIds.add(uid);
+
+                let roleLabel: MemberItem["role"] = "Member";
+                const roleLower = String(m.role || m.userRole || "").toLowerCase();
+                if (roleLower === "owner" || roleLower === "admin") roleLabel = "Admin";
+                else if (roleLower === "moderator" || roleLower === "mod") roleLabel = "Moderator";
+
+                const name =
+                    m.user?.displayName ||
+                    m.user?.name ||
+                    m.user?.username ||
+                    m.displayName ||
+                    m.name ||
+                    m.username ||
+                    m.email ||
+                    (uid ? t("hub.memberWithId", { id: uid.slice(0, 6) }) : t("hub.memberNumber", { num: mapped.length + 1 }));
+
+                const realUsername = m.user?.username || m.username;
+                const handleRaw =
+                    realUsername ||
+                    m.user?.name ||
+                    m.name ||
+                    uid ||
+                    `user_${mapped.length}`;
+                const handle = String(handleRaw).startsWith("@") ? String(handleRaw) : `@${handleRaw}`;
+                const profileTarget = realUsername
+                    ? String(realUsername).replace(/^@/, "")
+                    : uid;
+
+                const avatar =
+                    m.user?.avatar ||
+                    m.user?.avatarUrl ||
+                    m.avatar ||
+                    m.avatarUrl ||
+                    "";
+
+                mapped.push({
+                    id: uid || String(mapped.length),
+                    profileTarget,
+                    name: String(name),
+                    handle,
+                    avatar,
+                    role: roleLabel,
+                    points: typeof m.points === "number" ? m.points : 0,
+                    isOnline: m.isOnline === true,
                 });
             }
         }
-        return map;
-    }, [profilesData]);
 
-    const apiMappedMembers: MemberItem[] = useMemo(() => {
-        const extracted = extractMemberList(apiMembersData);
-        if (!extracted.length) return [];
-
-        return extracted.map((m: GenericMemberObj, idx) => {
-            let roleLabel: MemberItem["role"] = "Member";
-            const roleLower = String(m.role || m.userRole || "").toLowerCase();
-            if (roleLower === "owner" || roleLower === "admin") roleLabel = "Admin";
-            else if (roleLower === "moderator" || roleLower === "mod") roleLabel = "Moderator";
-
-            const uid = String(m.userId || m.id || m.user?.id || "");
-            const profile = uid ? profilesMap.get(uid) : undefined;
-
-            const name =
-                m.user?.displayName ||
-                m.user?.name ||
-                m.user?.username ||
-                m.displayName ||
-                m.name ||
-                m.username ||
-                profile?.name ||
-                m.email ||
-                (uid ? t("hub.memberWithId", { id: uid.slice(0, 6) }) : t("hub.memberNumber", { num: idx + 1 }));
-
-            const realUsername = m.user?.username || m.username || profile?.username;
-            const handleRaw =
-                realUsername ||
-                m.user?.name ||
-                m.name ||
-                uid ||
-                `user_${idx}`;
-            const handle = String(handleRaw).startsWith("@") ? String(handleRaw) : `@${handleRaw}`;
-            const profileTarget = realUsername
-                ? String(realUsername).replace(/^@/, "")
-                : uid;
-
-            const avatar =
-                m.user?.avatar ||
-                m.user?.avatarUrl ||
-                m.avatar ||
-                m.avatarUrl ||
-                profile?.avatar ||
-                "";
-
-            return {
-                id: uid || String(idx),
-                profileTarget,
-                name: String(name),
-                handle,
-                avatar,
-                role: roleLabel,
-                points: typeof m.points === "number" ? m.points : 0,
-                isOnline: m.isOnline === true,
-            };
-        });
-    }, [apiMembersData, profilesMap, t]);
-
-    const displayMembers = useMemo(() => {
-        return [...apiMappedMembers].sort((a, b) => {
-            const priorityA = a.role === "Admin" ? 1 : a.role === "Moderator" ? 2 : 3;
-            const priorityB = b.role === "Admin" ? 1 : b.role === "Moderator" ? 2 : 3;
-            return priorityA - priorityB;
-        });
-    }, [apiMappedMembers]);
-
-    const staffCount = useMemo(
-        () => displayMembers.filter((m) => m.role === "Admin" || m.role === "Moderator").length,
-        [displayMembers]
-    );
+        return mapped;
+    }, [apiPages, t]);
 
     const filteredMembers = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
-        return displayMembers.filter((m) => {
-            const matchesSearch =
-                !query ||
+        if (!query || shouldRemoteSearch) return apiMappedMembers;
+        // Immediate local feedback while 300ms debounce waits for remote search
+        return apiMappedMembers.filter(
+            (m) =>
                 m.name.toLowerCase().includes(query) ||
-                m.handle.toLowerCase().includes(query);
-            if (!matchesSearch) return false;
-            if (subTab === "staff") return m.role === "Admin" || m.role === "Moderator";
-            return true;
-        });
-    }, [displayMembers, searchQuery, subTab]);
+                m.handle.toLowerCase().includes(query),
+        );
+    }, [apiMappedMembers, searchQuery, shouldRemoteSearch]);
 
     const handleOpenProfile = (target: string) => {
         if (!target) return;
@@ -236,23 +244,23 @@ export const CommunityHubMembers = ({
                 <TabBar
                     items={[
                         {
-                            id: "all" as const,
-                            label: t("hub.communityhubmembers_31"),
-                            icon: <FontAwesomeIcon icon={faUsers} className="text-xs" />,
-                            badge: displayMembers.length > 0 ? displayMembers.length : undefined,
+                            id: "owner" as const,
+                            label: t("hub.tabRoleAdmin"),
                         },
                         {
-                            id: "staff" as const,
-                            label: t("hub.communityhubmembers_32"),
-                            icon: <FontAwesomeIcon icon={faShieldHalved} className="text-xs" />,
-                            badge: staffCount > 0 ? staffCount : undefined,
+                            id: "moderator" as const,
+                            label: t("hub.tabRoleModerator"),
+                        },
+                        {
+                            id: "member" as const,
+                            label: t("hub.tabRoleMember"),
                         },
                     ]}
-                    value={subTab}
-                    onChange={setSubTab}
+                    value={activeRole}
+                    onChange={setActiveRole}
                     variant="segmented"
                     size="sm"
-                    className="self-start"
+                    className="w-fit self-start"
                 />
 
                 {/* Search Bar */}
@@ -296,7 +304,7 @@ export const CommunityHubMembers = ({
             ) : filteredMembers.length === 0 ? (
                 <EmptyState
                     variant="inner"
-                    icon={<FontAwesomeIcon icon={faUsers} className="text-lg" />}
+                    icon={<FontAwesomeIcon icon={faUsers} />}
                     title={t("hub.communityhubmembers_34")}
                     action={
                         searchQuery ? (
@@ -311,6 +319,7 @@ export const CommunityHubMembers = ({
                     }
                 />
             ) : (
+            <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {filteredMembers.map((member, idx) => {
                         const isClickable = Boolean(member.profileTarget);
@@ -365,6 +374,18 @@ export const CommunityHubMembers = ({
                         );
                     })}
                 </div>
+                {(hasNextPage || isFetchingNextPage || apiPages.length > 1) && (
+                    <LoadMoreFooter
+                        hasMore={hasNextPage}
+                        isLoading={isFetchingNextPage}
+                        onLoadMore={() => void fetchNextPage()}
+                        loadMoreLabel={t("hub.loadMoreMembers")}
+                        loadingLabel={t("hub.loadingMoreMembers")}
+                        endLabel={apiPages.length > 1 ? t("hub.allMembersLoaded") : undefined}
+                        sentinelRef={sentinelRef}
+                    />
+                )}
+            </>
             )}
         </div>
     );

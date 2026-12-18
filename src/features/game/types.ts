@@ -78,6 +78,7 @@ export interface GameData {
     background?: string;
     backgroundRaw?: string;
     logoUrl?: string;
+    iconUrl?: string;
     bannerUrl?: string;
     capsuleUrl?: string;
     shortDescription?: string;

@@ -45,7 +45,11 @@ import {
 } from '@/features/community/components/hub/CommunityHubRightRail';
 import type { PinnedThreadItem } from '@/features/community/components/hub/CommunityHubPinned';
 import { usePostsStore } from '@/features/post';
-import { mapPostDtoToCommunityFeedPost } from './communityMappers';
+import {
+    applyPostOverrideToCommunityFeedPost,
+    mapPostDataToCommunityFeedPost,
+    mapPostDtoToCommunityFeedPost,
+} from './communityMappers';
 import { CommunityTopBar } from './CommunityTopBar';
 import { CommunityViewContent } from './CommunityViewContent';
 
@@ -103,6 +107,7 @@ export function CommunityDetailPage() {
     const { data: profilesData } = useProfilesListQuery({ limit: 6 });
 
     const storePosts = usePostsStore((state) => state.posts);
+    const storeOverrides = usePostsStore((state) => state.overrides);
 
     // Resolve active community (prefer fresh detail DTO over list cache)
     const community: CommunityData | null = useMemo(() => {
@@ -419,36 +424,16 @@ export function CommunityDetailPage() {
     // API + Local posts
     const allFeedPosts = useMemo<CommunityFeedPost[]>(() => {
         const rawList = (infinitePostsData?.pages || []).flatMap((page) => extractPostList(page));
-        const mappedRemote = rawList.map(mapPostDtoToCommunityFeedPost);
+        const mappedRemote = rawList.map((dto) =>
+            applyPostOverrideToCommunityFeedPost(
+                mapPostDtoToCommunityFeedPost(dto),
+                storeOverrides[String(dto.id)]
+            )
+        );
 
         const mappedStorePosts: CommunityFeedPost[] = storePosts
             .filter((p) => String(p.communityId) === safeCommunityId || String(p.communityId) === String(communityId))
-            .map((p) => ({
-                id: String(p.id),
-                type: "discussion",
-                title: p.title || t("hub.postFallbackTitle"),
-                content: p.content || "",
-                authorName: typeof p.author === "string" ? p.author : (p.author?.name || p.author?.username || t("hub.memberFallback")),
-                authorHandle: typeof p.author === "string" ? `@${p.author}` : (p.author?.username ? `@${p.author.username}` : "@member"),
-                authorAvatar: p.authorAvatar || (typeof p.author !== "string" ? p.author?.avatarUrl || p.author?.avatar : "") || "",
-                authorRank: t("hub.memberFallback"),
-                isPinned: !!p.pinned,
-                createdAt: p.timeAgo || t("hub.justNow"),
-                createdAtMs: p.timestamp ? new Date(p.timestamp).getTime() : Date.now(),
-                repliesCount: p.commentsCount ?? p.comments ?? 0,
-                viewsCount: 1,
-                likesCount: p.likes ?? p.upvotes ?? 0,
-                upvotes: p.upvotes ?? p.likes ?? 0,
-                downvotes: p.downvotes ?? 0,
-                score: p.score ?? (p.likes ?? 0),
-                repostsCount: 0,
-                isLiked: p.currentUserVoteType === 1,
-                currentUserVoteType: p.currentUserVoteType ?? 0,
-                images: p.images,
-                tags: p.tags || [],
-                isSpoiler: p.isSpoiler,
-                isNsfw: p.isNsfw,
-            }));
+            .map(mapPostDataToCommunityFeedPost);
 
         const merged = [...mappedStorePosts];
         mappedRemote.forEach((rem) => {
@@ -457,7 +442,7 @@ export function CommunityDetailPage() {
             }
         });
         return merged;
-    }, [infinitePostsData?.pages, storePosts, safeCommunityId, communityId, t]);
+    }, [infinitePostsData?.pages, storePosts, storeOverrides, safeCommunityId, communityId]);
 
     // Dedicated Pinned Posts Tab data
     const pinnedFeedPosts = useMemo(() => {

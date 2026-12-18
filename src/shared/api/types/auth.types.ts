@@ -184,3 +184,50 @@ export interface UpdateUserSettingsDto {
     quickAccessSlugs?: string[];
     followedGameSlugs?: string[];
 }
+
+export type SteamCallbackErrorReason =
+    | "missing_state"
+    | "invalid_state"
+    | "verification_failed"
+    | "already_linked"
+    | "user_already_linked"
+    | "link_disabled"
+    | "callback_failed";
+
+export interface SteamInitLinkDto {
+    redirectPath?: string;
+}
+
+export interface SteamInitLinkResponseDto {
+    url: string;
+    expiresInSeconds: number;
+}
+
+export interface SteamLinkedAccountDto {
+    steamId: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    profileUrl: string | null;
+    linkedAt: string;
+}
+
+export interface SteamOwnedGameDto {
+    appid: number;
+    name: string;
+    playtimeForever: number;
+    playtimeHours?: number;
+    playtime2Weeks: number | null;
+    imgIconUrl?: string | null;
+    iconUrl?: string | null;
+    logoUrl?: string;
+}
+
+export type SteamStatusResponseDto =
+    | { linked: false }
+    | {
+          linked: true;
+          account: SteamLinkedAccountDto;
+          gameCount: number;
+          isPrivateOrEmpty: boolean;
+          games: SteamOwnedGameDto[];
+      };

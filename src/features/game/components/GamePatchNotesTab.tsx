@@ -239,7 +239,6 @@ export const GamePatchNotesTab: React.FC<GamePatchNotesTabProps> = ({ game, game
                 <EmptyState
                     variant="dashed"
                     icon={<FontAwesomeIcon icon={faClockRotateLeft} />}
-                    iconClassName="w-12 h-12 rounded-full bg-surface/50 border border-border/30 text-text-muted text-lg"
                     title={t("game.noPatchNotesTitle")}
                     description={t("game.noPatchNotesDesc")}
                 />

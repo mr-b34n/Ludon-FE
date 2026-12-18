@@ -17,10 +17,10 @@ import { ProfileTabBar } from "./ProfileTabBar";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 
 import { DEFAULT_COVER, COMMUNITY_REPUTATIONS, getBadgeCatalogue } from "../constants";
-import type { ProfileTab, ProfileIdentity, ProfileStatus } from "../types";
+import type { ProfileTab, ProfileIdentity } from "../types";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
 import { getBioCharacterCount, parseBio } from "../bio/bioDocument";
-import { getDisplayNameError } from "../utils/profileHelpers";
+import { getDisplayNameError, sanitizeGearRecord } from "../utils/profileHelpers";
 import { useProfileIdentity } from "../hooks/useProfileIdentity";
 import { useProfileFriendships } from "../hooks/useProfileFriendships";
 import { useProfileGuestbookAndLibrary } from "../hooks/useProfileGuestbookAndLibrary";
@@ -40,7 +40,13 @@ import {
     useUpdateProfileMutation,
     usePostsQuery,
     useCommunitiesQuery,
+    useMySteamStatusQuery,
+    useUserSteamLibraryQuery,
+    useRefreshSteamStatusMutation,
 } from "@/shared/api/useQueries";
+import { useSteamCallbackFeedback } from "@/features/steam/hooks/useSteamCallbackFeedback";
+import { useSteamLinkAction } from "@/features/steam/hooks/useSteamLinkAction";
+import { buildSteamInitRedirectPath } from "@/features/steam/utils/steamLinkHelpers";
 import type { UpdateProfileDto, CommunityDto } from "@/shared/api/types";
 import { extractPostList, extractCommunityList, extractUserProfile, mapPostDtoToPostData } from "@/shared/api";
 import type { PostData } from "@/features/post";
@@ -68,6 +74,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const { t, language } = useTranslation();
     const navigate = useNavigate();
     const user = useAuthStore((state) => state.user);
+    const authLoading = useAuthStore((state) => state.loading);
     const updateUser = useAuthStore((state) => state.updateUser);
     const customAvatar = useAuthStore((state) => state.customAvatar);
     const setCustomAvatar = useAuthStore((state) => state.setCustomAvatar);
@@ -276,7 +283,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const [activeTab, setActiveTab] = useState<ProfileTab>(() => {
         if (typeof window === "undefined") return "posts";
         const tabParam = new URLSearchParams(window.location.search).get("tab");
-        const allowed: ProfileTab[] = ["posts", "games", "communities", "friends", "achievements", "guestbook", "bookmarks"];
+        const allowed: ProfileTab[] = ["posts", "games", "communities", "friends", "achievements", "bookmarks", "guestbook"];
         return tabParam && allowed.includes(tabParam as ProfileTab) ? (tabParam as ProfileTab) : "posts";
     });
     const [rawAvatarSrc, setRawAvatarSrc] = useState<string | null>(null);
@@ -318,6 +325,14 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
 
     const handleGearChange = (key: string, val: string) => {
         setCustomGear((prev) => ({ ...(prev ?? remoteGear), [key]: val }));
+    };
+
+    const handleGearRemove = (key: string) => {
+        setCustomGear((prev) => {
+            const next = { ...(prev ?? remoteGear) };
+            delete next[key];
+            return next;
+        });
     };
 
     const [hiddenSections, setHiddenSections] = useState<Record<string, boolean>>(() => {
@@ -387,17 +402,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         return null;
     }, [isCustomizeMode, identity.bio, t]);
 
-    const cleanEditableUsername = (identity.username || "").trim().replace(/^@+/, "");
     const displayNameError = isCustomizeMode ? getDisplayNameError(identity.name || "") : null;
-    const isEditSaveDisabled = Boolean(
-        updateProfileMutation.isPending ||
-        bioValidationError ||
-        displayNameError ||
-        !cleanEditableUsername ||
-        cleanEditableUsername.length < 3 ||
-        cleanEditableUsername.length > 16 ||
-        !/^[a-zA-Z0-9_]+$/.test(cleanEditableUsername)
-    );
 
     useEffect(() => {
         if (!isCustomizeMode) return;
@@ -506,13 +511,24 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
             if (identity.coverUrl && identity.coverUrl !== snapshotIdentity?.coverUrl) {
                 payload.coverUrl = identity.coverUrl;
             }
-            if (FEATURE_FLAGS.profileGear && customGear && JSON.stringify(customGear) !== JSON.stringify(remoteGear)) {
-                payload.gear = customGear;
+            const normalizedCustomGear = customGear ? sanitizeGearRecord(customGear) : null;
+            const normalizedRemoteGear = sanitizeGearRecord(remoteGear);
+            if (
+                FEATURE_FLAGS.profileGear &&
+                normalizedCustomGear &&
+                JSON.stringify(normalizedCustomGear) !== JSON.stringify(normalizedRemoteGear)
+            ) {
+                payload.gear = normalizedCustomGear;
             }
 
             if (Object.keys(payload).length > 0) {
                 updateProfileMutation.mutate(payload, {
                     onSuccess: (updatedProfile) => {
+                        if (payload.gear) {
+                            setCustomGear(payload.gear);
+                        } else if (customGear) {
+                            setCustomGear(normalizedCustomGear);
+                        }
                         const finalCleanUsername =
                             updatedProfile?.username || (payload.username ? nextCleanUsername : undefined);
                         const finalDisplayUsername = finalCleanUsername
@@ -549,33 +565,15 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 });
                 return;
             }
+            if (customGear) {
+                setCustomGear(normalizedCustomGear);
+            }
             triggerToast(true);
             closeEditMode();
         } else {
             triggerToast(true);
             closeEditMode();
         }
-    };
-
-    const handleSaveStatus = (nextStatus?: ProfileStatus) => {
-        if (!isOwnProfile || !nextStatus) return;
-        const previousStatus = identity.status;
-        updateProfileMutation.mutate(
-            { status: nextStatus },
-            {
-                onSuccess: () => {
-                    triggerToast(true);
-                },
-                onError: (err: unknown) => {
-                    setIdentity((prev: ProfileIdentity) => ({ ...prev, status: previousStatus }));
-                    const msg =
-                        err && typeof err === "object" && "message" in err && typeof (err as { message?: unknown }).message === "string"
-                            ? (err as { message: string }).message
-                            : undefined;
-                    triggerToast(false, msg);
-                },
-            }
-        );
     };
 
     const handleDiscardEdit = () => {
@@ -618,10 +616,10 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         if (FEATURE_FLAGS.profileBadges) switchTabIfNoModal("achievements");
     });
     useHotkeys(["6"], () => {
-        if (FEATURE_FLAGS.profileGuestbook) switchTabIfNoModal("guestbook");
+        if (showBookmarks) switchTabIfNoModal("bookmarks");
     });
     useHotkeys(["7"], () => {
-        if (showBookmarks) switchTabIfNoModal("bookmarks");
+        if (FEATURE_FLAGS.profileGuestbook) switchTabIfNoModal("guestbook");
     });
 
     const isUuid = (val?: string): boolean =>
@@ -767,6 +765,48 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         triggerToast,
     });
 
+    useSteamCallbackFeedback({
+        enabled: isOwnProfile && isLoggedIn && !authLoading,
+    });
+
+    const { data: mySteamStatus, isLoading: isMySteamStatusLoading } = useMySteamStatusQuery({
+        enabled: isOwnProfile && isLoggedIn && activeTab === "games",
+        includeGames: true,
+    });
+    const { data: otherSteamStatus, isLoading: isOtherSteamStatusLoading } = useUserSteamLibraryQuery(
+        rawTargetUserId,
+        {
+            enabled: !isOwnProfile && Boolean(rawTargetUserId && isUuid(rawTargetUserId)) && activeTab === "games",
+        }
+    );
+    const effectiveSteamStatus = isOwnProfile ? mySteamStatus : otherSteamStatus;
+    const isSteamStatusLoading = isOwnProfile ? isMySteamStatusLoading : isOtherSteamStatusLoading;
+
+    const { isLinking: isSteamLinking, startSteamLink } = useSteamLinkAction();
+    const refreshSteamMutation = useRefreshSteamStatusMutation();
+
+    const handleLinkSteamFromProfile = () => {
+        const pathname = typeof window !== "undefined" ? window.location.pathname : "/profile/me";
+        void startSteamLink(buildSteamInitRedirectPath(pathname, "games") ?? "/profile/me?tab=games");
+    };
+
+    const handleRefreshSteam = async () => {
+        try {
+            await refreshSteamMutation.mutateAsync();
+            toast.success(
+                t("settings.account.steam.refreshSuccess", {
+                    defaultValue: "Đã làm mới danh sách game Steam!",
+                })
+            );
+        } catch {
+            toast.error(
+                t("settings.account.steam.refreshError", {
+                    defaultValue: "Không thể làm mới dữ liệu Steam. Vui lòng thử lại.",
+                })
+            );
+        }
+    };
+
     const avatarUrl =
         isOwnProfile && customAvatar
             ? customAvatar
@@ -849,7 +889,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 onDeclineRequest={handleDeclineRequest}
                 onSelectCoverFile={handleSelectCoverFile}
                 onSelectAvatarFile={handleSelectAvatarFile}
-                onSaveIdentity={handleSaveStatus}
                 isCustomizeMode={isCustomizeMode}
                 onToggleCustomizeMode={handleToggleCustomizeMode}
                 isEditMode={isCustomizeMode}
@@ -887,13 +926,10 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     isCustomizeMode={isCustomizeMode}
                     enableRichBio={FEATURE_FLAGS.profileRichBio}
                     enableGear={FEATURE_FLAGS.profileGear}
-                    isSavingEdit={updateProfileMutation.isPending}
-                    isSaveDisabled={isEditSaveDisabled}
-                    onSaveEdit={handleSaveEdit}
-                    onDiscardEdit={handleDiscardEdit}
                     hiddenSections={hiddenSections}
                     onToggleHideSection={handleToggleHideSection}
                     onGearChange={handleGearChange}
+                    onGearRemove={handleGearRemove}
                     onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
                     t={t}
                 />
@@ -927,6 +963,13 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                                 rawLibraryGames={rawLibraryGames}
                                 isLoading={isLibraryGamesLoading}
                                 isOwnProfile={isOwnProfile}
+                                currentUserId={user?.id}
+                                steamStatus={effectiveSteamStatus}
+                                isSteamLoading={isSteamStatusLoading}
+                                isSteamLinking={isSteamLinking}
+                                isSteamRefreshing={isOwnProfile ? refreshSteamMutation.isPending : false}
+                                onLinkSteam={isOwnProfile ? handleLinkSteamFromProfile : undefined}
+                                onRefreshSteam={isOwnProfile ? handleRefreshSteam : undefined}
                                 onSaveGame={handleSaveLibraryGame}
                                 onAddGame={handleAddLibraryGame}
                                 onDeleteGame={handleDeleteLibraryGame}

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Lock, GameController as Gamepad2, Check, Plus } from "@phosphor-icons/react";
+import { Lock, GameController as Gamepad2, ArrowRight, Plus } from "@phosphor-icons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CommunityData } from "../types";
@@ -40,10 +40,12 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
         [community.tags, community.category]
     );
 
+    const communityParams = { communityId: String(community.id || community.slug) };
+
     const handleCardClick = () => {
         navigate({
             to: "/community/$communityId",
-            params: { communityId: String(community.id || community.slug) },
+            params: communityParams,
         });
     };
 
@@ -84,13 +86,13 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
               : null;
 
     return (
-        <Link
-            to="/community/$communityId"
-            params={{ communityId: String(community.id || community.slug) }}
-            className="group relative w-full flex flex-col rounded-2xl bg-surface hover:bg-surface-hover/60 border border-border/80 dark:border-border/60 hover:border-border-hover p-2.5 sm:p-3 cursor-pointer select-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-        >
-            {/* 1. Artwork Layer (16:9 Aspect Ratio) */}
-            <div className="relative w-full aspect-[16/9] overflow-hidden rounded-xl bg-surface-inner">
+        <div className="relative w-full flex flex-col rounded-2xl bg-surface p-2.5 sm:p-3 select-none">
+            {/* 1. Artwork Layer (16:9 Aspect Ratio, clickable to open community) */}
+            <Link
+                to="/community/$communityId"
+                params={communityParams}
+                className="relative block w-full aspect-[16/9] overflow-hidden rounded-xl bg-surface-inner cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+            >
                 {artworkUrl && !imageError ? (
                     <img
                         src={artworkUrl}
@@ -100,7 +102,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                         loading="lazy"
                         decoding="async"
                         onError={() => setImageError(true)}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        className="w-full h-full object-cover"
                     />
                 ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center bg-gradient-to-br from-sky-100/90 via-slate-50 to-slate-100 dark:from-sky-950/80 dark:via-slate-900 dark:to-slate-950 select-none">
@@ -117,7 +119,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                 {/* Privacy Pill (Top Left) */}
                 {privacyLabel && (
                     <div className="absolute top-2 left-2 z-10 flex items-center">
-                        <span className="font-sans text-[10px] font-semibold text-white bg-black/65 backdrop-blur-md border border-white/15 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+                        <span className="font-sans text-[10px] font-semibold text-white bg-black/65 backdrop-blur-md px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
                             <Lock className="w-2.5 h-2.5" />
                             <span>{privacyLabel}</span>
                         </span>
@@ -133,7 +135,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                         </span>
                     </div>
                 )}
-            </div>
+            </Link>
 
             {/* 2. Content Body - High-contrast typography & vibrant tags */}
             <div className="pt-2.5 px-0.5 flex flex-col justify-between flex-1 gap-2">
@@ -144,12 +146,18 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                         </span>
                     )}
 
-                    <h3
-                        className="text-sm sm:text-base font-semibold text-text group-hover:text-primary transition-colors line-clamp-1 leading-snug"
-                        title={community.name}
+                    <Link
+                        to="/community/$communityId"
+                        params={communityParams}
+                        className="block w-fit max-w-full rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
-                        {community.name}
-                    </h3>
+                        <h3
+                            className="text-sm sm:text-base font-semibold text-text line-clamp-1 leading-snug"
+                            title={community.name}
+                        >
+                            {community.name}
+                        </h3>
+                    </Link>
 
                     {/* Vibrant accent hashtags */}
                     {tagsList.length > 0 ? (
@@ -188,24 +196,24 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                         )}
                     </div>
 
-                    {/* Action Button: Tonal secondary pill so artwork stays hero, blue on hover */}
+                    {/* Action Button: Blue primary for Join, subtle emerald green for Joined */}
                     <div className="shrink-0">
                         {isJoined ? (
                             <button
                                 type="button"
                                 onClick={handleActionClick}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-text bg-surface-inner hover:bg-surface-active border border-border/90 dark:border-border/70 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 hover:bg-emerald-500/25 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
                                 title={t("community.joinedBadge")}
                             >
-                                <Check weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>{t("community.joinedButton")}</span>
+                                <span>{t("community.accessButton")}</span>
+                                <ArrowRight weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                         ) : (
                             <button
                                 type="button"
                                 disabled={isJoining}
                                 onClick={handleActionClick}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-text bg-surface-inner hover:bg-primary hover:text-white border border-border/90 dark:border-border/70 hover:border-primary disabled:opacity-60 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover disabled:opacity-60 rounded-full cursor-pointer shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
                                 <Plus weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t("community.join")}</span>
@@ -214,6 +222,6 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                     </div>
                 </div>
             </div>
-        </Link>
+        </div>
     );
 };

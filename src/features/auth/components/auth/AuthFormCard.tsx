@@ -193,7 +193,7 @@ export function AuthFormCard({
                                 autoComplete="email"
                                 spellCheck={false}
                                 required
-                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none text-sm text-text placeholder:text-text-faint transition-colors"
+                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-sm text-text placeholder:text-text-faint transition-colors"
                             />
                         </div>
                     </div>
@@ -217,7 +217,7 @@ export function AuthFormCard({
                                 disabled={isLoading}
                                 autoComplete="one-time-code"
                                 required
-                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-colors"
+                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-colors"
                             />
                         ) : (
                             <div className="relative flex items-center">
@@ -231,7 +231,7 @@ export function AuthFormCard({
                                     disabled={isLoading}
                                     autoComplete="one-time-code"
                                     required
-                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none text-sm font-mono text-text placeholder:text-text-faint transition-colors"
+                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-sm font-mono text-text placeholder:text-text-faint transition-colors"
                                 />
                             </div>
                         )}
@@ -267,7 +267,7 @@ export function AuthFormCard({
                             autoComplete={mode === "login" ? "current-password" : "new-password"}
                             required
                             leftIcon={<Lock className="w-4 h-4 text-text-faint" />}
-                            className="h-10 py-0 focus:border-primary focus:ring-2 focus:ring-primary/30"
+                            className="h-10 py-0 focus:border-primary"
                         />
 
                         {(mode === "register" || mode === "reset-password") && (
@@ -311,8 +311,8 @@ export function AuthFormCard({
                             leftIcon={<Lock className="w-4 h-4 text-text-faint" />}
                             className={
                                 isPasswordMatched || !formData.confirmPassword
-                                    ? "h-10 py-0 focus:border-primary focus:ring-2 focus:ring-primary/30"
-                                    : "h-10 py-0 border-rose-500/80 bg-rose-500/5 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30"
+                                    ? "h-10 py-0 focus:border-primary"
+                                    : "h-10 py-0 border-rose-500/80 bg-rose-500/5 focus:border-rose-500"
                             }
                         />
                     </div>

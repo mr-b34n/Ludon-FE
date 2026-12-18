@@ -150,6 +150,7 @@ export function useCreateLibraryGameMutation() {
         mutationFn: (data: CreateLibraryGameDto) => libraryGamesApi.create(data),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["library-games"] });
+            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.steamStatus });
         },
     });
 }
@@ -160,6 +161,7 @@ export function useSyncLibraryGameMutation() {
         mutationFn: (data: CreateLibraryGameDto) => libraryGamesApi.sync(data),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["library-games"] });
+            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.steamStatus });
         },
     });
 }
@@ -171,6 +173,7 @@ export function useUpdateLibraryGameMutation() {
             libraryGamesApi.update(id, data),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["library-games"] });
+            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.steamStatus });
         },
     });
 }
@@ -181,6 +184,7 @@ export function useDeleteLibraryGameMutation() {
         mutationFn: (id: string) => libraryGamesApi.delete(id),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["library-games"] });
+            void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.steamStatus });
         },
     });
 }

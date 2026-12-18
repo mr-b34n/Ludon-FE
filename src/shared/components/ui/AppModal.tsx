@@ -36,6 +36,14 @@ const maxWidthClasses = {
     "3xl": "max-w-3xl",
 };
 
+function isIconComponent(icon: AppModalProps["icon"]): icon is IconDefinition {
+    return (
+        !React.isValidElement(icon) &&
+        (typeof icon === "function" ||
+            (typeof icon === "object" && icon !== null && "$$typeof" in icon && "render" in icon))
+    );
+}
+
 export const AppModal: React.FC<AppModalProps> = ({
     isOpen,
     onClose,
@@ -178,10 +186,10 @@ export const AppModal: React.FC<AppModalProps> = ({
                     <div className="flex items-center gap-3 min-w-0">
                         {icon && (
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg ${iconBg}`}>
-                                {"iconName" in (icon as object) ? (
-                                    <FontAwesomeIcon icon={icon as IconDefinition} />
+                                {isIconComponent(icon) ? (
+                                    <FontAwesomeIcon icon={icon} />
                                 ) : (
-                                    icon as React.ReactNode
+                                    icon
                                 )}
                             </div>
                         )}

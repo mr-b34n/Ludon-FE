@@ -41,7 +41,7 @@ export const CommunityHubEventsView = ({
             {events.length === 0 ? (
                 <EmptyState
                     variant="dashed"
-                    icon={<FontAwesomeIcon icon={faCalendar} className="text-xl" />}
+                    icon={<FontAwesomeIcon icon={faCalendar} />}
                     title={t("hub.noEventsTitle", { defaultValue: "Chưa có sự kiện nào sắp tới" })}
                 />
             ) : (

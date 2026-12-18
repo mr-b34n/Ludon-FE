@@ -23,8 +23,8 @@ import { AppIcon } from "@/shared/components/ui/Icon";
 import { Spinner, UserAvatar } from "@/shared/components/ui";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
-import { getProfileCoverGradient, getStatusDotClass, getDisplayNameError } from "../utils/profileHelpers";
-import type { Badge, ProfileIdentity, ProfileStatus } from "../types";
+import { getProfileCoverGradient, getDisplayNameError } from "../utils/profileHelpers";
+import type { Badge, ProfileIdentity } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 
 interface ProfileHeroProps {
@@ -46,7 +46,6 @@ interface ProfileHeroProps {
     isFriendActionLoading?: boolean;
     onSelectCoverFile: (file: File) => void;
     onSelectAvatarFile: (file: File) => void;
-    onSaveIdentity?: (nextStatus?: ProfileStatus) => void;
     onOpenBadgeSelector?: () => void;
     isCustomizeMode?: boolean;
     onToggleCustomizeMode?: () => void;
@@ -65,15 +64,6 @@ interface ProfileHeroProps {
     joinedDate?: string;
     t: TranslateFn;
 }
-
-const STATUS_OPTIONS: { val: ProfileStatus; labelKey: string }[] = [
-    { val: "online", labelKey: "profile.statusOnline" },
-    { val: "in-game", labelKey: "profile.statusInGame" },
-    { val: "offline", labelKey: "profile.statusOffline" },
-];
-
-const statusCfg = (s: ProfileStatus) =>
-    STATUS_OPTIONS.find((o) => o.val === s) ?? STATUS_OPTIONS[0];
 
 export const ProfileHero = ({
     coverSrc,
@@ -94,7 +84,6 @@ export const ProfileHero = ({
     isFriendActionLoading = false,
     onSelectCoverFile,
     onSelectAvatarFile,
-    onSaveIdentity,
     onOpenBadgeSelector,
     isCustomizeMode,
     onToggleCustomizeMode,
@@ -157,7 +146,6 @@ export const ProfileHero = ({
 
     const [showFriendMenu, setShowFriendMenu] = useState(false);
     const [confirmFriendAction, setConfirmFriendAction] = useState<"unfriend" | "block" | null>(null);
-    const [isEditingStatus, setIsEditingStatus] = useState(false);
     const [failedCoverSrc, setFailedCoverSrc] = useState<string | null>(null);
     const coverLoadFailed = Boolean(coverSrc) && failedCoverSrc === coverSrc;
 
@@ -185,10 +173,6 @@ export const ProfileHero = ({
         showFriendMenu
     );
 
-    const statusMenuRef = useRef<HTMLDivElement>(null);
-    useClickOutside(statusMenuRef, () => setIsEditingStatus(false), isEditingStatus);
-
-    const cfg = statusCfg(identity.status);
     const fallbackGradient = getProfileCoverGradient(identity.name || identity.username);
 
     const hasLevelData = typeof identity.level === "number" && identity.level > 0 && typeof identity.currentXp === "number";
@@ -264,44 +248,6 @@ export const ProfileHero = ({
                                     />
                                 </label>
                             )}
-
-                            {/* Status Dot */}
-                            <div className="absolute bottom-1 right-1 z-30" ref={statusMenuRef}>
-                                <button
-                                    type="button"
-                                    onClick={() => isOwnProfile && setIsEditingStatus((v) => !v)}
-                                    className={`w-4 h-4 rounded-full ring-2 ring-black/80 ${getStatusDotClass(identity.status)} shadow-md flex items-center justify-center ${
-                                        isOwnProfile ? "cursor-pointer hover:scale-110 transition-transform" : "cursor-default"
-                                    }`}
-                                    aria-label={t(cfg.labelKey)}
-                                    title={isOwnProfile ? t("profile.statusClickToChange", { status: t(cfg.labelKey) }) : t(cfg.labelKey)}
-                                />
-
-                                {isEditingStatus && isOwnProfile && (
-                                    <div className="absolute bottom-full left-0 mb-2 w-40 bg-surface ring-1 ring-border-subtle rounded-xl p-1.5 z-50 flex flex-col gap-0.5 shadow-2xl animate-fade-in">
-                                        {STATUS_OPTIONS.map((s) => (
-                                            <button
-                                                key={s.val}
-                                                type="button"
-                                                onClick={() => {
-                                                    onIdentityChange({ status: s.val });
-                                                    setIsEditingStatus(false);
-                                                    onSaveIdentity?.(s.val);
-                                                }}
-                                                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-left cursor-pointer ${
-                                                    identity.status === s.val
-                                                        ? "bg-primary-soft text-primary font-bold"
-                                                        : "text-text hover:bg-surface-hover"
-                                                }`}
-                                            >
-                                                <span className={`w-2 h-2 rounded-full shrink-0 ${getStatusDotClass(s.val)}`} />
-                                                <span className="flex-1">{t(s.labelKey)}</span>
-                                                {identity.status === s.val && <Check weight="bold" className="size-3 text-primary ml-auto" />}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
                         </div>
 
                         {/* Identity Text Block */}

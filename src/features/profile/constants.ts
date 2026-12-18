@@ -1,4 +1,4 @@
-import { GameController as faGamepad, Crown as faCrown, Shield as faShieldHalved, Trophy as faTrophy, Fire as faFire, Clock as faClock, Medal as faMedal, Monitor as faDesktop, Headphones as faHeadphones, Cpu as faMicrochip, Mouse as faComputerMouse, Keyboard as faKeyboard, Microphone as faMicrophone, Stack as faLayerGroup, SpeakerHigh as faVolumeHigh, Television as faTv } from "@phosphor-icons/react";
+import { GameController as faGamepad, Crown as faCrown, Shield as faShieldHalved, Trophy as faTrophy, Fire as faFire, Clock as faClock, Medal as faMedal, Monitor as faDesktop, Headphones as faHeadphones, Cpu as faMicrochip, Mouse as faComputerMouse, Keyboard as faKeyboard, Microphone as faMicrophone, Stack as faLayerGroup, SpeakerHigh as faVolumeHigh, Television as faTv, Memory as faMemory, HardDrive as faHardDrive, Chair as faChair, Crosshair as faCrosshair } from "@phosphor-icons/react";
 import type {
     Badge, GearCategory, LibraryGame, FriendEntry, FriendRequest,
     GuestbookComment, ProfileIdentity, ProfileStatus, CommunityReputation, RecentActivityItem,
@@ -18,29 +18,37 @@ export const getBadgeCatalogue = (t: TranslateFn): Badge[] => [
 ];
 
 export const getGearCategories = (t: TranslateFn): GearCategory[] => [
-    { value: "CPU", label: t("profile.gear.cpu"), icon: faMicrochip, color: "text-sky-400" },
-    { value: "GPU", label: t("profile.gear.gpu"), icon: faTv, color: "text-emerald-400" },
-    { value: "Monitor", label: t("profile.gear.monitor"), icon: faDesktop, color: "text-amber-400" },
-    { value: "Mouse", label: t("profile.gear.mouse"), icon: faComputerMouse, color: "text-rose-400" },
-    { value: "Keyboard", label: t("profile.gear.keyboard"), icon: faKeyboard, color: "text-purple-400" },
-    { value: "Headphones", label: t("profile.gear.headphones"), icon: faHeadphones, color: "text-cyan-400" },
-    { value: "Microphone", label: t("profile.gear.microphone"), icon: faMicrophone, color: "text-teal-300" },
-    { value: "Mousepad", label: t("profile.gear.mousepad"), icon: faLayerGroup, color: "text-indigo-400" },
-    { value: "Audio / DAC", label: t("profile.gear.audioDac"), icon: faVolumeHigh, color: "text-pink-400" },
-    { value: "Controller / Other", label: t("profile.gear.controllerOther"), icon: faGamepad, color: "text-amber-300" },
+    { value: "CPU", label: t("profile.gear.cpu"), icon: faMicrochip, color: "text-sky-400", group: "core" },
+    { value: "GPU", label: t("profile.gear.gpu"), icon: faTv, color: "text-emerald-400", group: "core" },
+    { value: "RAM", label: t("profile.gear.ram", { defaultValue: "RAM" }), icon: faMemory, color: "text-indigo-400", group: "core" },
+    { value: "Storage", label: t("profile.gear.storage", { defaultValue: "Storage (SSD/NVMe)" }), icon: faHardDrive, color: "text-cyan-400", group: "core" },
+    { value: "Monitor", label: t("profile.gear.monitor"), icon: faDesktop, color: "text-amber-400", group: "core" },
+    { value: "Mouse", label: t("profile.gear.mouse"), icon: faComputerMouse, color: "text-rose-400", group: "peripherals" },
+    { value: "Keyboard", label: t("profile.gear.keyboard"), icon: faKeyboard, color: "text-purple-400", group: "peripherals" },
+    { value: "Headphones", label: t("profile.gear.headphones"), icon: faHeadphones, color: "text-cyan-400", group: "peripherals" },
+    { value: "Microphone", label: t("profile.gear.microphone"), icon: faMicrophone, color: "text-teal-300", group: "peripherals" },
+    { value: "Mousepad", label: t("profile.gear.mousepad"), icon: faLayerGroup, color: "text-indigo-400", group: "peripherals" },
+    { value: "Audio / DAC", label: t("profile.gear.audioDac"), icon: faVolumeHigh, color: "text-pink-400", group: "peripherals" },
+    { value: "DPI / Sens", label: t("profile.gear.dpiSens", { defaultValue: "DPI / Sensitivity" }), icon: faCrosshair, color: "text-amber-300", group: "other" },
+    { value: "Chair", label: t("profile.gear.chair", { defaultValue: "Chair" }), icon: faChair, color: "text-orange-400", group: "other" },
+    { value: "Controller / Other", label: t("profile.gear.controllerOther"), icon: faGamepad, color: "text-amber-300", group: "other" },
 ];
 
 export const GEAR_CATEGORIES: GearCategory[] = [
-    { value: "CPU", label: "CPU (Processor)", icon: faMicrochip, color: "text-sky-400" },
-    { value: "GPU", label: "GPU (Graphics Card)", icon: faTv, color: "text-emerald-400" },
-    { value: "Monitor", label: "Monitor (Display)", icon: faDesktop, color: "text-amber-400" },
-    { value: "Mouse", label: "Mouse (Gaming Mouse)", icon: faComputerMouse, color: "text-rose-400" },
-    { value: "Keyboard", label: "Keyboard", icon: faKeyboard, color: "text-purple-400" },
-    { value: "Headphones", label: "Headphones", icon: faHeadphones, color: "text-cyan-400" },
-    { value: "Microphone", label: "Microphone", icon: faMicrophone, color: "text-teal-300" },
-    { value: "Mousepad", label: "Mousepad", icon: faLayerGroup, color: "text-indigo-400" },
-    { value: "Audio / DAC", label: "Audio / Soundcard", icon: faVolumeHigh, color: "text-pink-400" },
-    { value: "Controller / Other", label: "Controller / Other", icon: faGamepad, color: "text-amber-300" },
+    { value: "CPU", label: "CPU (Processor)", icon: faMicrochip, color: "text-sky-400", group: "core" },
+    { value: "GPU", label: "GPU (Graphics Card)", icon: faTv, color: "text-emerald-400", group: "core" },
+    { value: "RAM", label: "RAM (Memory)", icon: faMemory, color: "text-indigo-400", group: "core" },
+    { value: "Storage", label: "Storage (SSD / NVMe)", icon: faHardDrive, color: "text-cyan-400", group: "core" },
+    { value: "Monitor", label: "Monitor (Display)", icon: faDesktop, color: "text-amber-400", group: "core" },
+    { value: "Mouse", label: "Mouse (Gaming Mouse)", icon: faComputerMouse, color: "text-rose-400", group: "peripherals" },
+    { value: "Keyboard", label: "Keyboard", icon: faKeyboard, color: "text-purple-400", group: "peripherals" },
+    { value: "Headphones", label: "Headphones", icon: faHeadphones, color: "text-cyan-400", group: "peripherals" },
+    { value: "Microphone", label: "Microphone", icon: faMicrophone, color: "text-teal-300", group: "peripherals" },
+    { value: "Mousepad", label: "Mousepad", icon: faLayerGroup, color: "text-indigo-400", group: "peripherals" },
+    { value: "Audio / DAC", label: "Audio / Soundcard", icon: faVolumeHigh, color: "text-pink-400", group: "peripherals" },
+    { value: "DPI / Sens", label: "DPI / Sensitivity", icon: faCrosshair, color: "text-amber-300", group: "other" },
+    { value: "Chair", label: "Chair", icon: faChair, color: "text-orange-400", group: "other" },
+    { value: "Controller / Other", label: "Controller / Other", icon: faGamepad, color: "text-amber-300", group: "other" },
 ];
 
 export const DEFAULT_GEAR: Record<string, string> = {};

@@ -34,15 +34,11 @@ export function SettingsSidebar({
     const desktopSections: SidebarNavSection<SettingsTab>[] = [
         {
             id: 'settings-nav',
-            items: tabs.map((tab) => {
-                const Icon = tab.icon;
-                return {
-                    id: tab.id,
-                    label: tab.label,
-                    description: tab.desc,
-                    icon: <Icon className="size-4" />,
-                };
-            }),
+            items: tabs.map((tab) => ({
+                id: tab.id,
+                label: tab.label,
+                description: tab.desc,
+            })),
         },
     ];
 
@@ -71,7 +67,7 @@ export function SettingsSidebar({
                     sections={desktopSections}
                     value={activeTab}
                     onChange={onTabChange}
-                    showChevron
+                    activeVariant="accent"
                     ariaLabel={t('settings.sidebar.desktopNavAria')}
                 />
             </aside>

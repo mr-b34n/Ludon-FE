@@ -191,7 +191,6 @@ export const CommunityManageReports = ({
     }, [reportsData, profilesMap, isVi, communityId, t]);
 
     const reportFilterItems = (["all", "pending", "resolved", "dismissed"] as const).map((mode) => {
-        const count = mode === "all" ? reports.length : reports.filter((r) => r.status === mode).length;
         const label =
             mode === "all"
                 ? t("hub.communitymanagemoderation_105")
@@ -203,8 +202,6 @@ export const CommunityManageReports = ({
         return {
             id: mode,
             label,
-            badge: count,
-            badgeDot: mode === "pending" && count > 0,
         };
     });
 
@@ -213,7 +210,7 @@ export const CommunityManageReports = ({
     return (
         <div className="w-full flex flex-col gap-5 animate-fade-in">
             {/* Header */}
-            <div className="flex flex-col gap-0.5 pb-3 border-b border-border/50">
+            <div className="flex flex-col gap-0.5 pb-1">
                 <h1 className="text-lg font-extrabold text-text">
                     {t("hub.manageReportsTitle")}
                 </h1>
@@ -240,15 +237,15 @@ export const CommunityManageReports = ({
                     {filteredReports.length === 0 ? (
                         <EmptyState
                             variant="inner"
-                            icon={<FontAwesomeIcon icon={faFlag} className="text-lg" />}
+                            icon={<FontAwesomeIcon icon={faFlag} />}
                             title={t("hub.noReportsFound")}
-                            className="py-12"
+                            className="py-12 border-0"
                         />
                     ) : (
                         filteredReports.map((report) => (
                             <div
                                 key={report.id}
-                                className="p-4 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-3"
+                                className="p-4 rounded-2xl bg-surface-inner/60 flex flex-col gap-3"
                             >
                                 <div className="flex items-center justify-between gap-2 text-xs">
                                     <div className="flex items-center gap-2">
@@ -305,12 +302,12 @@ export const CommunityManageReports = ({
                                 </div>
 
                                 {report.status === "pending" && (
-                                    <div className="flex items-center gap-2 pt-3 border-t border-border/40 flex-wrap">
+                                    <div className="flex items-center gap-2 pt-3 flex-wrap">
                                         <button
                                             type="button"
                                             disabled={actionLoadingId === report.id}
                                             onClick={() => handleResolve(report.id, "dismissed", t("hub.reportDismissNote"), "no_action")}
-                                            className="px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted hover:text-text transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                                            className="px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover text-xs font-semibold text-text-muted hover:text-text transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
                                         >
                                             <FontAwesomeIcon icon={faXmark} /> {t("hub.communitymanagemoderation_111")}
                                         </button>

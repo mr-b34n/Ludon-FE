@@ -346,7 +346,7 @@ export const CommunityList = () => {
             {activeTab === "joined" && !isLoggedIn ? (
                 <EmptyState
                     variant="inner"
-                    icon={<LogIn weight="bold" className="w-6 h-6" />}
+                    icon={<LogIn weight="bold" />}
                     title={t("community.loginRequiredJoinedTitle", { defaultValue: "Đăng nhập để xem cộng đồng đã tham gia" })}
                     description={t("community.loginRequiredJoinedDesc", { defaultValue: "Hãy đăng nhập tài khoản Ludon để theo dõi và truy cập nhanh các cộng đồng bạn đã tham gia." })}
                     action={
@@ -415,7 +415,7 @@ export const CommunityList = () => {
                 /* Empty / No Results State */
                 <EmptyState
                     variant="inner"
-                    icon={<Gamepad2 className="w-6 h-6" />}
+                    icon={<Gamepad2 />}
                     title={t('community.emptyTitle')}
                     description={t('community.emptyDesc')}
                     action={

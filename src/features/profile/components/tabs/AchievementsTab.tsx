@@ -78,7 +78,6 @@ export const AchievementsTab = ({ badges, t: propT }: AchievementsTabProps) => {
                     variant="inner"
                     className="py-10 px-6"
                     icon={<AppIcon icon={Trophy} />}
-                    iconClassName="bg-surface text-text-faint"
                     title={t("profile.empty.achievementsTitle")}
                     description={t("profile.empty.achievementsDesc")}
                 />

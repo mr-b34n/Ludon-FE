@@ -33,6 +33,7 @@ const BOLD_PREFERRED_ICONS = new Set([
     "Eraser",
     "Hash",
     "Link",
+    "LinuxLogo",
     "List",
     "ListBullets",
     "ListNumbers",

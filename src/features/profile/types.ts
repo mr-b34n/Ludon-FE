@@ -16,11 +16,14 @@ export interface Badge {
     unlocked?: boolean;
 }
 
+export type GearGroupId = "core" | "peripherals" | "other";
+
 export interface GearCategory {
     value: string;
     label: string;
     icon: IconDefinition;
     color: string;
+    group?: GearGroupId;
 }
 
 export interface LibraryGame {
@@ -46,6 +49,7 @@ export interface LibraryGame {
     skills?: { name: string; stars: number }[];
     ratingScore?: string;
     isFeatured?: boolean;
+    isSteamLive?: boolean;
 }
 
 export interface FriendEntry {

@@ -7,7 +7,13 @@ import {
     isMasteredLibraryGame,
     getLibrarySummaryStats,
     filterAndSortProfileLibraryGames,
+    sanitizeGearRecord,
+    findGearDuplicateKey,
+    groupGearEntries,
+    formatGearLoadoutText,
+    MAX_GEAR_ITEMS,
 } from "./profileHelpers";
+import { GEAR_CATEGORIES } from "../constants";
 import type { LibraryGame } from "../types";
 
 describe("profileHelpers", () => {
@@ -108,6 +114,61 @@ describe("profileHelpers", () => {
             expect(
                 filterAndSortProfileLibraryGames(games, { sort: "completion", excludeId: "2" }).map((g) => g.id)
             ).toEqual(["3", "1"]);
+        });
+    });
+
+    describe("battlestation gear helpers", () => {
+        it("sanitizes empty values, trims keys/values, deduplicates case-insensitively, and enforces max 20 items", () => {
+            const raw: Record<string, string> = {
+                "  CPU  ": "  Ryzen 7 7800X3D ",
+                cpu: "Duplicate ignored",
+                EmptyVal: "   ",
+                "   ": "Missing key",
+            };
+            for (let i = 1; i <= 25; i++) {
+                raw[`Custom_${i}`] = `Item ${i}`;
+            }
+
+            const cleaned = sanitizeGearRecord(raw);
+            expect(cleaned.CPU).toBe("Ryzen 7 7800X3D");
+            expect(cleaned.cpu).toBeUndefined();
+            expect(cleaned.EmptyVal).toBeUndefined();
+            expect(Object.keys(cleaned)).toHaveLength(MAX_GEAR_ITEMS);
+        });
+
+        it("detects case-insensitive duplicate keys", () => {
+            const gear = { Mouse: "Logitech G Pro X Superlight 2", "DPI / Sens": "800 DPI" };
+            expect(findGearDuplicateKey(gear, " mouse ")).toBe("Mouse");
+            expect(findGearDuplicateKey(gear, "Keyboard")).toBeNull();
+        });
+
+        it("groups presets and arbitrary custom keys in display order and formats copy text", () => {
+            const gear = {
+                "Desk Mat": "Artisan Hayate Otsu XSoft",
+                GPU: "NVIDIA GeForce RTX 4080 Super Founders Edition",
+                Mouse: "WLMOUSE Beast X 8K",
+                Empty: "   ",
+            };
+            const groups = groupGearEntries(gear, GEAR_CATEGORIES);
+
+            expect(groups.map((g) => g.id)).toEqual(["core", "peripherals", "other"]);
+            expect(groups[0].entries[0].shortLabel).toBe("GPU");
+            expect(groups[1].entries[0].shortLabel).toBe("Mouse");
+            expect(groups[2].entries[0].key).toBe("Desk Mat");
+
+            const formatted = formatGearLoadoutText(
+                groups,
+                {
+                    core: "Core Rig",
+                    peripherals: "Peripherals & Audio",
+                    other: "Config & Custom",
+                },
+                "Kuro — Battlestation Loadout",
+            );
+            expect(formatted).toContain("[Core Rig]");
+            expect(formatted).toContain("• GPU: NVIDIA GeForce RTX 4080 Super Founders Edition");
+            expect(formatted).toContain("[Config & Custom]");
+            expect(formatted).toContain("• Desk Mat: Artisan Hayate Otsu XSoft");
         });
     });
 });

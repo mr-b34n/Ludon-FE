@@ -1,9 +1,4 @@
-import {
-    Monitor,
-    Moon,
-    Sun,
-    CheckCircle as CheckCircle2,
-} from '@phosphor-icons/react';
+import { CheckCircle as CheckCircle2 } from '@phosphor-icons/react';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 import { ENABLE_LANGUAGE_SWITCH } from '@/shared/store/useThemeStore';
 import { SectionHeader } from '@/shared/components/ui';
@@ -31,7 +26,6 @@ export function GeneralSettingsTab({
             id: 'auto' as const,
             label: t('settings.general.autoMode'),
             shortDesc: `${t('settings.general.autoModeShortDesc')} (${theme === 'dark' ? t('settings.general.darkShort') : t('settings.general.lightShort')})`,
-            icon: Monitor,
             preview: (
                 <div className="w-full h-22 rounded-xl overflow-hidden flex shadow-md relative select-none">
                     <div className="w-1/2 h-full bg-[#050607] p-2.5 flex flex-col justify-between">
@@ -61,7 +55,6 @@ export function GeneralSettingsTab({
             id: 'dark' as const,
             label: t('settings.general.darkMode', { defaultValue: 'Chế độ tối (Dark)' }),
             shortDesc: t('settings.general.darkModeShortDesc', { defaultValue: 'Bảo vệ mắt, tối ưu ban đêm' }),
-            icon: Moon,
             preview: (
                 <div className="w-full h-22 rounded-xl overflow-hidden bg-[#000000] p-2.5 flex flex-col justify-between shadow-md select-none">
                     <div className="flex items-center justify-between">
@@ -82,7 +75,6 @@ export function GeneralSettingsTab({
             id: 'light' as const,
             label: t('settings.general.lightMode', { defaultValue: 'Chế độ sáng (Light)' }),
             shortDesc: t('settings.general.lightModeShortDesc', { defaultValue: 'Giao diện truyền thống ban ngày' }),
-            icon: Sun,
             preview: (
                 <div className="w-full h-22 rounded-xl overflow-hidden bg-[#F8FAFC] p-2.5 flex flex-col justify-between shadow-md select-none border border-slate-200">
                     <div className="flex items-center justify-between">
@@ -113,7 +105,6 @@ export function GeneralSettingsTab({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     {themeOptions.map((opt) => {
                         const isSelected = themeMode === opt.id;
-                        const Icon = opt.icon;
 
                         return (
                             <button
@@ -133,16 +124,8 @@ export function GeneralSettingsTab({
                                 {opt.preview}
 
                                 <div className="space-y-1 w-full pt-1">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <Icon className={cn("size-4", isSelected ? "text-primary" : "text-text-muted")} />
-                                            <span className={cn("text-xs font-bold", isSelected ? "text-text" : "text-text-muted group-hover:text-text")}>
-                                                {opt.label}
-                                            </span>
-                                        </div>
-                                        {isSelected && (
-                                            <CheckCircle2 className="size-4 text-primary shrink-0" />
-                                        )}
+                                    <div className={cn("text-xs font-bold", isSelected ? "text-text" : "text-text-muted group-hover:text-text")}>
+                                        {opt.label}
                                     </div>
                                     <p className="text-[11px] text-text-muted leading-relaxed">
                                         {opt.shortDesc}
@@ -163,40 +146,6 @@ export function GeneralSettingsTab({
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {/* Vietnamese */}
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (language !== 'vi') onToggleLanguage();
-                        }}
-                        className={cn(
-                            "p-4 rounded-2xl flex items-center justify-between transition-all duration-150 cursor-pointer text-left select-none",
-                            language === 'vi'
-                                ? "bg-surface-inner ring-2 ring-primary text-text shadow-lg shadow-primary/10"
-                                : "bg-surface-inner/80 hover:bg-surface-hover text-text-muted hover:text-text shadow-sm"
-                        )}
-                    >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                            <span className="text-2xl drop-shadow-xs">🇻🇳</span>
-                            <div className="min-w-0">
-                                <div className={cn("text-xs font-bold", language === 'vi' ? "text-text" : "text-text-muted")}>
-                                    {t('settings.general.langVi', { defaultValue: 'Tiếng Việt' })}
-                                </div>
-                                <div className="text-[11px] text-text-muted mt-0.5">
-                                    {t('settings.general.langViDesc', { defaultValue: 'Vietnamese (Mặc định)' })}
-                                </div>
-                            </div>
-                        </div>
-
-                        {language === 'vi' ? (
-                            <CheckCircle2 className="size-5 text-primary shrink-0" />
-                        ) : (
-                            <span className="text-[11px] font-semibold text-text-muted px-2.5 py-1 rounded-lg bg-surface hover:text-text">
-                                {t('settings.general.selectLang', { defaultValue: 'Chọn' })}
-                            </span>
-                        )}
-                    </button>
-
                     {/* English */}
                     <button
                         type="button"
@@ -210,15 +159,12 @@ export function GeneralSettingsTab({
                                 : "bg-surface-inner/80 hover:bg-surface-hover text-text-muted hover:text-text shadow-sm"
                         )}
                     >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                            <span className="text-2xl drop-shadow-xs">🇺🇸</span>
-                            <div className="min-w-0">
-                                <div className={cn("text-xs font-bold", language === 'en' ? "text-text" : "text-text-muted")}>
-                                    {t('settings.general.langEn', { defaultValue: 'English' })}
-                                </div>
-                                <div className="text-[11px] text-text-muted mt-0.5">
-                                    {t('settings.general.langEnDesc', { defaultValue: 'English (Quốc tế)' })}
-                                </div>
+                        <div className="min-w-0">
+                            <div className={cn("text-xs font-bold", language === 'en' ? "text-text" : "text-text-muted")}>
+                                {t('settings.general.langEn', { defaultValue: 'English' })}
+                            </div>
+                            <div className="text-[11px] text-text-muted mt-0.5">
+                                {t('settings.general.langEnDesc', { defaultValue: 'English (Quốc tế)' })}
                             </div>
                         </div>
 

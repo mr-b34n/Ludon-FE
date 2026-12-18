@@ -205,10 +205,10 @@ export const CommunityManageRules = ({
             {/* Toast Feedback */}
             {toastMessage && (
                 <div
-                    className={`p-3 border rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs ${
+                    className={`p-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs ${
                         toastIsError
-                            ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
-                            : "bg-primary/10 border-primary/30 text-primary"
+                            ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                            : "bg-primary/10 text-primary"
                     }`}
                 >
                     <div className="flex items-center gap-2">
@@ -226,7 +226,7 @@ export const CommunityManageRules = ({
             )}
 
             {/* HEADER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
                 <div>
                     <h2 className="text-lg font-extrabold text-text">
                         {t("hub.manageRulesTitle")}
@@ -263,7 +263,7 @@ export const CommunityManageRules = ({
                                 setIsAddingNew(true);
                                 setEditingRuleId(null);
                             }}
-                            className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                             <FontAwesomeIcon icon={faPlus} className="text-xs" />
                             <span>{t('hub.communitymanagerules_185')}</span>
@@ -281,10 +281,10 @@ export const CommunityManageRules = ({
                     return (
                         <div
                             key={rule.id}
-                            className={`p-4 rounded-2xl border transition-colors ${
+                            className={`p-4 rounded-2xl transition-colors ${
                                 isEditing
-                                    ? "bg-surface border-primary/60 shadow-lg"
-                                    : "bg-surface-inner/60 hover:bg-surface-inner border-border/60"
+                                    ? "bg-surface shadow-lg"
+                                    : "bg-surface-inner/60 hover:bg-surface-inner"
                             }`}
                         >
                             {isEditing ? (
@@ -307,7 +307,7 @@ export const CommunityManageRules = ({
                                                 }
                                             }}
                                             placeholder={t('hub.communitymanagerules_186')}
-                                            className="flex-1 h-9 px-3 rounded-xl bg-surface-inner border border-border/70 text-xs font-semibold text-text focus:outline-none focus:border-primary/70"
+                                            className="flex-1 h-9 px-3 rounded-xl bg-surface-inner text-xs font-semibold text-text focus:outline-none focus:ring-2 focus:ring-primary/50"
                                         />
                                     </div>
 
@@ -316,14 +316,14 @@ export const CommunityManageRules = ({
                                         onChange={(e) => setEditDescription(e.target.value)}
                                         rows={2}
                                         placeholder={t('hub.communitymanagerules_187')}
-                                        className="w-full p-3 rounded-xl bg-surface-inner border border-border/70 text-xs text-text-muted focus:outline-none focus:border-primary/70 resize-none"
+                                        className="w-full p-3 rounded-xl bg-surface-inner text-xs text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
                                     />
 
                                     <div className="flex items-center justify-end gap-2">
                                         <button
                                             type="button"
                                             onClick={cancelEditing}
-                                            className="px-3.5 py-1.5 rounded-xl bg-surface-inner hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted cursor-pointer transition-colors"
+                                            className="px-3.5 py-1.5 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text-muted cursor-pointer transition-colors"
                                         >
                                             {t('hub.communitymanagerules_188')}
                                         </button>
@@ -404,7 +404,7 @@ export const CommunityManageRules = ({
 
                 {/* INLINE ADD NEW RULE FORM */}
                 {isAddingNew && (
-                    <div className="p-4 rounded-2xl border border-primary/50 bg-surface-inner flex flex-col gap-3 animate-fade-in shadow-md">
+                    <div className="p-4 rounded-2xl bg-surface-inner flex flex-col gap-3 animate-fade-in shadow-md">
                         <div className="flex items-center gap-2.5">
                             <span className="text-sm font-extrabold text-primary tabular-nums">
                                 {String(rules.length + 1).padStart(2, "0")}
@@ -422,7 +422,7 @@ export const CommunityManageRules = ({
                                     }
                                 }}
                                 placeholder={t('hub.communitymanagerules_194')}
-                                className="flex-1 h-9 px-3 rounded-xl bg-surface border border-border/70 text-xs font-semibold text-text focus:outline-none focus:border-primary/70"
+                                className="flex-1 h-9 px-3 rounded-xl bg-surface text-xs font-semibold text-text focus:outline-none focus:ring-2 focus:ring-primary/50"
                                 autoFocus
                             />
                         </div>
@@ -432,14 +432,14 @@ export const CommunityManageRules = ({
                             onChange={(e) => setNewDescription(e.target.value)}
                             rows={2}
                             placeholder={t('hub.communitymanagerules_195')}
-                            className="w-full p-3 rounded-xl bg-surface border border-border/70 text-xs text-text-muted focus:outline-none focus:border-primary/70 resize-none"
+                            className="w-full p-3 rounded-xl bg-surface text-xs text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
                         />
 
                         <div className="flex items-center justify-end gap-2">
                             <button
                                 type="button"
                                 onClick={() => setIsAddingNew(false)}
-                                className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted cursor-pointer transition-colors"
+                                className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover text-xs font-semibold text-text-muted cursor-pointer transition-colors"
                             >
                                 {t('hub.communitymanagerules_196')}
                             </button>
@@ -457,7 +457,7 @@ export const CommunityManageRules = ({
             </div>
 
             {/* Information Notice */}
-            <div className="p-3.5 bg-surface-inner/40 border border-border/50 rounded-2xl text-xs text-text-faint flex items-start gap-2.5">
+            <div className="p-3.5 bg-surface-inner/40 rounded-2xl text-xs text-text-faint flex items-start gap-2.5">
                 <FontAwesomeIcon icon={faCircleInfo} className="text-primary mt-0.5 text-xs shrink-0" />
                 <p className="leading-relaxed">
                     {t('hub.communitymanagerules_198')}

@@ -1,8 +1,15 @@
+import type { PostType } from "@/shared/api/types/post.types";
+
 export const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export interface PostDraftData {
+    postType: PostType;
     title: string;
     content: string;
+    linkUrl: string;
+    pollOptions: string[];
+    pollAllowMultiple: boolean;
+    pollDurationHours: number | null;
     tags: string[];
     communityId: string | number | null;
     allowComments: boolean;
@@ -48,11 +55,21 @@ export function getReplyDraftKey(
     return `draft_reply_${normalizeKeyPart(userId)}_${normalizeKeyPart(postId)}_${normalizeKeyPart(parentCommentId)}`;
 }
 
-export function hasPostDraftContent(draft: Pick<PostDraftData, "title" | "content" | "tags">): boolean {
+export function hasPostDraftContent(
+    draft: Pick<PostDraftData, "title" | "content" | "tags"> &
+        Partial<Pick<PostDraftData, "linkUrl" | "pollOptions">>
+): boolean {
+    const hasLink = Boolean(draft.linkUrl && draft.linkUrl.trim().length > 0);
+    const hasPollOptions = Boolean(
+        Array.isArray(draft.pollOptions) &&
+            draft.pollOptions.some((opt) => typeof opt === "string" && opt.trim().length > 0)
+    );
     return Boolean(
         draft.title.trim().length > 0 ||
         draft.content.trim().length > 0 ||
-        (Array.isArray(draft.tags) && draft.tags.length > 0)
+        (Array.isArray(draft.tags) && draft.tags.length > 0) ||
+        hasLink ||
+        hasPollOptions
     );
 }
 
@@ -103,9 +120,25 @@ export function loadPostDraft(
             store.removeItem(key);
             return null;
         }
+        const validType: PostType =
+            parsed.postType === "poll" || parsed.postType === "link" ? parsed.postType : "standard";
+        const parsedOptions = Array.isArray(parsed.pollOptions)
+            ? parsed.pollOptions.filter((o): o is string => typeof o === "string").slice(0, 6)
+            : [];
+        while (parsedOptions.length < 2) {
+            parsedOptions.push("");
+        }
         return {
+            postType: validType,
             title: typeof parsed.title === "string" ? parsed.title : "",
             content: typeof parsed.content === "string" ? parsed.content : "",
+            linkUrl: typeof parsed.linkUrl === "string" ? parsed.linkUrl : "",
+            pollOptions: parsedOptions,
+            pollAllowMultiple: typeof parsed.pollAllowMultiple === "boolean" ? parsed.pollAllowMultiple : false,
+            pollDurationHours:
+                parsed.pollDurationHours === null || typeof parsed.pollDurationHours === "number"
+                    ? parsed.pollDurationHours
+                    : 72,
             tags: Array.isArray(parsed.tags) ? parsed.tags.filter((t): t is string => typeof t === "string") : [],
             communityId:
                 typeof parsed.communityId === "string" || typeof parsed.communityId === "number"

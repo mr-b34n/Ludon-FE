@@ -82,7 +82,7 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
         timeAgo: dto.createdAt ? new Date(dto.createdAt).toLocaleDateString("en-US") : translate("time.justNow"),
         timestamp: dto.createdAt ? new Date(dto.createdAt).getTime() : Date.now(),
         createdAt: dto.createdAt,
-        isBookmarked: dto.isBookmarked ?? false,
+        isBookmarked: typeof dto.isBookmarked === "boolean" ? dto.isBookmarked : undefined,
         privacy: "public" as const,
     };
 }

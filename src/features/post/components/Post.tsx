@@ -23,6 +23,10 @@ import {
     type PostTitleProps,
     PostContent,
     type PostContentProps,
+    PostLinkEmbed,
+    type PostLinkEmbedProps,
+    PostPoll,
+    type PostPollProps,
     PostMedia,
     type PostMediaProps,
     PostTags,
@@ -39,6 +43,10 @@ export {
     type PostTitleProps,
     PostContent,
     type PostContentProps,
+    PostLinkEmbed,
+    type PostLinkEmbedProps,
+    PostPoll,
+    type PostPollProps,
     PostMedia,
     type PostMediaProps,
     PostTags,
@@ -332,9 +340,9 @@ const PostComponent = ({
                 }
             `}
         >
-            {/* Hover Background Layer (scales up smoothly on hover like YouTube cards) */}
+            {/* Hover Background Layer */}
             {!isDetailView && (
-                <div className="absolute inset-0 pointer-events-none rounded-2xl bg-slate-900/[0.025] dark:bg-white/[0.08] opacity-0 scale-98 dark:scale-95 transition-[opacity,transform] duration-200 ease-out group-hover:opacity-100 group-hover:scale-100 motion-reduce:transition-opacity z-0" />
+                <div className="pointer-events-none absolute inset-0 z-0 rounded-2xl bg-slate-900/[0.025] opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 dark:bg-white/[0.08]" />
             )}
 
             <div className="relative z-10 w-full flex flex-col">
@@ -389,13 +397,29 @@ const PostComponent = ({
                     t={t}
                 />
 
-                {/* 2. Title (18–20px / 700 / max 2 lines) */}
-                <PostTitle
-                    title={post.title}
-                    isDetailView={isDetailView}
-                    isSpoiler={post.isSpoiler}
-                    isNsfw={effectiveIsNsfw}
-                />
+                {/* 2. Title + Poll (merged for poll posts) */}
+                {post.type === "poll" && post.poll ? (
+                    <PostPoll
+                        postId={post.id}
+                        poll={post.poll}
+                        title={post.title}
+                        isDetailView={isDetailView}
+                        isSpoiler={post.isSpoiler}
+                        isNsfw={effectiveIsNsfw}
+                        locked={Boolean(post.locked)}
+                        onPollChange={(nextPoll) => {
+                            usePostsStore.getState().updatePost(post.id, { poll: nextPoll });
+                            onEdit?.(post.id, { poll: nextPoll });
+                        }}
+                    />
+                ) : (
+                    <PostTitle
+                        title={post.title}
+                        isDetailView={isDetailView}
+                        isSpoiler={post.isSpoiler}
+                        isNsfw={effectiveIsNsfw}
+                    />
+                )}
 
                 {/* 3. Content (14–15px / 1.5 leading / max 3–5 lines / ...more) */}
                 <PostContent
@@ -411,6 +435,20 @@ const PostComponent = ({
                         setIsContentExpanded(false);
                     }}
                 />
+
+                {/* 3.5 Link / Clip Embed */}
+                {post.type === "link" && post.linkUrl && (
+                    <PostLinkEmbed
+                        url={post.linkUrl}
+                        isSpoiler={post.isSpoiler}
+                        isNsfw={effectiveIsNsfw}
+                        isRevealed={isRevealed}
+                        onRevealWarning={(e) => {
+                            e.stopPropagation();
+                            setRevealedSig(warningSig);
+                        }}
+                    />
+                )}
 
                 {/* 4. Media (1 ảnh full width, 2 ảnh 50/50, 3+ gallery, radius 8–10px) */}
                 <PostMedia
@@ -509,8 +547,10 @@ const PostComponent = ({
 
             {showEditModal && (
                 <EditPostModal
+                    postType={post.type ?? "standard"}
                     initialTitle={post.title}
                     initialContent={post.content}
+                    initialLinkUrl={post.linkUrl ?? ""}
                     initialAttachments={post}
                     initialPrivacy={post.privacy}
                     initialAllowComments={post.allowComments !== false}

@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { Chat as faComment, PushPin as faThumbtack, Warning as faTriangleExclamation, EyeSlash as faEyeSlash } from "@phosphor-icons/react";
-import type { PostData } from "../types";
+import { type PostData, type PostType } from "../types";
 import { postToEditableAttachments, prepareAttachmentsForSave, revokeAttachmentUrls, type EditableAttachment } from "../helpers/postAttachments";
+import { parsePostLink } from "../helpers/parsePostLink";
 import { AttachmentPicker } from "./AttachmentPicker";
+import { PostLinkEmbed } from "./post/PostLinkEmbed";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useHotkeys } from "@/shared/hooks/useHotkeys";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -11,6 +13,8 @@ import { toast } from "@/shared/store/useToastStore";
 import { AppModal, RichTextEditor, SettingRow, Switch } from "@/shared/components/ui";
 
 export interface EditPostModalProps {
+    postType?: PostType;
+    initialLinkUrl?: string;
     initialTitle: string;
     initialContent: string;
     initialAttachments?: Partial<Pick<PostData, "images">> | PostData;
@@ -23,6 +27,7 @@ export interface EditPostModalProps {
     onSave: (data: {
         title: string;
         content: string;
+        linkUrl?: string;
         images?: string[];
         privacy?: "public" | "friends" | "private";
         allowComments?: boolean;
@@ -33,6 +38,8 @@ export interface EditPostModalProps {
 }
 
 export const EditPostModal = ({
+    postType = "standard",
+    initialLinkUrl = "",
     initialTitle,
     initialContent,
     initialAttachments,
@@ -48,6 +55,7 @@ export const EditPostModal = ({
     const isAdmin = useAuthStore((state) => state.user?.role === "admin");
     const [title, setTitle] = useState(initialTitle);
     const [content, setContent] = useState(initialContent);
+    const [linkUrl, setLinkUrl] = useState(initialLinkUrl);
     const [attachments, setAttachments] = useState<EditableAttachment[]>(() =>
         initialAttachments ? postToEditableAttachments(initialAttachments) : []
     );
@@ -61,9 +69,23 @@ export const EditPostModal = ({
 
     const titleLen = title.trim().length;
     const contentLen = content.trim().length;
-    const isTitleValid = titleLen === 0 || (titleLen >= 6 && titleLen <= 200);
-    const isContentValid = (contentLen >= 6 || (contentLen === 0 && attachments.length > 0)) && contentLen <= 10000;
-    const canSave = isTitleValid && isContentValid && (titleLen > 0 || contentLen > 0 || attachments.length > 0) && !isSaving;
+    const isPollPost = postType === "poll";
+    const isTypedPost = postType === "poll" || postType === "link";
+    const parsedLink = postType === "link" ? parsePostLink(linkUrl) : null;
+    const isTitleValid = isPollPost
+        ? titleLen >= 1 && titleLen <= 200
+        : postType === "link"
+          ? titleLen <= 200
+          : titleLen === 0 || (titleLen >= 6 && titleLen <= 200);
+    const isContentValid = isTypedPost
+        ? contentLen <= 10000
+        : contentLen >= 10 && contentLen <= 10000;
+    const isLinkValid = postType !== "link" || parsedLink !== null;
+    const canSave =
+        isTitleValid &&
+        isContentValid &&
+        isLinkValid &&
+        !isSaving;
 
     const handleSave = async () => {
         if (!canSave || isSavingRef.current) return;
@@ -75,6 +97,7 @@ export const EditPostModal = ({
             const result = await onSave({
                 title: title.trim(),
                 content: content.trim(),
+                ...(postType === "link" && parsedLink ? { linkUrl: parsedLink.url } : {}),
                 images,
                 privacy,
                 allowComments,
@@ -147,6 +170,24 @@ export const EditPostModal = ({
                     </div>
                 }
             >
+                    {isTypedPost && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-surface-hover/40 px-3.5 py-2 text-xs">
+                            <span className="font-semibold text-text">
+                                {t("post.editTypeLabel", { defaultValue: "Post type:" })}{" "}
+                                <span className="text-primary">
+                                    {t(`feed.postType.${postType}`, { defaultValue: postType })}
+                                </span>
+                            </span>
+                            {postType === "poll" && (
+                                <span className="text-[11px] text-text-muted">
+                                    {t("post.editPollOptionsImmutable", {
+                                        defaultValue: "Poll options cannot be changed after publishing.",
+                                    })}
+                                </span>
+                            )}
+                        </div>
+                    )}
+
                     <div className="flex flex-col gap-2">
                         <label htmlFor="edit-post-title" className="text-sm font-semibold text-text">
                             {t('feed.postTitle')}
@@ -162,7 +203,13 @@ export const EditPostModal = ({
                             placeholder={t('feed.postTitle')}
                             className="w-full h-10 px-4 bg-surface-hover border border-border rounded-xl text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all"
                         />
-                        {title.trim().length > 0 && title.trim().length < 6 && (
+                        {isPollPost && title.trim().length === 0 && (
+                            <p className="text-xs text-amber-500 font-medium flex items-center gap-1.5 mt-0.5">
+                                <FontAwesomeIcon icon={faTriangleExclamation} />
+                                <span>{t("feed.titleRequiredError", { defaultValue: "Title is required for this post type." })}</span>
+                            </p>
+                        )}
+                        {postType === "standard" && title.trim().length > 0 && title.trim().length < 6 && (
                             <p className="text-xs text-amber-500 font-medium flex items-center gap-1.5 mt-0.5">
                                 <FontAwesomeIcon icon={faTriangleExclamation} />
                                 <span>{t('feed.titleMinLenError', { min: 6, current: title.trim().length })}</span>
@@ -176,6 +223,30 @@ export const EditPostModal = ({
                         )}
                     </div>
 
+                    {postType === "link" && (
+                        <div className="flex flex-col gap-2">
+                            <label htmlFor="edit-post-link" className="text-sm font-semibold text-text">
+                                {t("feed.link.urlLabel", { defaultValue: "Link URL" })}
+                            </label>
+                            <input
+                                id="edit-post-link"
+                                type="url"
+                                value={linkUrl}
+                                maxLength={2048}
+                                onChange={(e) => setLinkUrl(e.target.value)}
+                                placeholder={t("feed.link.urlPlaceholder", { defaultValue: "https://..." })}
+                                className="w-full h-10 px-4 bg-surface-hover border border-border rounded-xl text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all"
+                            />
+                            {!parsedLink && (
+                                <p className="text-xs text-amber-500 font-medium flex items-center gap-1.5 mt-0.5">
+                                    <FontAwesomeIcon icon={faTriangleExclamation} />
+                                    <span>{t("feed.link.invalidUrl", { defaultValue: "Enter a valid http(s) URL." })}</span>
+                                </p>
+                            )}
+                            {parsedLink && <PostLinkEmbed url={parsedLink.url} compact />}
+                        </div>
+                    )}
+
                     <div className="flex flex-col gap-2">
                         <label htmlFor="edit-post-content" className="text-sm font-semibold text-text">
                             {t('feed.whatOnMind')}
@@ -186,10 +257,10 @@ export const EditPostModal = ({
                             placeholder={t('feed.whatOnMind')}
                             minHeight="140px"
                         />
-                        {content.trim().length > 0 && content.trim().length < 6 && attachments.length === 0 && (
+                        {!isTypedPost && content.trim().length > 0 && content.trim().length < 10 && (
                             <p className="text-xs text-amber-500 font-medium flex items-center gap-1.5 mt-0.5">
                                 <FontAwesomeIcon icon={faTriangleExclamation} />
-                                <span>{t('feed.contentMinLenError', { min: 6, current: content.trim().length })}</span>
+                                <span>{t('feed.contentMinLenError', { min: 10, current: content.trim().length })}</span>
                             </p>
                         )}
                         {content.trim().length > 10000 && (

@@ -38,7 +38,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
                     type={visible ? "text" : "password"}
                     disabled={disabled}
                     className={cn(
-                        "w-full rounded-xl bg-surface-inner border border-border/60 py-2.5 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-primary/60 transition-colors disabled:opacity-50",
+                        "w-full rounded-xl bg-surface-inner border border-border/60 py-2.5 text-sm text-text placeholder:text-text-faint outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus:border-primary/60 transition-colors disabled:opacity-50",
                         leftIcon ? "pl-10 pr-10" : "pl-3.5 pr-10",
                         className
                     )}

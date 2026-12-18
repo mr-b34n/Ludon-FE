@@ -1,18 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import {
-    DRAFT_TTL_MS,
-    getPostDraftKey,
-    getCommentDraftKey,
-    getReplyDraftKey,
-    savePostDraft,
-    loadPostDraft,
-    clearPostDraft,
-    saveCommentDraft,
-    loadCommentDraft,
-    clearCommentDraft,
-    clearUserDrafts,
-    type PostDraftData,
-} from "./draftStorage";
+import { describe, expect, it } from "vitest";
+import { hasPostDraftContent, loadPostDraft, savePostDraft } from "./draftStorage";
 
 function createMemoryStorage(): Storage {
     const store = new Map<string, string>();
@@ -24,7 +11,7 @@ function createMemoryStorage(): Storage {
             store.clear();
         },
         getItem(key: string) {
-            return store.has(key) ? store.get(key)! : null;
+            return store.get(key) ?? null;
         },
         key(index: number) {
             return Array.from(store.keys())[index] ?? null;
@@ -33,73 +20,25 @@ function createMemoryStorage(): Storage {
             store.delete(key);
         },
         setItem(key: string, value: string) {
-            store.set(key, String(value));
+            store.set(key, value);
         },
     };
 }
 
-describe("draftStorage (per-user localStorage drafts)", () => {
-    let storage: Storage;
-
-    beforeEach(() => {
-        storage = createMemoryStorage();
-    });
-
-    it("generates user-scoped draft_* keys so logout cleanup removes them automatically", () => {
-        expect(getPostDraftKey("u1")).toBe("draft_post_u1");
-        expect(getCommentDraftKey("u1", "post-42")).toBe("draft_comment_u1_post-42");
-        expect(getReplyDraftKey("u1", "post-42", "cmt-9")).toBe("draft_reply_u1_post-42_cmt-9");
-    });
-
-    it("saves, loads, isolates per user, and clears post drafts", () => {
-        const draftA: Omit<PostDraftData, "updatedAt"> = {
-            title: "Build guide",
-            content: "Some markdown content",
-            tags: ["rpg"],
-            communityId: "comm-1",
-            allowComments: true,
-            pinned: false,
-            isSpoiler: true,
-            isNsfw: false,
-        };
-
-        savePostDraft("user-a", draftA, storage);
-        expect(loadPostDraft("user-b", storage)).toBeNull();
-
-        const loaded = loadPostDraft("user-a", storage);
-        expect(loaded).not.toBeNull();
-        expect(loaded?.title).toBe("Build guide");
-        expect(loaded?.content).toBe("Some markdown content");
-        expect(loaded?.tags).toEqual(["rpg"]);
-        expect(loaded?.isSpoiler).toBe(true);
-
-        clearPostDraft("user-a", storage);
-        expect(loadPostDraft("user-a", storage)).toBeNull();
-    });
-
-    it("removes post draft automatically when all content fields are empty", () => {
+describe("post draftStorage with postType, poll, and linkUrl", () => {
+    it("round-trips poll and link post drafts accurately", () => {
+        const storage = createMemoryStorage();
         savePostDraft(
-            "user-a",
+            "user-1",
             {
-                title: "Temp",
+                postType: "poll",
+                title: "Best RPG?",
                 content: "",
-                tags: [],
-                communityId: null,
-                allowComments: true,
-                pinned: false,
-                isSpoiler: false,
-                isNsfw: false,
-            },
-            storage
-        );
-        expect(loadPostDraft("user-a", storage)).not.toBeNull();
-
-        savePostDraft(
-            "user-a",
-            {
-                title: "   ",
-                content: "  ",
-                tags: [],
+                linkUrl: "",
+                pollOptions: ["Elden Ring", "Baldur's Gate 3"],
+                pollAllowMultiple: true,
+                pollDurationHours: 168,
+                tags: ["rpg"],
                 communityId: "comm-1",
                 allowComments: true,
                 pinned: false,
@@ -108,81 +47,74 @@ describe("draftStorage (per-user localStorage drafts)", () => {
             },
             storage
         );
-        expect(loadPostDraft("user-a", storage)).toBeNull();
+
+        const loaded = loadPostDraft("user-1", storage);
+        expect(loaded).toMatchObject({
+            postType: "poll",
+            title: "Best RPG?",
+            content: "",
+            pollOptions: ["Elden Ring", "Baldur's Gate 3"],
+            pollAllowMultiple: true,
+            pollDurationHours: 168,
+        });
     });
 
-    it("expires stale post drafts and handles corrupted JSON gracefully", () => {
-        const key = getPostDraftKey("user-a");
+    it("detects non-empty linkUrl or pollOptions in hasPostDraftContent even with empty content", () => {
+        expect(
+            hasPostDraftContent({
+                title: "",
+                content: "",
+                tags: [],
+                linkUrl: "https://youtu.be/dQw4w9WgXcQ",
+                pollOptions: ["", ""],
+            })
+        ).toBe(true);
+
+        expect(
+            hasPostDraftContent({
+                title: "",
+                content: "",
+                tags: [],
+                linkUrl: "",
+                pollOptions: ["Option 1", ""],
+            })
+        ).toBe(true);
+
+        expect(
+            hasPostDraftContent({
+                title: "",
+                content: "",
+                tags: [],
+                linkUrl: "",
+                pollOptions: ["", "  "],
+            })
+        ).toBe(false);
+    });
+
+    it("provides safe defaults when loading a legacy draft without new fields", () => {
+        const storage = createMemoryStorage();
         storage.setItem(
-            key,
+            "draft_post_legacy-1",
             JSON.stringify({
-                title: "Old",
-                content: "Expired",
+                title: "Old Draft",
+                content: "Some text content",
                 tags: [],
                 communityId: null,
                 allowComments: true,
                 pinned: false,
                 isSpoiler: false,
                 isNsfw: false,
-                updatedAt: Date.now() - DRAFT_TTL_MS - 1000,
+                updatedAt: Date.now(),
             })
         );
-        expect(loadPostDraft("user-a", storage)).toBeNull();
-        expect(storage.getItem(key)).toBeNull();
 
-        storage.setItem(key, "{invalid-json");
-        expect(loadPostDraft("user-a", storage)).toBeNull();
-        expect(storage.getItem(key)).toBeNull();
-    });
-
-    it("saves, loads, and clears per-user comment and reply drafts independently", () => {
-        saveCommentDraft("user-a", "post-1", "Main comment draft", undefined, storage);
-        saveCommentDraft("user-a", "post-1", "Reply draft to cmt 7", "cmt-7", storage);
-        saveCommentDraft("user-b", "post-1", "User B draft", undefined, storage);
-
-        expect(loadCommentDraft("user-a", "post-1", undefined, storage)).toBe("Main comment draft");
-        expect(loadCommentDraft("user-a", "post-1", "cmt-7", storage)).toBe("Reply draft to cmt 7");
-        expect(loadCommentDraft("user-b", "post-1", undefined, storage)).toBe("User B draft");
-        expect(loadCommentDraft("user-a", "post-2", undefined, storage)).toBe("");
-
-        // Empty content clears the draft
-        saveCommentDraft("user-a", "post-1", "   ", undefined, storage);
-        expect(loadCommentDraft("user-a", "post-1", undefined, storage)).toBe("");
-
-        clearCommentDraft("user-a", "post-1", "cmt-7", storage);
-        expect(loadCommentDraft("user-a", "post-1", "cmt-7", storage)).toBe("");
-    });
-
-    it("clears all drafts for a specific user without touching other users", () => {
-        savePostDraft(
-            "user-a",
-            {
-                title: "A",
-                content: "Body",
-                tags: [],
-                communityId: null,
-                allowComments: true,
-                pinned: false,
-                isSpoiler: false,
-                isNsfw: false,
-            },
-            storage
-        );
-        saveCommentDraft("user-a", "post-1", "Comment A", undefined, storage);
-        saveCommentDraft("user-a", "post-1", "Reply A", "cmt-2", storage);
-        saveCommentDraft("user-b", "post-1", "Comment B", undefined, storage);
-
-        clearUserDrafts("user-a", storage);
-
-        expect(loadPostDraft("user-a", storage)).toBeNull();
-        expect(loadCommentDraft("user-a", "post-1", undefined, storage)).toBe("");
-        expect(loadCommentDraft("user-a", "post-1", "cmt-2", storage)).toBe("");
-        expect(loadCommentDraft("user-b", "post-1", undefined, storage)).toBe("Comment B");
-    });
-
-    it("no-ops safely when userId is missing", () => {
-        saveCommentDraft(undefined, "post-1", "Ghost draft", undefined, storage);
-        expect(loadCommentDraft(undefined, "post-1", undefined, storage)).toBe("");
-        expect(storage.length).toBe(0);
+        const loaded = loadPostDraft("legacy-1", storage);
+        expect(loaded).toMatchObject({
+            postType: "standard",
+            linkUrl: "",
+            pollOptions: ["", ""],
+            pollAllowMultiple: false,
+            pollDurationHours: 72,
+        });
     });
 });

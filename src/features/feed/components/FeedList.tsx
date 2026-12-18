@@ -87,7 +87,7 @@ export const FeedList = () => {
         setDeletedIds((prev) => new Set(prev).add(String(id)));
     }, [deletePost]);
 
-    const handleCreatePost = useCallback(async ({ title, content, attachments, privacy, tags, allowComments, pinned, isSpoiler, isNsfw, communityId }: CreatePostPayload) => {
+    const handleCreatePost = useCallback(async ({ type = "standard", title, content, linkUrl, poll, attachments, privacy, tags, allowComments, pinned, isSpoiler, isNsfw, communityId }: CreatePostPayload) => {
         setSubmitError(null);
         try {
             const { images } = await prepareAttachmentsForSave(attachments);
@@ -105,6 +105,7 @@ export const FeedList = () => {
 
             const newPost: PostDataWithSettings = {
                 id: Date.now(),
+                type,
                 author: currentAuthor,
                 authorAvatar: currentUser?.avatarUrl || currentUser?.avatar_url || "",
                 community: community ? {
@@ -119,6 +120,26 @@ export const FeedList = () => {
                 timeAgo: t('feed.justNow'),
                 title: title || content.slice(0, 80) + (content.length > 80 ? "..." : ""),
                 content,
+                linkUrl: type === "link" ? linkUrl : null,
+                poll:
+                    type === "poll" && poll
+                        ? {
+                              allowMultiple: Boolean(poll.allowMultiple),
+                              expiresAt:
+                                  typeof poll.durationHours === "number"
+                                      ? new Date(Date.now() + poll.durationHours * 3600_000).toISOString()
+                                      : null,
+                              isExpired: false,
+                              totalVoters: 0,
+                              userVotedOptionIds: [],
+                              options: poll.options.map((label, idx) => ({
+                                  id: `tmp-${idx}`,
+                                  label,
+                                  position: idx,
+                                  votesCount: 0,
+                              })),
+                          }
+                        : null,
                 images: images.length > 0 ? images : undefined,
                 tags: finalTags,
                 likes: 0,
@@ -137,8 +158,11 @@ export const FeedList = () => {
             if (communityId) {
                 const created = await createPostMutation.mutateAsync({
                     communityId: String(communityId),
+                    type,
                     title: title || undefined,
                     content,
+                    ...(type === "link" && linkUrl ? { linkUrl } : {}),
+                    ...(type === "poll" && poll ? { poll } : {}),
                     images: images.length > 0 ? images : undefined,
                     tags: finalTags,
                     allowComments,
@@ -334,7 +358,7 @@ export const FeedList = () => {
                 <EmptyState
                     variant="plain"
                     className="py-12 px-6"
-                    icon={joinedCommunities.length === 0 ? <Compass className="w-6 h-6" /> : <Inbox className="w-6 h-6" />}
+                    icon={joinedCommunities.length === 0 ? <Compass /> : <Inbox />}
                     title={
                         joinedCommunities.length === 0
                             ? t('feed.noCommunitiesJoinedTitle', { defaultValue: 'No communities joined yet' })

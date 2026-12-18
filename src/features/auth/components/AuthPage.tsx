@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { UsersThree, GameController, ChatsCircle } from "@phosphor-icons/react";
 
 import { useThemeStore } from "@/shared/store/useThemeStore";
 import { useAuthStore, type AuthMode, type AuthUser, checkPasswordRequirements } from "@/features/auth";
@@ -308,12 +307,6 @@ export const AuthPage = () => {
                 password: formData.password,
             });
 
-            try {
-                localStorage.setItem("ludon_needs_onboarding", "1");
-            } catch {
-                // Ignore storage errors
-            }
-
             const extracted = extractAuthPayload(registerRes);
             let accessToken = extracted.accessToken;
             let refreshToken = extracted.refreshToken;
@@ -530,94 +523,27 @@ export const AuthPage = () => {
                 ) : isLoading ? (
                     <AuthLoadingStage statusText={loadingStatusText} t={t} />
                 ) : (
-                    <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                        <section aria-label="Ludon overview" className="hidden lg:flex lg:col-span-6 flex-col gap-6 pr-4">
-                            <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary">
-                                <span>Ludon</span>
-                                <span aria-hidden="true" className="text-primary/50">·</span>
-                                <span>{t("auth.showcaseBadge", { defaultValue: "Gaming Social Network" })}</span>
-                            </div>
-
-                            <div className="flex flex-col gap-3">
-                                <h2 className="text-3xl xl:text-[36px] font-extrabold tracking-tight text-text leading-[1.15] text-balance">
-                                    {t("auth.showcaseHeadline", {
-                                        defaultValue: "Your gaming feed, communities, and squad finder in one place.",
-                                    })}
-                                </h2>
-                                <p className="text-sm text-text-muted leading-relaxed max-w-md">
-                                    {t("auth.showcaseSubhead", {
-                                        defaultValue: "Follow the games you play, discuss builds and patch notes, and team up with players who match your pace.",
-                                    })}
-                                </p>
-                            </div>
-
-                            <ul className="flex flex-col gap-4 pt-1">
-                                <li className="flex items-start gap-3">
-                                    <div className="w-9 h-9 rounded-xl bg-surface border border-border/80 dark:border-border/70 shadow-xs dark:shadow-none text-primary flex items-center justify-center shrink-0 mt-0.5">
-                                        <ChatsCircle className="w-4 h-4" />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-text leading-snug">
-                                            {t("auth.showcaseItem1Title", { defaultValue: "Game-first communities" })}
-                                        </p>
-                                        <p className="text-xs text-text-muted leading-relaxed mt-0.5">
-                                            {t("auth.showcaseItem1Desc", { defaultValue: "Dedicated hubs for patch notes, guides, clips, and ranked discussions." })}
-                                        </p>
-                                    </div>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <div className="w-9 h-9 rounded-xl bg-surface border border-border/80 dark:border-border/70 shadow-xs dark:shadow-none text-primary flex items-center justify-center shrink-0 mt-0.5">
-                                        <UsersThree className="w-4 h-4" />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-text leading-snug">
-                                            {t("auth.showcaseItem2Title", { defaultValue: "Instant LFG squads" })}
-                                        </p>
-                                        <p className="text-xs text-text-muted leading-relaxed mt-0.5">
-                                            {t("auth.showcaseItem2Desc", { defaultValue: "Find teammates by game, server region, rank, and voice preference." })}
-                                        </p>
-                                    </div>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <div className="w-9 h-9 rounded-xl bg-surface border border-border/80 dark:border-border/70 shadow-xs dark:shadow-none text-primary flex items-center justify-center shrink-0 mt-0.5">
-                                        <GameController className="w-4 h-4" />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-semibold text-text leading-snug">
-                                            {t("auth.showcaseItem3Title", { defaultValue: "Live gaming hub" })}
-                                        </p>
-                                        <p className="text-xs text-text-muted leading-relaxed mt-0.5">
-                                            {t("auth.showcaseItem3Desc", { defaultValue: "Track Steam activity, build your library, and message friends directly." })}
-                                        </p>
-                                    </div>
-                                </li>
-                            </ul>
-                        </section>
-
-                        <div className="lg:col-span-6 flex justify-center lg:justify-end">
-                            <AuthFormCard
-                                mode={mode}
-                                enableOAuth={ENABLE_OAUTH}
-                                isLoading={isLoading}
-                                isPasswordMatched={isPasswordMatched}
-                                agreeTerms={agreeTerms}
-                                sessionExpired={sessionExpired}
-                                serverError={serverError}
-                                successMessage={successMessage}
-                                formData={formData}
-                                onSwitchMode={switchMode}
-                                onInputChange={handleInputChange}
-                                onToggleAgreeTerms={(checked) => {
-                                    setAgreeTerms(checked);
-                                    if (checked) setServerError(null);
-                                }}
-                                onOpenLegal={handleOpenLegal}
-                                onGoogleLogin={handleGoogleLogin}
-                                onSubmit={handleSubmit}
-                                t={t}
-                            />
-                        </div>
-                    </div>
+                    <AuthFormCard
+                        mode={mode}
+                        enableOAuth={ENABLE_OAUTH}
+                        isLoading={isLoading}
+                        isPasswordMatched={isPasswordMatched}
+                        agreeTerms={agreeTerms}
+                        sessionExpired={sessionExpired}
+                        serverError={serverError}
+                        successMessage={successMessage}
+                        formData={formData}
+                        onSwitchMode={switchMode}
+                        onInputChange={handleInputChange}
+                        onToggleAgreeTerms={(checked) => {
+                            setAgreeTerms(checked);
+                            if (checked) setServerError(null);
+                        }}
+                        onOpenLegal={handleOpenLegal}
+                        onGoogleLogin={handleGoogleLogin}
+                        onSubmit={handleSubmit}
+                        t={t}
+                    />
                 )}
             </main>
 

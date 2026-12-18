@@ -47,6 +47,7 @@ const STROKE_ICON_NAMES = new Set([
     "DotsThreeVertical",
     "DownloadSimple",
     "Link",
+    "LinuxLogo",
     "Paperclip",
     "Shuffle",
     "SignIn",

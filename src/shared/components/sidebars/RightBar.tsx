@@ -1,14 +1,40 @@
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChatCircleDots } from "@phosphor-icons/react";
+import {
+    ArrowUp,
+    ChartBar,
+    ChatCircle,
+    Link as LinkIcon,
+    PaperPlaneTilt,
+} from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { useTrendingPostsQuery, useFriendsQuery } from "@/shared/api/useQueries";
+import {
+    useTrendingPostsQuery,
+    useFriendsQuery,
+} from "@/shared/api/useQueries";
 import { messagesApi } from "@/shared/api";
 import { useAuthStore } from "@/features/auth";
 import { useMessagesStore } from "@/features/messages/store/useMessagesStore";
-import { ErrorState, Skeleton, UserAvatar } from "@/shared/components/ui";
+import {
+    Badge,
+    ErrorState,
+    Skeleton,
+    TabBar,
+    UserAvatar,
+    isRealAvatarUrl,
+} from "@/shared/components/ui";
+import { AppIcon } from "@/shared/components/ui/Icon";
 import { FEATURE_FLAGS } from "@/shared/config/featureFlags";
-import type { PostDto } from "@/shared/api/types";
+import {
+    TRENDING_RANK_CONFIGS,
+    TRENDING_TIMEFRAMES,
+    extractTrendingPosts,
+    type TrendingPostItem,
+    type TrendingRankShape,
+    type TrendingTimeframeId,
+} from "./rightBarUtils";
+
+export type { TrendingPostItem };
 
 const SectionTitle = ({ label }: { label: string }) => (
     <div className="pb-1.5 mb-2">
@@ -27,15 +53,6 @@ interface FriendOnlineItem {
     avatar: string;
     status: "online" | "in-game" | "offline";
     playtime?: string;
-}
-
-export interface TrendingPostItem {
-    id: string | number;
-    postId: string;
-    number: string;
-    title: string;
-    game: string;
-    replies: number | string;
 }
 
 export interface UpcomingEventItem {
@@ -70,6 +87,41 @@ const RightBarSkeleton = () => (
     </div>
 );
 
+const SHAPE_ELEMENTS: Record<TrendingRankShape, React.ReactNode> = {
+    circle: <circle cx="12" cy="12" r="9.5" />,
+    square: <rect x="3.5" y="3.5" width="17" height="17" rx="4" />,
+    triangle: (
+        <path d="M10.73 3.77 Q12 1.5 13.27 3.77 L21.53 18.53 Q22.8 20.8 20.2 20.8 L3.8 20.8 Q1.2 20.8 2.47 18.53 Z" />
+    ),
+};
+
+const TrendingRankBadge = ({ index }: { index: number }) => {
+    const config = TRENDING_RANK_CONFIGS[index % TRENDING_RANK_CONFIGS.length];
+    const isTriangle = config.shape === "triangle";
+
+    return (
+        <span
+            data-rank-shape={config.shape}
+            className="relative inline-flex items-center justify-center w-6 h-6 shrink-0 text-slate-950"
+        >
+            <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className={`w-6 h-6 ${config.shapeClassName}`}
+            >
+                {SHAPE_ELEMENTS[config.shape]}
+            </svg>
+            <span
+                className={`absolute inset-0 flex items-center justify-center font-mono tabular-nums text-[11px] font-black leading-none ${
+                    isTriangle ? "pt-1" : ""
+                }`}
+            >
+                {index + 1}
+            </span>
+        </span>
+    );
+};
+
 export const RightBar = ({
     friends = FRIEND_LIST,
     trending: customTrending,
@@ -86,6 +138,9 @@ export const RightBar = ({
 }: RightBarProps) => {
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const [trendingTimeframe, setTrendingTimeframe] = useState<TrendingTimeframeId>("30");
+    const trendingDays =
+        TRENDING_TIMEFRAMES.find((tf) => tf.id === trendingTimeframe)?.days ?? 30;
 
     // Auto-query trending posts if not explicitly provided via props
     const isAutoQuery = customTrending === undefined;
@@ -95,7 +150,7 @@ export const RightBar = ({
         isError: isAutoError,
         refetch: refetchTrending,
     } = useTrendingPostsQuery(
-        { limit: 5 },
+        { limit: 3, days: trendingDays },
         { enabled: isAutoQuery },
     );
 
@@ -178,26 +233,15 @@ export const RightBar = ({
     const finalErrorFriends = isAutoFriends ? (isAutoFriendsError ? t('common.failedToLoad', { defaultValue: 'Unable to load.' }) : null) : errorFriends;
     const finalOnRetryFriends = isAutoFriends ? (() => { void refetchFriends(); }) : onRetryFriends;
 
-    const autoTrendingList: TrendingPostItem[] = useMemo(() => {
-        if (!queryTrendingData) return [];
-        let items: PostDto[] = [];
-        if (Array.isArray(queryTrendingData)) {
-            items = queryTrendingData;
-        } else if (typeof queryTrendingData === "object") {
-            const obj = queryTrendingData as Record<string, unknown>;
-            if (Array.isArray(obj.data)) items = obj.data as PostDto[];
-            else if (Array.isArray(obj.items)) items = obj.items as PostDto[];
-        }
-        if (items.length === 0) return [];
-        return items.map((post, idx) => ({
-            id: post.id,
-            postId: String(post.id),
-            number: String(idx + 1).padStart(2, "0"),
-            title: post.title || (post.content ? post.content.slice(0, 70) + (post.content.length > 70 ? "..." : "") : t("common.untitled")),
-            game: post.gameTag || post.community?.name || t("common.general"),
-            replies: post.commentsCount ?? 0,
-        }));
-    }, [queryTrendingData, t]);
+    const autoTrendingList: TrendingPostItem[] = useMemo(
+        () =>
+            extractTrendingPosts(
+                queryTrendingData,
+                t("common.untitled"),
+                t("common.general"),
+            ),
+        [queryTrendingData, t],
+    );
 
     const finalTrending = customTrending ?? autoTrendingList;
     const finalIsLoadingTrending = customIsLoadingTrending ?? (isAutoQuery ? isAutoLoading : false);
@@ -250,8 +294,12 @@ export const RightBar = ({
                                             src={m.avatar}
                                             name={m.name}
                                             status={m.status === "offline" ? "offline" : "online"}
-                                            statusClassName={m.status === "in-game" ? "bg-sky-400 -bottom-0.5 -right-0.5" : "-bottom-0.5 -right-0.5"}
-                                            className="w-7 h-7 ring-1 ring-border/80"
+                                            statusClassName={
+                                                m.status === "in-game"
+                                                    ? "bg-sky-400 w-1.5 h-1.5 bottom-0 right-0 ring-[1.5px]"
+                                                    : "w-1.5 h-1.5 bottom-0 right-0 ring-[1.5px]"
+                                            }
+                                            className="w-7 h-7"
                                             textClassName="text-[11px]"
                                         />
 
@@ -276,7 +324,7 @@ export const RightBar = ({
                                             aria-label={t("common.messageUser", { name: m.name })}
                                             className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-7 h-7 rounded-full flex items-center justify-center text-text-muted hover:text-primary hover:bg-primary/10 transition-[opacity,color,background-color] cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                         >
-                                            <ChatCircleDots className="size-3.5" />
+                                            <PaperPlaneTilt weight="fill" className="size-3.5" />
                                         </button>
                                     )}
                                 </div>
@@ -288,7 +336,24 @@ export const RightBar = ({
 
             {/* 2. TRENDING POSTS */}
             <div className="flex flex-col">
-                <SectionTitle label={t('common.trending', { defaultValue: 'Trending' })} />
+                <div className="flex items-center justify-between gap-2 pb-1.5 mb-2">
+                    <span className="text-xs font-semibold text-text-muted">
+                        {t('common.trending', { defaultValue: 'Trending' })}
+                    </span>
+
+                    {isAutoQuery && (
+                        <TabBar
+                            items={TRENDING_TIMEFRAMES}
+                            value={trendingTimeframe}
+                            onChange={setTrendingTimeframe}
+                            ariaLabel={t('common.trendingTimeframe', { defaultValue: 'Trending timeframe' })}
+                            variant="pill"
+                            size="sm"
+                            className="p-0.5 gap-0.5"
+                            tabClassName="px-2 py-0.5 text-[10px] leading-none"
+                        />
+                    )}
+                </div>
 
                 {finalIsLoadingTrending ? (
                     <RightBarSkeleton />
@@ -315,32 +380,84 @@ export const RightBar = ({
                         </div>
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-1.5">
-                        {displayTrending.map((post) => (
-                            <Link
-                                key={post.id}
-                                to="/post/$postId"
-                                params={{ postId: post.postId }}
-                                className="flex items-start gap-2.5 px-2 py-1.5 rounded-lg hover:bg-surface-hover/70 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-                            >
-                                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-primary/70 mt-1.5 shrink-0" />
+                    <div className="flex flex-col gap-1">
+                        {displayTrending.map((post, idx) => {
+                            const avatarSrc = isRealAvatarUrl(post.communityLogo)
+                                ? post.communityLogo
+                                : isRealAvatarUrl(post.authorAvatar)
+                                  ? post.authorAvatar
+                                  : null;
 
-                                <div className="flex flex-col min-w-0 flex-1">
-                                    <p className="text-xs font-bold text-text group-hover:text-primary transition-colors leading-snug line-clamp-2">
-                                        {post.title}
-                                    </p>
-                                    <p className="text-[11px] text-text-muted mt-1 flex items-center gap-1.5">
-                                        <span className="font-semibold text-text-muted group-hover:underline truncate max-w-[120px]">
-                                            {post.game}
-                                        </span>
-                                        <span className="text-text-faint">·</span>
-                                        <span className="text-text-faint shrink-0 tabular-nums">
-                                            {post.replies} {t('common.replies', { defaultValue: 'phản hồi' })}
-                                        </span>
-                                    </p>
-                                </div>
-                            </Link>
-                        ))}
+                            return (
+                                <Link
+                                    key={post.id}
+                                    to="/post/$postId"
+                                    params={{ postId: post.postId }}
+                                    className="flex items-start gap-2 px-2 py-1.5 rounded-lg hover:bg-surface-hover/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                >
+                                    <TrendingRankBadge index={idx} />
+
+                                    <div className="flex flex-col min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-1.5 min-w-0">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                {avatarSrc && (
+                                                    <img
+                                                        src={avatarSrc}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        className="w-4 h-4 rounded-full object-cover shrink-0 ring-1 ring-border/60"
+                                                    />
+                                                )}
+                                                <span className="text-[11px] font-semibold text-text-muted truncate">
+                                                    {post.game}
+                                                </span>
+                                            </div>
+
+                                            {post.postType === "poll" && (
+                                                <Badge
+                                                    variant="info"
+                                                    size="xs"
+                                                    icon={<AppIcon icon={ChartBar} className="size-2.5" />}
+                                                >
+                                                    {typeof post.totalVoters === "number"
+                                                        ? post.totalVoters
+                                                        : t("common.pollLabel", { defaultValue: "Poll" })}
+                                                </Badge>
+                                            )}
+                                            {post.postType === "link" && (
+                                                <Badge
+                                                    variant="neutral"
+                                                    size="xs"
+                                                    icon={<AppIcon icon={LinkIcon} className="size-2.5" />}
+                                                >
+                                                    {t("common.linkLabel", { defaultValue: "Link" })}
+                                                </Badge>
+                                            )}
+                                        </div>
+
+                                        <p className="text-xs font-bold text-text leading-snug line-clamp-2 mt-0.5">
+                                            {post.title}
+                                        </p>
+
+                                        <div className="text-[11px] text-text-faint mt-1 flex items-center gap-2.5 tabular-nums">
+                                            {typeof post.votes === "number" && (
+                                                <span className="inline-flex items-center gap-0.5">
+                                                    <AppIcon icon={ArrowUp} className="size-2.5 text-text-muted" />
+                                                    <span>{post.votes}</span>
+                                                </span>
+                                            )}
+                                            <span className="inline-flex items-center gap-1">
+                                                <AppIcon icon={ChatCircle} className="size-2.5 text-text-muted" />
+                                                <span>
+                                                    {post.replies} {t('common.replies', { defaultValue: 'phản hồi' })}
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </Link>
+                            );
+                        })}
                     </div>
                 )}
             </div>

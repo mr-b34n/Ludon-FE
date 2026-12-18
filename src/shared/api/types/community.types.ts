@@ -87,16 +87,26 @@ export interface CommunityMemberDto {
     points?: number;
 }
 
+export type CommunityMemberRoleFilter = "owner" | "moderator" | "member";
+
+export interface CommunityMemberRoleCounts {
+    owner: number;
+    moderator: number;
+    member: number;
+}
+
 export interface GetCommunityMembersParams {
     page?: number;
     limit?: number;
     keyword?: string;
+    role?: CommunityMemberRoleFilter;
 }
 
 export interface SearchCommunityMembersParams {
     keyword: string;
     page?: number;
     limit?: number;
+    role?: CommunityMemberRoleFilter;
 }
 
 export interface CommunityMemberActionDto {
@@ -111,10 +121,20 @@ export interface CommunityMemberActionDto {
 }
 
 export interface CommunityMembersResponseDto {
-    items: CommunityMemberDto[];
+    items?: CommunityMemberDto[];
+    data?: CommunityMemberDto[];
     total?: number;
     page?: number;
     limit?: number;
+    meta?: {
+        total?: number;
+        page?: number;
+        limit?: number;
+        totalPages?: number;
+        hasNextPage?: boolean;
+        hasPreviousPage?: boolean;
+        roleCounts?: Partial<CommunityMemberRoleCounts>;
+    };
 }
 
 export interface CommunityInviteDto {

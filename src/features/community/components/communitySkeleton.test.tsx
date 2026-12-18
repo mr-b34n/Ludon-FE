@@ -9,12 +9,14 @@ import {
 describe("Community Skeleton Components", () => {
     it("renders CommunityGridSkeleton and CommunityListSkeleton matching card surfaces and staggered pulse", () => {
         const gridHtml = renderToStaticMarkup(<CommunityGridSkeleton count={1} />);
-        expect(gridHtml).toContain("bg-surface border border-border/80");
+        expect(gridHtml).toContain("rounded-2xl bg-surface");
+        expect(gridHtml).not.toContain("border-border");
         expect(gridHtml).toContain("aspect-[16/9]");
         expect(gridHtml).toContain("animation-delay:-450ms");
 
         const listHtml = renderToStaticMarkup(<CommunityListSkeleton count={1} />);
-        expect(listHtml).toContain("border border-border/40");
+        expect(listHtml).toContain("rounded-xl bg-surface-inner/60");
+        expect(listHtml).not.toContain("border-border");
         expect(listHtml).toContain("w-12 h-12 rounded-xl");
         expect(listHtml).toContain("animation-delay:-900ms");
     });

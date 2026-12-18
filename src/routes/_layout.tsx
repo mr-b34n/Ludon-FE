@@ -20,7 +20,6 @@ import { useCreatePostModalStore } from '@/features/feed/store/useCreatePostModa
 import { useShortcutsStore } from '@/shared/store/useShortcutsStore';
 import { BackendWakeBanner } from '@/shared/components/ui/BackendWakeBanner';
 import { FEATURE_FLAGS } from '@/shared/config/featureFlags';
-import { OnboardingModal } from '@/features/auth/components/OnboardingModal';
 
 const LazyCreatePostModal = lazy(() =>
     import('@/features/feed/components/create-post/CreatePostModal').then((m) => ({ default: m.CreatePostModal }))
@@ -269,7 +268,6 @@ function MainLayout() {
             )}
             <GoToIndicator />
             {FEATURE_FLAGS.backendWakeBanner && <BackendWakeBanner />}
-            <OnboardingModal />
             {isVerifyModalOpen && (
                 <Suspense fallback={null}>
                     <LazyVerifyNoticeModal />

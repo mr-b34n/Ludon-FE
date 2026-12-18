@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { EnvelopeOpen } from "@phosphor-icons/react";
 import {
+    AppModal,
     Badge,
     ConfirmDialog,
     DropdownMenu,
@@ -146,6 +148,21 @@ describe("Shared UI Primitives", () => {
         );
         expect(collapsedHtml).toContain('title="Home"');
         expect(collapsedHtml).not.toContain("Community info");
+
+        const accentHtml = renderToStaticMarkup(
+            <SidebarNavList
+                sections={sections}
+                value="about"
+                onChange={vi.fn()}
+                showChevron
+                activeVariant="accent"
+            />
+        );
+        expect(accentHtml).toContain("bg-surface-active text-text font-bold");
+        expect(accentHtml).toContain("w-[3px] rounded-full bg-primary");
+        expect(accentHtml).not.toContain("bg-primary/10");
+        expect(accentHtml).not.toContain("bg-primary/15");
+        expect(accentHtml).not.toContain("w-9 h-9 rounded-xl");
     });
 
     it("renders PasswordInput, LoadMoreFooter, UserAvatar presence status, SearchInput loading, and ErrorState compact", () => {
@@ -191,5 +208,23 @@ describe("Shared UI Primitives", () => {
         );
         expect(steppedHtml).toContain("animation-delay:-900ms");
         expect(steppedHtml).toContain("width:40px");
+    });
+
+    it("renders AppModal when icon is a Phosphor component reference or React element", () => {
+        const componentIconHtml = renderToStaticMarkup(
+            <AppModal isOpen={true} onClose={vi.fn()} title="Verify Email" icon={EnvelopeOpen}>
+                <p>Check your inbox</p>
+            </AppModal>
+        );
+        expect(componentIconHtml).toContain("Verify Email");
+        expect(componentIconHtml).toContain("<svg");
+
+        const elementIconHtml = renderToStaticMarkup(
+            <AppModal isOpen={true} onClose={vi.fn()} title="Verify Email" icon={<EnvelopeOpen />}>
+                <p>Check your inbox</p>
+            </AppModal>
+        );
+        expect(elementIconHtml).toContain("Verify Email");
+        expect(elementIconHtml).toContain("<svg");
     });
 });

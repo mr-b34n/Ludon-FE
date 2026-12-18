@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { Lock, Check, Plus, GameController as Gamepad2 } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
+import { Lock, ArrowRight, Plus, GameController as Gamepad2 } from "@phosphor-icons/react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { CommunityData } from "../types";
 import { formatCompactNumber } from "../constants";
@@ -35,10 +35,12 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
         [community.tags, community.category]
     );
 
+    const communityParams = { communityId: String(community.id || community.slug) };
+
     const handleCardClick = () => {
         navigate({
             to: "/community/$communityId",
-            params: { communityId: String(community.id || community.slug) },
+            params: communityParams,
         });
     };
 
@@ -78,45 +80,42 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
               : null;
 
     return (
-        <div
-            role="button"
-            tabIndex={0}
-            onClick={handleCardClick}
-            onKeyDown={(e) => {
-                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault();
-                    handleCardClick();
-                }
-            }}
-            className="group w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-inner/60 hover:bg-surface-inner border border-border/40 hover:border-border/80 cursor-pointer select-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-        >
+        <div className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-inner/60 select-none">
             {/* Left: Thumbnail + Details */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
-                {/* Thumbnail */}
-                <div className="relative shrink-0">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface-inner flex items-center justify-center">
-                        {logoUrl && !logoError ? (
-                            <img
-                                src={logoUrl}
-                                alt={community.name}
-                                onError={() => setLogoError(true)}
-                                className="w-full h-full object-cover"
-                            />
-                        ) : (
-                            <Gamepad2 className="w-5 h-5 text-text-faint/50" />
-                        )}
-                    </div>
-                </div>
+                {/* Thumbnail (clickable to open community) */}
+                <Link
+                    to="/community/$communityId"
+                    params={communityParams}
+                    className="relative shrink-0 w-12 h-12 rounded-xl overflow-hidden bg-surface-inner flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                >
+                    {logoUrl && !logoError ? (
+                        <img
+                            src={logoUrl}
+                            alt={community.name}
+                            onError={() => setLogoError(true)}
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <Gamepad2 className="w-5 h-5 text-text-faint/50" />
+                    )}
+                </Link>
 
                 {/* Info Column */}
                 <div className="flex flex-col gap-0.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap min-w-0">
-                        <h3 className="text-sm font-semibold text-text group-hover:text-primary transition-colors truncate">
-                            {community.name}
-                        </h3>
+                        <Link
+                            to="/community/$communityId"
+                            params={communityParams}
+                            className="min-w-0 max-w-full rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                        >
+                            <h3 className="text-sm font-semibold text-text truncate">
+                                {community.name}
+                            </h3>
+                        </Link>
 
                         {privacyLabel && (
-                            <span className="font-sans text-[10px] font-semibold text-text-muted bg-surface border border-border/60 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <span className="font-sans text-[10px] font-semibold text-text-muted bg-surface px-2 py-0.5 rounded-full flex items-center gap-1">
                                 <Lock className="w-2.5 h-2.5" />
                                 <span>{privacyLabel}</span>
                             </span>
@@ -163,10 +162,11 @@ export const CommunityListRow: React.FC<CommunityListRowProps> = ({ community })
                         <button
                             type="button"
                             onClick={handleActionClick}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-text bg-surface hover:bg-surface-active border border-border/60 rounded-full cursor-pointer transition-colors"
+                            title={t("community.joinedBadge")}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 hover:bg-emerald-500/25 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
                         >
-                            <Check weight="bold" className="w-3.5 h-3.5" />
-                            <span>{t("community.joinedButton")}</span>
+                            <span>{t("community.accessButton")}</span>
+                            <ArrowRight weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                     ) : (
                         <button

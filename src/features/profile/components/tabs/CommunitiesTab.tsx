@@ -109,14 +109,12 @@ export const CommunitiesTab = ({
             ) : displayItems.length === 0 ? (
                 <EmptyState
                     icon={<AppIcon icon={Users} />}
-                    iconClassName="bg-surface-inner text-text-faint"
                     title={t("profile.empty.communitiesTitle")}
                     description={t("profile.empty.communitiesDesc")}
                 />
             ) : filteredItems.length === 0 ? (
                 <EmptyState
                     icon={<AppIcon icon={MagnifyingGlass} />}
-                    iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
                     title={t("profile.noCommunitiesMatchedTitle")}
                     description={t("profile.noCommunitiesMatchedDesc", { query: searchQuery })}
                     className="p-10"
@@ -185,8 +183,7 @@ export const CommunitiesTab = ({
                                                             : item.members,
                                                 })}
                                             </span>
-                                            <span className="inline-flex items-center gap-1.5 truncate">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-success-500 shrink-0" />
+                                            <span className="truncate">
                                                 {t("profile.communityOnlineCount", {
                                                     count: item.online.toLocaleString(),
                                                 })}

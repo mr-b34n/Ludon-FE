@@ -7,6 +7,7 @@ import { useNotificationStore } from "@/features/notification/store/useNotificat
 import { notificationApi } from "@/features/notification/api/notificationApi";
 import { useFeedNavigationStore } from "@/features/post/store/useFeedNavigationStore";
 import { useAuthStore } from "@/features/auth";
+import { translate } from "../hooks/useTranslate";
 import { usersApi } from "@/shared/api";
 import { overlayManager } from "../utils/overlayManager";
 
@@ -44,9 +45,10 @@ export function useGlobalShortcuts() {
 
     // 3. Create Post: Mod + K
     useHotkeys(["Mod", "k"], (e) => {
-        const user = useAuthStore.getState().user;
-        if (!user || !user.isVerified) return;
+        const { user, requireVerifiedEmail } = useAuthStore.getState();
+        if (!user) return;
         e.preventDefault();
+        if (!requireVerifiedEmail(translate("feed.actionCreatePost"))) return;
         let targetCommId: string | undefined;
         if (pathname.startsWith("/community/")) {
             const parts = pathname.split("/");

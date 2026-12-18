@@ -5,6 +5,7 @@ export interface PostPollOptionDto {
     label: string;
     position: number;
     votesCount: number;
+    recentVoterAvatars?: Array<string | null>;
 }
 
 export interface PostPollDto {

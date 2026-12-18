@@ -86,7 +86,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
             <span
                 aria-hidden="true"
                 className={cn(
-                    "absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-surface",
+                    "absolute bottom-0 right-0 w-2 h-2 rounded-full ring-2 ring-surface",
                     STATUS_COLOR_CLASSES[resolvedStatus],
                     statusClassName
                 )}

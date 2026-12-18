@@ -66,7 +66,7 @@ export const communityMembersApi = {
             ),
 
     searchMembers: (communityId: string, params: SearchCommunityMembersParams) =>
-        apiRequest<CommunityMemberDto[]>(
+        apiRequest<CommunityMembersResponseDto | CommunityMemberDto[]>(
                 `/communities/${encodeURIComponent(communityId)}/members/search`,
                 { method: "GET", params: sanitizePaginationParams(params, 50) }
             ),

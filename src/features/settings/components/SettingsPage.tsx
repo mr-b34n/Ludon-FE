@@ -16,7 +16,11 @@ import {
     useUpdateUserSettingsMutation,
     useBlockedUsersQuery,
     useUnblockTargetUserMutation,
+    useMySteamStatusQuery,
 } from "@/shared/api/useQueries";
+import { useSteamCallbackFeedback } from "@/features/steam/hooks/useSteamCallbackFeedback";
+import { useSteamLinkAction } from "@/features/steam/hooks/useSteamLinkAction";
+import { buildSteamInitRedirectPath } from "@/features/steam/utils/steamLinkHelpers";
 import type { UserSettingsTheme } from "@/shared/api/types";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
@@ -78,6 +82,27 @@ export function SettingsPage() {
 
     const accountSecurity = useAccountSecurity(isLoggedIn && activeTab === "account", t);
     const feedbackSettings = useFeedbackSettings(isLoggedIn, activeTab === "feedback", t);
+
+    useSteamCallbackFeedback({ enabled: isLoggedIn && !authLoading });
+    const {
+        data: steamStatus,
+        isLoading: steamLoading,
+        isError: steamError,
+        isFetching: steamFetching,
+        refetch: refetchSteamStatus,
+    } = useMySteamStatusQuery({
+        enabled: isLoggedIn && activeTab === "account",
+        includeGames: false,
+    });
+    const { isLinking: isLinkingSteam, startSteamLink } = useSteamLinkAction();
+
+    const handleLinkSteam = () => {
+        void startSteamLink(buildSteamInitRedirectPath("/settings", "account"));
+    };
+
+    const handleRetrySteam = () => {
+        void refetchSteamStatus();
+    };
 
     const theme = useThemeStore((state) => state.theme);
     const themeMode = useThemeStore((state) => state.mode);
@@ -514,10 +539,6 @@ export function SettingsPage() {
                                     setTempSelectedSlugs([...tempSelectedSlugs, clean]);
                                 }
                             }}
-                            onRemoveSlug={(slug) => {
-                                setSaveQuickAccessSuccess(false);
-                                setTempSelectedSlugs(tempSelectedSlugs.filter((s) => s !== normalizeSlug(slug)));
-                            }}
                         />
                     )}
 
@@ -572,6 +593,13 @@ export function SettingsPage() {
                                 accountSecurity.setDangerModal({ ...accountSecurity.dangerModal, confirmText })
                             }
                             onConfirmDangerAction={accountSecurity.handleConfirmDangerAction}
+                            steamStatus={steamStatus}
+                            steamLoading={steamLoading}
+                            steamError={steamError}
+                            isLinkingSteam={isLinkingSteam}
+                            isRetryingSteam={steamFetching}
+                            onLinkSteam={handleLinkSteam}
+                            onRetrySteam={handleRetrySteam}
                         />
                     )}
 

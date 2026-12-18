@@ -66,7 +66,7 @@ export const LibraryListSkeleton: React.FC<{ count?: number }> = ({ count = 5 })
                     key={`lib-skel-${idx}`}
                     className="w-full flex items-center gap-3 sm:gap-4 rounded-xl bg-surface-inner/60 p-2.5 sm:p-3"
                 >
-                    <Skeleton step={0} className="w-24 sm:w-32 aspect-[16/9] shrink-0 rounded-lg" />
+                    <Skeleton step={0} className="w-24 sm:w-32 aspect-[460/215] shrink-0 rounded-lg" />
                     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                         <Skeleton step={1} className="h-4 w-48 max-w-full rounded-md" />
                         <div className="flex items-center gap-3">
@@ -74,11 +74,6 @@ export const LibraryListSkeleton: React.FC<{ count?: number }> = ({ count = 5 })
                             <Skeleton step={3} className="h-3 w-24 rounded" />
                             <Skeleton step={4} className="hidden sm:block h-3 w-16 rounded" />
                         </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        <Skeleton step={4} className="h-7 w-16 rounded-full" />
-                        <Skeleton step={5} className="h-7 w-8 rounded-lg" />
-                        <Skeleton step={2} className="h-7 w-8 rounded-lg" />
                     </div>
                 </div>
             ))}

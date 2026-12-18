@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { LinuxLogo } from "@phosphor-icons/react";
 
 export interface BrandIconProps {
     size?: string | number;
@@ -66,10 +67,15 @@ export const AppleBrandIcon = (p: BrandIconProps) => (
     </Svg>
 );
 
-export const LinuxBrandIcon = (p: BrandIconProps) => (
-    <Svg {...p}>
-        <path d="M12 2c-2.6 0-4.2 2-4.2 4.8 0 1.4.4 2.7.9 3.7-1.6 1.6-2.9 4.1-2.9 6.2 0 1.2.4 2.2 1.2 2.8-.6.3-1 .8-1 1.5 0 1 1.1 1.5 2.6 1.5 1.1 0 2-.4 2.6-.9.3.1.5.1.8.1s.5 0 .8-.1c.6.5 1.5.9 2.6.9 1.5 0 2.6-.5 2.6-1.5 0-.7-.4-1.2-1-1.5.8-.6 1.2-1.6 1.2-2.8 0-2.1-1.3-4.6-2.9-6.2.5-1 .9-2.3.9-3.7C16.2 4 14.6 2 12 2Zm-1.5 4.2a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6Zm3 0a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6ZM12 8.8c1 0 1.8.4 1.8.9s-.8.9-1.8.9-1.8-.4-1.8-.9.8-.9 1.8-.9Z" />
-    </Svg>
+export const LinuxBrandIcon = ({ size = "1em", className, style, ...rest }: BrandIconProps) => (
+    <LinuxLogo
+        size={size}
+        weight="bold"
+        className={className}
+        style={style}
+        aria-hidden={true}
+        {...rest}
+    />
 );
 
 export const AndroidBrandIcon = (p: BrandIconProps) => (

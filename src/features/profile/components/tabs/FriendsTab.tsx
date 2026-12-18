@@ -15,7 +15,6 @@ import {
     PaperPlaneRight,
 } from "@phosphor-icons/react";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
-import { getStatusDotClass } from "../../utils/profileHelpers";
 import type { FriendEntry, FriendRequest } from "../../types";
 
 export interface FriendsTabProps {
@@ -221,40 +220,41 @@ export const FriendsTab = ({
         );
     }
 
-    const subTabItems: TabBarItem<"list" | "requests" | "outgoing" | "blocked">[] = [
+    const subTabMeta: { id: "list" | "requests" | "outgoing" | "blocked"; label: string; count: number }[] = [
         {
             id: "list",
             label: t("profile.friendsWidgetTitle"),
-            icon: <AppIcon icon={Users} />,
-            badge: friends.length,
+            count: friends.length,
         },
         ...(isOwnProfile
             ? [
                   {
                       id: "requests" as const,
                       label: t("profile.friendRequests"),
-                      icon: <AppIcon icon={UserPlus} />,
-                      badge: requests.length,
+                      count: requests.length,
                   },
                   {
                       id: "outgoing" as const,
                       label: t("profile.outgoingRequests"),
-                      icon: <AppIcon icon={PaperPlaneRight} className="text-[11px]" />,
-                      badge: outgoingRequests.length,
+                      count: outgoingRequests.length,
                   },
                   ...(blockedUsers.length > 0
                       ? [
                             {
                                 id: "blocked" as const,
                                 label: t("profile.blockedUsers"),
-                                icon: <AppIcon icon={Prohibit} className="text-[11px]" />,
-                                badge: blockedUsers.length,
+                                count: blockedUsers.length,
                             },
                         ]
                       : []),
               ]
             : []),
     ];
+
+    const subTabItems: TabBarItem<"list" | "requests" | "outgoing" | "blocked">[] = subTabMeta.map(
+        ({ id, label }) => ({ id, label })
+    );
+    const activeSubTabMeta = subTabMeta.find((item) => item.id === activeSubTab) ?? subTabMeta[0];
 
     return (
         <div className="flex flex-col gap-4 animate-fade-in">
@@ -278,6 +278,12 @@ export const FriendsTab = ({
                         inputClassName="py-2.5 text-xs font-medium"
                     />
                 )}
+            </div>
+
+            {/* Active Section Count */}
+            <div className="flex items-center gap-1.5 px-1 text-xs text-text-muted tabular-nums">
+                <span>{activeSubTabMeta.label}:</span>
+                <span className="text-white font-bold">{activeSubTabMeta.count}</span>
             </div>
 
             {/* Friends List */}
@@ -308,8 +314,6 @@ export const FriendsTab = ({
                                             name={f.name || f.handle || t("profile.defaultGamerName")}
                                             className="w-12 h-12 rounded-full object-cover"
                                             textClassName="text-base font-bold"
-                                            status={f.status === "online" ? "online" : "offline"}
-                                            statusClassName={`w-3.5 h-3.5 ${getStatusDotClass(f.status)}`}
                                         />
                                         <div className="flex flex-col min-w-0">
                                             <h4 className="font-bold text-text text-sm leading-tight truncate group-hover:text-primary transition-colors">
@@ -368,7 +372,6 @@ export const FriendsTab = ({
                         <EmptyState
                             className="col-span-full"
                             icon={<AppIcon icon={search.trim() ? MagnifyingGlass : Users} />}
-                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
                             title={
                                 search.trim()
                                     ? t("profile.noFriendsMatched", {
@@ -449,7 +452,6 @@ export const FriendsTab = ({
                         <EmptyState
                             className="col-span-full"
                             icon={<AppIcon icon={UserPlus} />}
-                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
                             title={t("profile.noFriendRequests")}
                         />
                     )}
@@ -510,7 +512,6 @@ export const FriendsTab = ({
                         <EmptyState
                             className="col-span-full"
                             icon={<AppIcon icon={PaperPlaneRight} />}
-                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
                             title={t("profile.noOutgoingRequests", { defaultValue: "Không có lời mời nào đã gửi" })}
                         />
                     )}
@@ -558,7 +559,6 @@ export const FriendsTab = ({
                         <EmptyState
                             className="col-span-full"
                             icon={<AppIcon icon={Prohibit} />}
-                            iconClassName="w-12 h-12 bg-surface-inner text-text-faint text-xl"
                             title={t("profile.noBlockedUsers")}
                         />
                     )}

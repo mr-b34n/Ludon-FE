@@ -46,6 +46,7 @@ const STROKE_DEFAULT_ICON_NAMES = new Set<string>([
     "DotsThreeVerticalIcon",
     "DownloadSimpleIcon",
     "LinkIcon",
+    "LinuxLogoIcon",
     "PaperclipIcon",
     "ShuffleIcon",
     "SignInIcon",

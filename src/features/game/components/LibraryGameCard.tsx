@@ -1,63 +1,71 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
-    Check,
     Clock,
     GameController,
-    PencilSimple,
-    Trash,
     Trophy,
-    Users,
 } from "@phosphor-icons/react";
+import { isApiEnabled } from "@/shared/api/client";
+import { gamesApi } from "@/shared/api/endpoints/game.api";
 import type { LibraryGameDto } from "@/shared/api/types";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import type { GameData } from "../types";
 import {
+    buildLibraryGameArtworkCandidates,
     findCatalogMatchForLibraryGame,
     getAchievementCompletionRatio,
     isLibraryEntryCompleted,
-    resolveLibraryGameArtwork,
-    resolveLibraryGameCommunityId,
     resolveLibraryGameSlug,
 } from "../utils/gameHubHelpers";
 
 export interface LibraryGameCardProps {
     entry: LibraryGameDto;
     catalogGames: readonly GameData[];
-    onEdit?: (entry: LibraryGameDto) => void;
-    onDelete: (id: string) => Promise<void> | void;
-    isDeleting?: boolean;
 }
 
 export const LibraryGameCard: React.FC<LibraryGameCardProps> = ({
     entry,
     catalogGames,
-    onEdit,
-    onDelete,
-    isDeleting = false,
 }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
 
-    const [failedArtworkUrl, setFailedArtworkUrl] = useState<string | null>(null);
-    const [confirmDelete, setConfirmDelete] = useState(false);
-    const confirmArmedAtRef = useRef<number>(0);
-
-    useEffect(() => {
-        if (!confirmDelete) return;
-        const timer = window.setTimeout(() => {
-            setConfirmDelete(false);
-        }, 3000);
-        return () => window.clearTimeout(timer);
-    }, [confirmDelete]);
+    const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+    const [resolvedExternalByAppid, setResolvedExternalByAppid] = useState<Record<string, string>>({});
+    const requestedExternalRef = useRef<Record<string, boolean>>({});
 
     const targetSlug = resolveLibraryGameSlug(entry, catalogGames);
     const matchedCatalog = findCatalogMatchForLibraryGame(entry, catalogGames);
-    const communityId = resolveLibraryGameCommunityId(entry, catalogGames);
-    const artworkUrl = resolveLibraryGameArtwork(entry, catalogGames);
-    const imageError = Boolean(artworkUrl && failedArtworkUrl === artworkUrl);
+    const parsedAppid = Number(entry.gameAppid);
+    const hasSteamAppid = Number.isInteger(parsedAppid) && parsedAppid > 0;
+    const appidKey = hasSteamAppid ? String(parsedAppid) : "";
+    const resolvedExternalHeader = appidKey ? resolvedExternalByAppid[appidKey] ?? null : null;
+    const artworkCandidates = buildLibraryGameArtworkCandidates(
+        entry,
+        catalogGames,
+        resolvedExternalHeader
+    );
+    const artworkUrl = artworkCandidates.find((url) => !failedUrls[url]);
     const hasRealDetailPage = Boolean(entry.gameAppid || entry.game?.slug || matchedCatalog);
+
+    const resolveExternalArtwork = () => {
+        if (!hasSteamAppid || !isApiEnabled() || requestedExternalRef.current[appidKey]) return;
+        requestedExternalRef.current[appidKey] = true;
+        gamesApi
+            .getExternalData(parsedAppid)
+            .then((data) => {
+                const nextHeader = data.headerImage || data.capsuleImage;
+                if (typeof nextHeader !== "string" || !nextHeader) return;
+                setResolvedExternalByAppid((prev) => ({
+                    ...prev,
+                    [appidKey]: nextHeader,
+                }));
+            })
+            .catch(() => {
+                // Ignore transient Steam metadata lookup failures
+            });
+    };
 
     const hours = entry.hours ?? 0;
     const unlocked = entry.achievements ?? 0;
@@ -72,53 +80,29 @@ export const LibraryGameCard: React.FC<LibraryGameCardProps> = ({
           : t("game.myGames.backlogStatus");
 
     const handleRowClick = () => {
-        if (isDeleting || !hasRealDetailPage) return;
+        if (!hasRealDetailPage) return;
         navigate({ to: "/game/$gameSlug", params: { gameSlug: targetSlug } });
-    };
-
-    const handleCommunityClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (communityId) {
-            navigate({
-                to: "/community/$communityId",
-                params: { communityId },
-            });
-        }
-    };
-
-    const handleDeleteClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (isDeleting) return;
-        if (!confirmDelete) {
-            confirmArmedAtRef.current = Date.now();
-            setConfirmDelete(true);
-            return;
-        }
-        // Ignore rapid accidental double-clicks within 250ms before user reads "Confirm?"
-        if (Date.now() - confirmArmedAtRef.current < 250) {
-            return;
-        }
-        setConfirmDelete(false);
-        void onDelete(entry.id);
     };
 
     return (
         <div
             onClick={handleRowClick}
-            onMouseLeave={() => setConfirmDelete(false)}
             className={cn(
                 "group relative w-full flex items-center gap-3 sm:gap-4 rounded-xl bg-surface-inner/60 hover:bg-surface-inner p-2.5 sm:p-3 transition-colors select-none",
                 hasRealDetailPage ? "cursor-pointer" : "cursor-default"
             )}
         >
-            {/* 1. Compact Thumbnail (16:9) */}
-            <div className="relative w-24 sm:w-32 aspect-[16/9] shrink-0 overflow-hidden rounded-lg bg-black/40">
-                {artworkUrl && !imageError ? (
+            {/* 1. Compact Banner (460:215) */}
+            <div className="relative w-24 sm:w-32 aspect-[460/215] shrink-0 overflow-hidden rounded-lg bg-black/40">
+                {artworkUrl ? (
                     <img
                         src={artworkUrl}
                         alt={entry.name}
                         loading="lazy"
-                        onError={() => setFailedArtworkUrl(artworkUrl)}
+                        onError={() => {
+                            setFailedUrls((prev) => ({ ...prev, [artworkUrl]: true }));
+                            resolveExternalArtwork();
+                        }}
                         className="w-full h-full object-cover"
                     />
                 ) : (
@@ -183,59 +167,6 @@ export const LibraryGameCard: React.FC<LibraryGameCardProps> = ({
                         </span>
                     )}
                 </div>
-            </div>
-
-            {/* 3. Right Actions: Hub & Delete */}
-            <div className="flex items-center gap-1.5 shrink-0">
-                {communityId && (
-                    <button
-                        type="button"
-                        onClick={handleCommunityClick}
-                        className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-text hover:text-primary bg-surface-hover/80 hover:bg-surface-hover rounded-full cursor-pointer transition-colors"
-                        title={t("game.visitCommunity")}
-                    >
-                        <Users className="w-3.5 h-3.5 text-primary" />
-                        <span className="hidden sm:inline">{t("game.hubShort")}</span>
-                    </button>
-                )}
-
-                {onEdit && (
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onEdit(entry);
-                        }}
-                        title={t("common.edit", { defaultValue: "Edit" })}
-                        aria-label={t("common.edit", { defaultValue: "Edit" })}
-                        className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-surface hover:bg-surface-hover text-text-muted hover:text-text"
-                    >
-                        <PencilSimple className="w-3.5 h-3.5" />
-                    </button>
-                )}
-
-                <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={handleDeleteClick}
-                    onBlur={() => setConfirmDelete(false)}
-                    title={confirmDelete ? t("game.myGames.confirmRemove") : t("profile.removeFromLibrary")}
-                    className={cn(
-                        "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50",
-                        confirmDelete
-                            ? "bg-rose-500 text-white"
-                            : "bg-surface hover:bg-rose-500/15 text-text-muted hover:text-rose-400"
-                    )}
-                >
-                    {confirmDelete ? (
-                        <>
-                            <Check className="w-3.5 h-3.5" weight="bold" />
-                            <span>{t("game.myGames.confirmShort")}</span>
-                        </>
-                    ) : (
-                        <Trash className="w-3.5 h-3.5" />
-                    )}
-                </button>
             </div>
         </div>
     );

@@ -33,7 +33,7 @@ export function SessionDeviceIcon({ os, device, deviceType, isMobile, className 
         return <FontAwesomeIcon icon={faApple} className={className} />;
     }
 
-    if (osLower.includes("mac") || devLower.includes("mac") || osLower.includes("apple")) {
+    if (osLower.includes("mac") || osLower.includes("darwin") || devLower.includes("mac") || osLower.includes("apple")) {
         return <FontAwesomeIcon icon={faApple} className={className} />;
     }
 
@@ -44,6 +44,11 @@ export function SessionDeviceIcon({ os, device, deviceType, isMobile, className 
     if (
         osLower.includes("linux") ||
         osLower.includes("ubuntu") ||
+        osLower.includes("debian") ||
+        osLower.includes("fedora") ||
+        osLower.includes("arch") ||
+        osLower.includes("manjaro") ||
+        osLower.includes("mint") ||
         osLower.includes("steamos") ||
         devLower.includes("linux")
     ) {

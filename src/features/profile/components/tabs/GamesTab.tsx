@@ -1,36 +1,45 @@
-import { useMemo, useState, type MouseEvent } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { EmptyState, SearchInput, Skeleton, Spinner, TabBar } from "@/shared/components/ui";
+import { Button, EmptyState, SearchInput, Skeleton, Spinner } from "@/shared/components/ui";
+import { SteamBrandIcon } from "@/shared/components/ui/BrandIcons";
 import {
+    ArrowClockwise,
     GameController,
-    Plus,
-    Trash,
     CaretRight,
-    PencilSimple,
-    Check,
-    X,
     MagnifyingGlass,
-    SquaresFour,
-    ListBullets,
+    WarningCircle as AlertCircle,
 } from "@phosphor-icons/react";
-import type { CreateLibraryGameDto, LibraryGameDto } from "@/shared/api/types";
-import { mapGameDtoToGameData } from "@/shared/api/types";
-import { useGamesQuery } from "@/shared/api/useQueries";
+import { isApiEnabled } from "@/shared/api/client";
+import { gamesApi } from "@/shared/api/endpoints/game.api";
+import type {
+    CreateLibraryGameDto,
+    LibraryGameDto,
+    SteamStatusResponseDto,
+} from "@/shared/api/types";
+import { slugifyGameName } from "@/features/game";
+import { SteamLibraryBanner } from "@/features/steam/components/SteamLibraryBanner";
 import {
-    LibraryGameModal,
-    extractGamesList,
-    slugifyGameName,
-    type GameData,
-} from "@/features/game";
+    buildSteamArtworkCandidates,
+    formatSteamPlaytimeHours,
+    isSteamBannerDismissed,
+    setSteamBannerDismissed,
+} from "@/features/steam/utils/steamLinkHelpers";
 import type { LibraryGame } from "../../types";
 import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
 
-interface GamesTabProps {
+export interface GamesTabProps {
     games?: LibraryGame[];
     rawLibraryGames?: LibraryGameDto[];
     isLoading?: boolean;
     isOwnProfile?: boolean;
+    currentUserId?: string;
+    steamStatus?: SteamStatusResponseDto;
+    isSteamLoading?: boolean;
+    isSteamLinking?: boolean;
+    isSteamRefreshing?: boolean;
+    onLinkSteam?: () => void;
+    onRefreshSteam?: () => void;
     onSaveGame?: (payload: { id?: string; dto: CreateLibraryGameDto }) => Promise<void>;
     onAddGame?: (game: { name: string; hours?: number; rank?: string; logo?: string }) => Promise<void> | void;
     onDeleteGame?: (id: string | number) => Promise<void> | void;
@@ -39,26 +48,26 @@ interface GamesTabProps {
     t?: TranslateFn;
 }
 
-type LibraryViewMode = "grid" | "list";
-
 interface GameArtworkBoxProps {
-    src?: string;
+    candidates: string[];
     alt: string;
-    hasFailed: boolean;
-    onError: () => void;
+    failedUrls: Record<string, boolean>;
+    onUrlError: (url: string) => void;
     className?: string;
     iconClassName?: string;
 }
 
 const GameArtworkBox = ({
-    src,
+    candidates,
     alt,
-    hasFailed,
-    onError,
-    className = "w-full h-full object-cover",
+    failedUrls,
+    onUrlError,
+    className = "w-full h-full object-contain",
     iconClassName = "text-2xl",
 }: GameArtworkBoxProps) => {
-    if (!src || hasFailed) {
+    const activeSrc = candidates.find((url) => !failedUrls[url]);
+
+    if (!activeSrc) {
         return (
             <div className="w-full h-full flex items-center justify-center bg-surface text-text-faint">
                 <AppIcon icon={GameController} className={iconClassName} />
@@ -68,162 +77,54 @@ const GameArtworkBox = ({
 
     return (
         <img
-            src={src}
+            src={activeSrc}
             alt={alt}
             loading="lazy"
             className={className}
-            onError={onError}
+            onError={() => onUrlError(activeSrc)}
         />
     );
 };
 
-interface GameRowActionsProps {
-    gameId?: string | number;
-    canEdit: boolean;
-    canDelete: boolean;
-    confirmDeleteId: string | null;
-    deletingGameId: string | null;
-    variant: "overlay" | "inline";
-    onEdit: (id: string | number) => void;
-    onArmDelete: (id: string) => void;
-    onCancelDelete: () => void;
-    onConfirmDelete: (id: string | number) => void;
-    t: TranslateFn;
+interface SteamLibraryDisplayGame extends LibraryGame {
+    artworkCandidates: string[];
 }
 
-const GameRowActions = ({
-    gameId,
-    canEdit,
-    canDelete,
-    confirmDeleteId,
-    deletingGameId,
-    variant,
-    onEdit,
-    onArmDelete,
-    onCancelDelete,
-    onConfirmDelete,
-    t,
-}: GameRowActionsProps) => {
-    if (gameId === undefined || (!canEdit && !canDelete)) return null;
-
-    const idStr = String(gameId);
-    const isConfirming = confirmDeleteId === idStr;
-    const isDeleting = deletingGameId === idStr;
-
-    const stopAndRun = (e: MouseEvent, fn: () => void) => {
-        e.stopPropagation();
-        fn();
-    };
-
-    const btnBase =
-        variant === "overlay"
-            ? "w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors cursor-pointer"
-            : "p-2 rounded-xl flex items-center justify-center text-xs transition-colors cursor-pointer";
-
-    const neutralStyle =
-        variant === "overlay"
-            ? "text-white/85 hover:text-white hover:bg-white/15"
-            : "bg-surface hover:bg-surface-hover text-text-muted hover:text-text";
-
-    const dangerIdleStyle =
-        variant === "overlay"
-            ? "text-white/85 hover:text-accent-400 hover:bg-white/15 disabled:opacity-45"
-            : "bg-surface hover:bg-accent-500/12 disabled:opacity-45 text-text-muted hover:text-accent-400";
-
-    const containerClass =
-        variant === "overlay"
-            ? `flex items-center gap-0.5 rounded-xl bg-black/65 backdrop-blur-sm p-0.5 transition-opacity ${
-                  isConfirming || isDeleting
-                      ? "opacity-100"
-                      : "opacity-90 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100"
-              }`
-            : "flex items-center gap-1.5";
-
-    return (
-        <div className={containerClass} onClick={(e) => e.stopPropagation()}>
-            {canEdit && !isConfirming && (
-                <button
-                    type="button"
-                    onClick={(e) => stopAndRun(e, () => onEdit(gameId))}
-                    title={t("game.myGames.editEntry")}
-                    aria-label={t("game.myGames.editEntry")}
-                    className={`${btnBase} ${neutralStyle}`}
-                >
-                    <AppIcon icon={PencilSimple} />
-                </button>
-            )}
-
-            {canDelete &&
-                (isConfirming ? (
-                    <div className="flex items-center gap-1">
-                        <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={(e) => stopAndRun(e, () => onConfirmDelete(gameId))}
-                            title={t("common.confirm", { defaultValue: "Xác nhận xóa" })}
-                            aria-label={t("common.confirm", { defaultValue: "Xác nhận xóa" })}
-                            className={`${btnBase} bg-accent-500 text-white hover:opacity-90 disabled:opacity-50`}
-                        >
-                            {isDeleting ? <Spinner size="xs" /> : <AppIcon icon={Check} />}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={(e) => stopAndRun(e, onCancelDelete)}
-                            title={t("common.cancel", { defaultValue: "Hủy" })}
-                            aria-label={t("common.cancel", { defaultValue: "Hủy" })}
-                            className={`${btnBase} ${neutralStyle}`}
-                        >
-                            <AppIcon icon={X} />
-                        </button>
-                    </div>
-                ) : (
-                    <button
-                        type="button"
-                        disabled={isDeleting}
-                        onClick={(e) => stopAndRun(e, () => onArmDelete(idStr))}
-                        title={t("profile.removeFromLibrary")}
-                        aria-label={t("profile.removeFromLibrary")}
-                        className={`${btnBase} ${dangerIdleStyle}`}
-                    >
-                        {isDeleting ? <Spinner size="xs" /> : <AppIcon icon={Trash} />}
-                    </button>
-                ))}
-        </div>
-    );
-};
-
 export const GamesTab = ({
-    games,
-    rawLibraryGames = [],
     isLoading = false,
     isOwnProfile = false,
-    onSaveGame,
-    onAddGame,
-    onDeleteGame,
-    deletingGameId = null,
-    isSubmitting = false,
+    currentUserId,
+    steamStatus,
+    isSteamLoading = false,
+    isSteamLinking = false,
+    isSteamRefreshing = false,
+    onLinkSteam,
+    onRefreshSteam,
     t: propT,
 }: GamesTabProps) => {
     const { t: hookT } = useTranslation();
     const t = propT || hookT;
     const navigate = useNavigate();
 
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [editingEntry, setEditingEntry] = useState<LibraryGameDto | null>(null);
-    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-    const [failedLogos, setFailedLogos] = useState<Record<string, boolean>>({});
-
-    const [searchQuery, setSearchQuery] = useState("");
-    const [viewMode, setViewMode] = useState<LibraryViewMode>("grid");
-
-    const { data: apiGamesData } = useGamesQuery(
-        { limit: 50 },
-        { enabled: isOwnProfile && isAddModalOpen }
+    const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+    const [resolvedHeaders, setResolvedHeaders] = useState<Record<string, string>>({});
+    const requestedExternalRef = useRef<Set<string>>(new Set());
+    const [dismissedUserScope, setDismissedUserScope] = useState<string | undefined>(currentUserId);
+    const [isBannerDismissed, setIsBannerDismissed] = useState<boolean>(() =>
+        isSteamBannerDismissed(currentUserId)
     );
 
-    const catalogGames = useMemo<GameData[]>(() => {
-        return extractGamesList(apiGamesData).map((item) => mapGameDtoToGameData(item));
-    }, [apiGamesData]);
+    if (dismissedUserScope !== currentUserId) {
+        setDismissedUserScope(currentUserId);
+        setIsBannerDismissed(isSteamBannerDismissed(currentUserId));
+    }
+
+    const handleDismissSteamBanner = () => {
+        setSteamBannerDismissed(currentUserId, true);
+        setIsBannerDismissed(true);
+    };
+
+    const [searchQuery, setSearchQuery] = useState("");
 
     const handleNavigateToGame = (game: LibraryGame) => {
         const targetSlug =
@@ -233,49 +134,69 @@ export const GamesTab = ({
         navigate({ to: "/game/$gameSlug", params: { gameSlug: targetSlug } });
     };
 
-    const handleOpenAddModal = () => {
-        setEditingEntry(null);
-        setIsAddModalOpen(true);
-    };
+    const resolveExternalArtwork = (appidStr?: string | null) => {
+        if (!appidStr || !isApiEnabled()) return;
+        const appidNum = Number(appidStr);
+        if (!Number.isInteger(appidNum) || appidNum <= 0) return;
+        if (requestedExternalRef.current.has(appidStr)) return;
+        requestedExternalRef.current.add(appidStr);
 
-    const handleOpenEditModal = (gameId?: string | number) => {
-        if (gameId === undefined) return;
-        const found = rawLibraryGames.find((entry) => entry.id === String(gameId)) || null;
-        if (!found) return;
-        setEditingEntry(found);
-        setIsAddModalOpen(true);
-    };
-
-    const handleCloseAddModal = () => {
-        setIsAddModalOpen(false);
-        setEditingEntry(null);
-    };
-
-    const handleSaveModal = async (payload: { id?: string; dto: CreateLibraryGameDto }) => {
-        if (onSaveGame) {
-            await onSaveGame(payload);
-            return;
-        }
-        if (onAddGame && !payload.id) {
-            await onAddGame({
-                name: payload.dto.name,
-                hours: payload.dto.hours,
-                rank: payload.dto.rank,
-                logo: payload.dto.logo,
+        void gamesApi
+            .getExternalData(appidNum)
+            .then((data) => {
+                const candidate =
+                    (typeof data?.headerImage === "string" && data.headerImage.trim()) ||
+                    (typeof data?.capsuleImage === "string" && data.capsuleImage.trim()) ||
+                    "";
+                if (candidate) {
+                    setResolvedHeaders((prev) =>
+                        prev[appidStr] === candidate ? prev : { ...prev, [appidStr]: candidate }
+                    );
+                }
+            })
+            .catch(() => {
+                // Keep remaining Steam icon/header fallbacks without disrupting list render
             });
-        }
     };
 
-    const handleConfirmDelete = (gameId: string | number) => {
-        setConfirmDeleteId(null);
-        onDeleteGame?.(gameId);
+    const handleArtworkError = (appidStr: string | undefined, failedUrl: string) => {
+        setFailedUrls((prev) => (prev[failedUrl] ? prev : { ...prev, [failedUrl]: true }));
+        resolveExternalArtwork(appidStr);
     };
 
-    const markLogoFailed = (key: string) => {
-        setFailedLogos((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
-    };
-
-    const displayGames = useMemo(() => (games && games.length > 0 ? games : []), [games]);
+    const displayGames = useMemo<SteamLibraryDisplayGame[]>(() => {
+        if (!steamStatus?.linked || !Array.isArray(steamStatus.games)) return [];
+        return steamStatus.games.map((g) => {
+            const appidKey = String(g.appid);
+            const artworkCandidates = buildSteamArtworkCandidates({
+                appid: g.appid,
+                logoUrl: g.logoUrl,
+                iconUrl: g.iconUrl,
+                imgIconUrl: g.imgIconUrl,
+                resolvedHeaderUrl: resolvedHeaders[appidKey],
+            });
+            return {
+                id: `steam-${g.appid}`,
+                gameAppid: appidKey,
+                slug: appidKey,
+                name: g.name,
+                logo: artworkCandidates[0] || "",
+                iconUrl: g.iconUrl ?? g.imgIconUrl ?? undefined,
+                artworkCandidates,
+                hours: g.playtimeHours ?? Math.round(g.playtimeForever / 60),
+                lastPlayed: "",
+                achievements: 0,
+                totalAchievements: 0,
+                keyStat: `${formatSteamPlaytimeHours(g.playtimeForever)}h`,
+                rank: "",
+                mvpCount: "0",
+                kdRatio: "1.0",
+                tagColor: "bg-primary",
+                isFeatured: false,
+                isSteamLive: true,
+            };
+        });
+    }, [steamStatus, resolvedHeaders]);
 
     const filteredGames = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
@@ -283,9 +204,64 @@ export const GamesTab = ({
         return displayGames.filter((game) => game.name.toLowerCase().includes(query));
     }, [displayGames, searchQuery]);
 
+    const showInitialLoading =
+        isLoading || (isSteamLoading && !steamStatus && displayGames.length === 0);
+
+    const canShowUnlinkedSteam = Boolean(
+        isOwnProfile && !isSteamLoading && steamStatus && !steamStatus.linked && onLinkSteam
+    );
+    const steamLinkedAccount = steamStatus?.linked ? steamStatus : null;
+
     return (
         <div className="flex flex-col gap-5 w-full animate-fade-in">
-            {isLoading ? (
+            {canShowUnlinkedSteam && !isBannerDismissed && onLinkSteam && (
+                <SteamLibraryBanner
+                    isLinking={isSteamLinking}
+                    onLinkSteam={onLinkSteam}
+                    onDismiss={handleDismissSteamBanner}
+                    t={t}
+                />
+            )}
+
+            {isOwnProfile && steamLinkedAccount?.isPrivateOrEmpty && (
+                <div className="rounded-2xl bg-amber-500/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-300">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                        <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                        <div className="space-y-0.5">
+                            <p className="font-bold">
+                                {t("profile.steam.privateTitle", {
+                                    defaultValue: "Không tìm thấy game công khai trên Steam",
+                                })}
+                            </p>
+                            <p className="text-[11px] text-amber-200/85 leading-relaxed">
+                                {t("profile.steam.privateStep2", {
+                                    defaultValue:
+                                        "Hãy chuyển mục \"Chi tiết trò chơi\" (Game details) trong Cài đặt quyền riêng tư Steam sang Công khai rồi nhấn Làm mới.",
+                                })}
+                            </p>
+                        </div>
+                    </div>
+                    {onRefreshSteam && (
+                        <Button
+                            type="button"
+                            size="xs"
+                            variant="secondary"
+                            onClick={onRefreshSteam}
+                            disabled={isSteamRefreshing}
+                            className="shrink-0 self-end sm:self-center"
+                        >
+                            {isSteamRefreshing ? (
+                                <Spinner size={12} />
+                            ) : (
+                                <ArrowClockwise weight="bold" className="size-3.5" />
+                            )}
+                            <span>{t("profile.steam.retryLoadBtn", { defaultValue: "Thử tải lại" })}</span>
+                        </Button>
+                    )}
+                </div>
+            )}
+
+            {showInitialLoading ? (
                 <div className="bg-surface rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex flex-col gap-2">
@@ -294,14 +270,12 @@ export const GamesTab = ({
                         </div>
                         <Skeleton step={2} className="h-9 w-28 rounded-xl" />
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                        {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <div key={i} className="rounded-2xl overflow-hidden bg-surface-inner flex flex-col">
-                                <Skeleton step={0} className="aspect-[16/9] w-full rounded-none" />
-                                <div className="px-3.5 py-3 flex items-center justify-between gap-2">
-                                    <Skeleton step={1} className="h-4 w-3/5 rounded-md" />
-                                    <Skeleton step={2} className="h-3.5 w-3.5 rounded" />
-                                </div>
+                    <div className="flex flex-col gap-2">
+                        {[1, 2, 3, 4, 5].map((i) => (
+                            <div key={i} className="rounded-2xl bg-surface-inner p-3 flex items-center gap-3.5">
+                                <Skeleton step={0} className="w-28 sm:w-32 aspect-[460/215] rounded-xl shrink-0" />
+                                <Skeleton step={1} className="h-4 w-2/5 rounded-md" />
+                                <Skeleton step={2} className="h-3.5 w-3.5 rounded ml-auto" />
                             </div>
                         ))}
                     </div>
@@ -309,7 +283,6 @@ export const GamesTab = ({
             ) : displayGames.length === 0 ? (
                 <EmptyState
                     icon={<AppIcon icon={GameController} />}
-                    iconClassName="bg-surface-inner text-text-faint"
                     title={t("profile.empty.gamesTitle", { defaultValue: "Thư viện trống" })}
                     description={
                         isOwnProfile
@@ -317,15 +290,25 @@ export const GamesTab = ({
                             : t("profile.empty.gamesDescOther", { defaultValue: "Người dùng này chưa thêm game vào thư viện." })
                     }
                     action={
-                        isOwnProfile && (onSaveGame || onAddGame) ? (
-                            <button
+                        isOwnProfile && canShowUnlinkedSteam && onLinkSteam ? (
+                            <Button
                                 type="button"
-                                onClick={handleOpenAddModal}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer"
+                                size="sm"
+                                variant="secondary"
+                                onClick={onLinkSteam}
+                                disabled={isSteamLinking}
                             >
-                                <AppIcon icon={Plus} />
-                                <span>{t("profile.addGameBtn", { defaultValue: "Thêm game" })}</span>
-                            </button>
+                                {isSteamLinking ? (
+                                    <Spinner size={14} />
+                                ) : (
+                                    <SteamBrandIcon className="size-4" />
+                                )}
+                                <span>
+                                    {t("profile.steam.toolbarLinkBtn", {
+                                        defaultValue: "Liên kết Steam",
+                                    })}
+                                </span>
+                            </Button>
                         ) : undefined
                     }
                 />
@@ -356,40 +339,25 @@ export const GamesTab = ({
                                 />
                             )}
 
-                            {displayGames.length >= 2 && (
-                                <TabBar<LibraryViewMode>
-                                    items={[
-                                        {
-                                            id: "grid",
-                                            label: t("profile.libraryViewGrid", { defaultValue: "Dạng lưới" }),
-                                            icon: <AppIcon icon={SquaresFour} weight={viewMode === "grid" ? "fill" : "regular"} />,
-                                            hideLabel: true,
-                                        },
-                                        {
-                                            id: "list",
-                                            label: t("profile.libraryViewList", { defaultValue: "Dạng danh sách" }),
-                                            icon: <AppIcon icon={ListBullets} weight="bold" />,
-                                            hideLabel: true,
-                                        },
-                                    ]}
-                                    value={viewMode}
-                                    onChange={setViewMode}
-                                    ariaLabel={t("profile.tabs.library", { defaultValue: "Thư viện" })}
-                                    variant="segmented"
-                                    size="sm"
-                                    className="p-0.5 bg-surface-inner"
-                                />
-                            )}
-
-                            {isOwnProfile && (onSaveGame || onAddGame) && (
-                                <button
+                            {canShowUnlinkedSteam && onLinkSteam && (
+                                <Button
                                     type="button"
-                                    onClick={handleOpenAddModal}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer"
+                                    size="sm"
+                                    variant="secondary"
+                                    onClick={onLinkSteam}
+                                    disabled={isSteamLinking}
                                 >
-                                    <AppIcon icon={Plus} className="text-xs" />
-                                    <span>{t("profile.addGameBtn")}</span>
-                                </button>
+                                    {isSteamLinking ? (
+                                        <Spinner size={14} />
+                                    ) : (
+                                        <SteamBrandIcon className="size-3.5" />
+                                    )}
+                                    <span>
+                                        {t("profile.steam.toolbarLinkBtn", {
+                                            defaultValue: "Liên kết Steam",
+                                        })}
+                                    </span>
+                                </Button>
                             )}
                         </div>
                     </div>
@@ -400,7 +368,6 @@ export const GamesTab = ({
                             variant="inner"
                             className="py-10 px-6"
                             icon={<AppIcon icon={MagnifyingGlass} />}
-                            iconClassName="bg-surface text-text-faint"
                             title={t("profile.libraryNoMatchTitle", { defaultValue: "Không có game khớp bộ lọc" })}
                             action={
                                 searchQuery.trim() ? (
@@ -414,72 +381,8 @@ export const GamesTab = ({
                                 ) : undefined
                             }
                         />
-                    ) : viewMode === "grid" ? (
-                        /* Landscape 16:9 Cohesive Grid */
-                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                            {filteredGames.map((game) => {
-                                const logoKey = String(game.id ?? game.name);
-
-                                return (
-                                    <article
-                                        key={logoKey}
-                                        className="group rounded-2xl overflow-hidden bg-surface-inner hover:bg-surface-hover/90 transition-colors flex flex-col"
-                                    >
-                                        <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleNavigateToGame(game)}
-                                                className="block w-full h-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                                            >
-                                                <GameArtworkBox
-                                                    src={game.logo || game.banner || game.coverUrl || game.iconUrl}
-                                                    alt={game.name}
-                                                    hasFailed={Boolean(failedLogos[logoKey])}
-                                                    onError={() => markLogoFailed(logoKey)}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15 pointer-events-none" />
-                                            </button>
-
-                                            {isOwnProfile && (
-                                                <div className="absolute top-2 right-2 z-10">
-                                                    <GameRowActions
-                                                        gameId={game.id}
-                                                        canEdit={Boolean(onSaveGame)}
-                                                        canDelete={Boolean(onDeleteGame)}
-                                                        confirmDeleteId={confirmDeleteId}
-                                                        deletingGameId={deletingGameId}
-                                                        variant="overlay"
-                                                        onEdit={handleOpenEditModal}
-                                                        onArmDelete={setConfirmDeleteId}
-                                                        onCancelDelete={() => setConfirmDeleteId(null)}
-                                                        onConfirmDelete={handleConfirmDelete}
-                                                        t={t}
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => handleNavigateToGame(game)}
-                                            className="px-3.5 py-3 flex items-center justify-between gap-2 text-left w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                                        >
-                                            <h4 className="font-bold text-sm text-text group-hover:text-primary transition-colors truncate leading-snug">
-                                                {game.name}
-                                            </h4>
-                                            <AppIcon
-                                                icon={CaretRight}
-                                                weight="bold"
-                                                className="text-xs text-text-faint group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0"
-                                            />
-                                        </button>
-                                    </article>
-                                );
-                            })}
-                        </div>
                     ) : (
-                        /* Compact List View */
+                        /* List View */
                         <div className="flex flex-col gap-2">
                             {filteredGames.map((game) => {
                                 const logoKey = String(game.id ?? game.name);
@@ -494,13 +397,15 @@ export const GamesTab = ({
                                             onClick={() => handleNavigateToGame(game)}
                                             className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                         >
-                                            <div className="w-20 sm:w-28 aspect-[16/9] rounded-xl overflow-hidden bg-surface shrink-0">
+                                            <div className="w-28 sm:w-32 aspect-[460/215] rounded-xl overflow-hidden bg-surface shrink-0 flex items-center justify-center">
                                                 <GameArtworkBox
-                                                    src={game.logo || game.banner || game.coverUrl || game.iconUrl}
+                                                    candidates={game.artworkCandidates}
                                                     alt={game.name}
-                                                    hasFailed={Boolean(failedLogos[logoKey])}
-                                                    onError={() => markLogoFailed(logoKey)}
-                                                    className="w-full h-full object-cover"
+                                                    failedUrls={failedUrls}
+                                                    onUrlError={(failedUrl) =>
+                                                        handleArtworkError(game.gameAppid ?? undefined, failedUrl)
+                                                    }
+                                                    className="w-full h-full object-contain"
                                                     iconClassName="text-lg"
                                                 />
                                             </div>
@@ -509,30 +414,21 @@ export const GamesTab = ({
                                                 {game.name}
                                             </h4>
 
+                                            {game.isSteamLive && game.hours > 0 && (
+                                                <span className="text-xs font-medium text-text-muted tabular-nums shrink-0">
+                                                    {t("profile.hoursShortUnit", {
+                                                        hours: game.hours,
+                                                        defaultValue: `${game.hours}h`,
+                                                    })}
+                                                </span>
+                                            )}
+
                                             <AppIcon
                                                 icon={CaretRight}
                                                 weight="bold"
                                                 className="text-xs text-text-faint group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 mr-1"
                                             />
                                         </button>
-
-                                        {isOwnProfile && (
-                                            <div className="shrink-0">
-                                                <GameRowActions
-                                                    gameId={game.id}
-                                                    canEdit={Boolean(onSaveGame)}
-                                                    canDelete={Boolean(onDeleteGame)}
-                                                    confirmDeleteId={confirmDeleteId}
-                                                    deletingGameId={deletingGameId}
-                                                    variant="inline"
-                                                    onEdit={handleOpenEditModal}
-                                                    onArmDelete={setConfirmDeleteId}
-                                                    onCancelDelete={() => setConfirmDeleteId(null)}
-                                                    onConfirmDelete={handleConfirmDelete}
-                                                    t={t}
-                                                />
-                                            </div>
-                                        )}
                                     </div>
                                 );
                             })}
@@ -540,17 +436,6 @@ export const GamesTab = ({
                     )}
                 </div>
             )}
-
-            {/* Shared Add / Edit Library Game Modal (Steam/Catalog Search + Manual) */}
-            <LibraryGameModal
-                isOpen={isAddModalOpen}
-                onClose={handleCloseAddModal}
-                editingEntry={editingEntry}
-                catalogGames={catalogGames}
-                existingLibraryGames={rawLibraryGames}
-                isSubmitting={isSubmitting}
-                onSave={handleSaveModal}
-            />
         </div>
     );
 };

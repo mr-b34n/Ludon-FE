@@ -408,8 +408,7 @@ export function SquadPage() {
                 />
             ) : displayedSquads.length === 0 ? (
                 <EmptyState
-                    icon={<UsersThree className="size-6" weight="fill" />}
-                    iconClassName="size-11 bg-primary/15 dark:bg-white/10 text-primary dark:text-sky-300"
+                    icon={<UsersThree weight="fill" />}
                     title={
                         hasAnyFilter
                             ? t("squad.empty.filteredTitle")

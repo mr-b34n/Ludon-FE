@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
-import { Laptop, SignOut as LogOut } from "@phosphor-icons/react";
+import { SignOut as LogOut } from "@phosphor-icons/react";
 import type { UserSessionDto, UserSessionsResponseDto } from "@/shared/api/types";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import {
     Button,
-    Badge,
     SectionHeader,
     Spinner,
     ErrorState,
@@ -28,6 +27,11 @@ export interface ActiveSessionsSectionProps {
     onRevokeAllOtherSessions: () => void;
 }
 
+function formatSessionIp(ip?: string | null): string | null {
+    if (!ip) return null;
+    return ip.replace(/^::ffff:/i, "");
+}
+
 export function ActiveSessionsSection({
     authUserId,
     remoteSessions,
@@ -43,7 +47,7 @@ export function ActiveSessionsSection({
     const [confirmingRevokeAll, setConfirmingRevokeAll] = useState(false);
     const [confirmingSessionId, setConfirmingSessionId] = useState<string | null>(null);
 
-    const { currentSession, currentInfo, activeOtherSessions, totalActiveSessionsCount } = useMemo(() => {
+    const { currentSession, currentInfo, activeOtherSessions } = useMemo(() => {
         const currentTokenId = getCurrentSessionTokenId();
         const rawSessions: UserSessionDto[] = Array.isArray(remoteSessions)
             ? remoteSessions
@@ -96,30 +100,17 @@ export function ActiveSessionsSection({
             currentSession: currSession,
             currentInfo: currInfo,
             activeOtherSessions: activeSessions,
-            totalActiveSessionsCount: (currSession ? 1 : 0) + activeSessions.length,
         };
     }, [remoteSessions, authUserId, mountTime]);
 
     const hasActiveOtherSessions = activeOtherSessions.length > 0;
-    const currentIp = currentSession.ip_address || currentSession.ip;
+    const currentIp = formatSessionIp(currentSession.ip_address || currentSession.ip);
     const currentSignedIn = formatSessionDateTime(currentSession.created_at || currentSession.lastActive);
-    const currentExpires = currentSession.expires_at ? formatSessionDateTime(currentSession.expires_at) : null;
 
     return (
         <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
             <SectionHeader
-                icon={<Laptop className="size-4 text-primary" />}
-                title={
-                    <span className="inline-flex items-center gap-2 flex-wrap">
-                        <span>{t("settings.account.activeSessions", { defaultValue: "Thiết bị & Phiên làm việc" })}</span>
-                        <Badge variant="neutral" size="xs">
-                            {t("settings.account.activeCount", {
-                                count: totalActiveSessionsCount,
-                                defaultValue: `${totalActiveSessionsCount} đang hoạt động`,
-                            })}
-                        </Badge>
-                    </span>
-                }
+                title={t("settings.account.activeSessions", { defaultValue: "Thiết bị & Phiên làm việc" })}
                 className="flex-wrap"
                 action={
                     hasActiveOtherSessions ? (
@@ -147,7 +138,7 @@ export function ActiveSessionsSection({
                                     className="gap-1.5 font-bold"
                                 >
                                     {isRevokingAll ? <Spinner size="xs" /> : <LogOut weight="bold" className="size-3" />}
-                                    <span>{t("common.confirm", { defaultValue: "Xác nhận thu hồi tất cả" })}</span>
+                                    <span>{t("settings.account.confirmLogoutAll", { defaultValue: "Xác nhận đăng xuất tất cả" })}</span>
                                 </Button>
                             </div>
                         ) : (
@@ -160,7 +151,7 @@ export function ActiveSessionsSection({
                                 className="gap-1.5 font-bold"
                             >
                                 {isRevokingAll ? <Spinner size="xs" /> : <LogOut weight="bold" className="size-3" />}
-                                <span>{t("settings.account.revokeAllOtherSessions", { defaultValue: "Thu hồi tất cả phiên khác" })}</span>
+                                <span>{t("settings.account.logoutOtherDevices", { defaultValue: "Đăng xuất tất cả thiết bị khác" })}</span>
                             </Button>
                         )
                     ) : undefined
@@ -181,68 +172,59 @@ export function ActiveSessionsSection({
                 />
             ) : (
                 <div className="space-y-4">
-                    <div className="p-4 sm:p-4.5 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent space-y-2 shadow-xs">
-                        <div className="flex items-center justify-between gap-3 flex-wrap">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="size-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 shadow-xs">
-                                    <SessionDeviceIcon
-                                        os={currentInfo.os}
-                                        device={currentInfo.device}
-                                        deviceType={currentInfo.deviceType}
-                                        isMobile={currentInfo.isMobile}
-                                        className="size-4.5"
-                                    />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs font-bold text-text truncate">{currentInfo.name}</span>
-                                        <Badge variant="primary" size="xs">
-                                            {t("settings.account.currentBadge", { defaultValue: "Thiết bị này" })}
-                                        </Badge>
-                                    </div>
-                                </div>
+                    <div className="p-4 rounded-xl bg-surface border border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <div className="size-10 rounded-xl bg-surface-inner text-text flex items-center justify-center shrink-0">
+                                <SessionDeviceIcon
+                                    os={currentInfo.os}
+                                    device={currentInfo.device}
+                                    deviceType={currentInfo.deviceType}
+                                    isMobile={currentInfo.isMobile}
+                                    className="size-5"
+                                />
                             </div>
-
-                            <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
-                                <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-                                <span>{t("settings.account.runningSession", { defaultValue: "Đang hoạt động" })}</span>
+                            <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-sm font-bold text-text truncate">{currentInfo.name}</span>
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-inner text-[11px] font-semibold text-text-muted">
+                                        {t("settings.account.currentBadge", { defaultValue: "Thiết bị này" })}
+                                    </span>
+                                </div>
+                                {(currentIp || currentSignedIn) && (
+                                    <div className="text-xs text-text-muted flex items-center gap-x-2 gap-y-0.5 flex-wrap tabular-nums">
+                                        {currentIp && (
+                                            <span>
+                                                {t("settings.account.ipLabel")} {currentIp}
+                                            </span>
+                                        )}
+                                        {currentIp && currentSignedIn && <span aria-hidden="true">·</span>}
+                                        {currentSignedIn && (
+                                            <span>
+                                                {t("settings.account.signedInAt", { defaultValue: "Đăng nhập lúc" })} {currentSignedIn}
+                                            </span>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
-                        <div className="text-[11px] text-text-muted flex items-center gap-x-2 gap-y-1 flex-wrap pt-1">
-                            {currentIp && (
-                                <span>
-                                    {t("settings.account.ipLabel")}: <strong className="text-text">{currentIp}</strong>
-                                </span>
-                            )}
-                            {currentIp && currentSignedIn && <span>·</span>}
-                            {currentSignedIn && (
-                                <span>
-                                    {t("settings.account.signedInAt", { defaultValue: "Đăng nhập lúc" })} {currentSignedIn}
-                                </span>
-                            )}
-                            {currentExpires && (
-                                <>
-                                    <span>·</span>
-                                    <span>
-                                        {t("settings.account.expiresAt", { defaultValue: "Hết hạn" })} {currentExpires}
-                                    </span>
-                                </>
-                            )}
+                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 shrink-0 self-end sm:self-center">
+                            <span className="size-1.5 rounded-full bg-emerald-400" />
+                            <span>{t("settings.account.runningSession", { defaultValue: "Đang hoạt động" })}</span>
                         </div>
                     </div>
 
-                    <div className="space-y-2 pt-1">
-                        <SectionHeader
-                            title={`${t("settings.account.otherSessionsTitle", { defaultValue: "Các phiên đăng nhập khác" })} (${activeOtherSessions.length})`}
-                        />
+                    {hasActiveOtherSessions && (
+                        <div className="space-y-2 pt-1">
+                            <SectionHeader
+                                title={`${t("settings.account.otherSessionsTitle", { defaultValue: "Các phiên đăng nhập khác" })} (${activeOtherSessions.length})`}
+                            />
 
-                        {activeOtherSessions.length > 0 ? (
                             <div className="space-y-2">
                                 {activeOtherSessions.map((session) => {
                                     const info = parseSessionDeviceInfo(session);
                                     const isRevoking = revokingSessionId === session.id;
-                                    const ip = session.ip_address || session.ip;
+                                    const ip = formatSessionIp(session.ip_address || session.ip);
                                     const lastActiveDate = session.lastActive
                                         ? formatSessionDateOnly(session.lastActive)
                                         : session.created_at
@@ -323,7 +305,7 @@ export function ActiveSessionsSection({
                                                         className="font-bold"
                                                     >
                                                         {isRevoking && <Spinner size="xs" />}
-                                                        <span>{t("settings.account.revokeSession", { defaultValue: "Thu hồi" })}</span>
+                                                        <span>{t("settings.account.logoutThisDevice", { defaultValue: "Đăng xuất thiết bị này" })}</span>
                                                     </Button>
                                                 )}
                                             </div>
@@ -331,14 +313,8 @@ export function ActiveSessionsSection({
                                     );
                                 })}
                             </div>
-                        ) : (
-                            <div className="p-4 text-center text-xs text-text-muted bg-surface/50 rounded-xl">
-                                {t("settings.account.noSessions", {
-                                    defaultValue: "Không có phiên đăng nhập nào khác trên thiết bị lạ.",
-                                })}
-                            </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

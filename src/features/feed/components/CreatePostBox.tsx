@@ -96,8 +96,7 @@ export const CreatePostBox = ({
                 <button
                     type="button"
                     onClick={() => {
-                        if (!requireVerifiedEmail(t("feed.actionCreatePost"))) return;
-                        openCreatePost(defaultCommunityId);
+                        requireVerifiedEmail(t("feed.actionCreatePost"), () => openCreatePost(defaultCommunityId));
                     }}
                     className="flex-1 flex items-center gap-3 px-4 py-2 sm:py-2.5 rounded-full bg-surface-hover hover:bg-surface-active transition-all cursor-pointer group shadow-xs min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 >

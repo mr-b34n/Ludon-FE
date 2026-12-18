@@ -5,7 +5,6 @@ import {
     GameController as Gamepad2,
     Plus,
     Star,
-    Users,
 } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
@@ -50,13 +49,6 @@ export const GameCard: React.FC<GameCardProps> = ({
 
     const handleCardClick = () => {
         navigate({ to: "/game/$gameSlug", params: { gameSlug: game.slug } });
-    };
-
-    const handleCommunityClick = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (game.communityId) {
-            navigate({ to: "/community/$communityId", params: { communityId: game.communityId } });
-        }
     };
 
     // Extract clean genre tags
@@ -194,8 +186,8 @@ export const GameCard: React.FC<GameCardProps> = ({
                     </div>
 
                     {/* Action Pills */}
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        {onAddToLibrary && (
+                    {onAddToLibrary && (
+                        <div className="flex items-center gap-1.5 shrink-0">
                             <button
                                 type="button"
                                 disabled={isInLibrary || isAddingToLibrary}
@@ -218,20 +210,8 @@ export const GameCard: React.FC<GameCardProps> = ({
                                 )}
                                 <span>{isInLibrary ? t("game.myGames.inLibraryShort") : t("game.myGames.addShort")}</span>
                             </button>
-                        )}
-
-                        {game.communityId && (
-                            <button
-                                type="button"
-                                onClick={handleCommunityClick}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-text hover:text-primary bg-surface-inner hover:bg-surface-hover border border-border/80 dark:border-transparent rounded-full cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-                                title={t("game.visitCommunity")}
-                            >
-                                <Users className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-                                <span>{t("game.hubShort")}</span>
-                            </button>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

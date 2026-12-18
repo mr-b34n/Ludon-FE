@@ -9,7 +9,7 @@ export { DropdownMenu, type DropdownMenuProps, type DropdownMenuItem } from './D
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader';
 export { SettingRow, type SettingRowProps } from './SettingRow';
 export { FilterChips, ActiveFilterPills, type FilterChipItem, type FilterChipsProps, type RemovableFilterPill, type ActiveFilterPillsProps } from './FilterChips';
-export { SidebarNavList, type SidebarNavItem, type SidebarNavSection, type SidebarNavListProps } from './SidebarNavList';
+export { SidebarNavList, type SidebarNavItem, type SidebarNavSection, type SidebarNavListProps, type SidebarNavActiveVariant } from './SidebarNavList';
 export { PasswordInput, type PasswordInputProps } from './PasswordInput';
 export { LoadMoreFooter, type LoadMoreFooterProps } from './LoadMoreFooter';
 export { TagsInput, type TagsInputProps } from './TagsInput';

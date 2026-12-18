@@ -38,8 +38,8 @@ export const ProfileTabBar = ({
         ...(showCommunities ? [{ id: "communities" as ProfileTab, label: t("profile.tabs.communities") }] : []),
         { id: "friends", label: t("profile.friendsWidgetTitle") },
         ...(showAchievements ? [{ id: "achievements" as ProfileTab, label: t("profile.tabs.achievements") }] : []),
-        ...(showGuestbook ? [{ id: "guestbook" as ProfileTab, label: t("profile.guestbookTitle") }] : []),
         ...(showBookmarks ? [{ id: "bookmarks" as ProfileTab, label: t("common.bookmark") }] : []),
+        ...(showGuestbook ? [{ id: "guestbook" as ProfileTab, label: t("profile.guestbookTitle") }] : []),
     ];
 
     const handleShare = async () => {
@@ -103,7 +103,7 @@ export const ProfileTabBar = ({
     ];
 
     return (
-        <div className="sticky top-3 z-30 flex items-center justify-between gap-2 w-full">
+        <div className="sticky top-0 z-30 bg-bg/95 backdrop-blur-md pt-3 pb-2 -mt-3 -mb-2 flex items-center justify-between gap-2 w-full">
             <TabBar
                 items={tabs}
                 value={activeTab}

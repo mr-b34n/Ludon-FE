@@ -396,8 +396,7 @@ export function AdminDashboardPage() {
                             <EmptyState
                                 variant="plain"
                                 className="py-10"
-                                icon={<Flag className="size-5" />}
-                                iconClassName="w-11 h-11 rounded-xl"
+                                icon={<Flag />}
                                 title={t("admin.reports.empty")}
                             />
                         ) : (
@@ -511,8 +510,7 @@ export function AdminDashboardPage() {
                             <EmptyState
                                 variant="plain"
                                 className="py-10"
-                                icon={<Bug className="size-5" />}
-                                iconClassName="w-11 h-11 rounded-xl"
+                                icon={<Bug />}
                                 title={t("admin.feedback.empty")}
                             />
                         ) : (

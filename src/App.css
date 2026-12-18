@@ -29,9 +29,11 @@
     input:-webkit-autofill:hover,
     input:-webkit-autofill:focus,
     input:-webkit-autofill:active {
-        -webkit-box-shadow: 0 0 0 1000px white inset !important;
-        -webkit-text-fill-color: black !important;
-        caret-color: black !important;
+        -webkit-box-shadow: 0 0 0 1000px var(--app-surface-inner) inset !important;
+        -webkit-text-fill-color: var(--app-text) !important;
+        caret-color: var(--app-text) !important;
+        background-clip: padding-box !important;
+        transition: background-color 99999s ease-in-out 0s;
     }
 
     button,
@@ -46,15 +48,6 @@
         font-family: var(--font-display);
         text-wrap: balance;
         scroll-margin-top: 4.5rem;
-    }
-
-    .dark input:-webkit-autofill,
-    .dark input:-webkit-autofill:hover,
-    .dark input:-webkit-autofill:focus,
-    .dark input:-webkit-autofill:active {
-        -webkit-box-shadow: 0 0 0 1000px #0b0c14 inset !important;
-        -webkit-text-fill-color: #e8eaf5 !important;
-        caret-color: #00e5ff !important;
     }
 }
 

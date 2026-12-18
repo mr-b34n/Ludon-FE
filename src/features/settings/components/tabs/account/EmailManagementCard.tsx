@@ -2,15 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import {
     CheckCircle as CheckCircle2,
     WarningCircle as AlertCircle,
-    Clock,
-    Envelope as Mail,
     Copy,
     Check,
 } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import {
     Button,
-    Badge,
     PasswordInput,
     SectionHeader,
     Spinner,
@@ -89,23 +86,7 @@ export function EmailManagementCard({
         <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner flex flex-col justify-between space-y-4 shadow-sm">
             <div className="space-y-3.5">
                 <SectionHeader
-                    icon={<Mail className="size-4 text-primary" />}
                     title={t("settings.account.emailCardTitle", { defaultValue: "Email tài khoản" })}
-                    action={
-                        isEmailVerified ? (
-                            <Badge variant="success" size="xs" icon={<CheckCircle2 className="size-3" />}>
-                                {t("settings.account.verified", { defaultValue: "Đã xác minh" })}
-                            </Badge>
-                        ) : emailPendingVerify ? (
-                            <Badge variant="warning" size="xs" icon={<Clock className="size-3" />}>
-                                {t("settings.account.pendingVerify", { defaultValue: "Chờ xác nhận" })}
-                            </Badge>
-                        ) : (
-                            <Badge variant="danger" size="xs" icon={<AlertCircle className="size-3" />}>
-                                {t("settings.account.unverified", { defaultValue: "Chưa xác minh" })}
-                            </Badge>
-                        )
-                    }
                 />
 
                 <div className="p-3.5 rounded-xl bg-surface flex items-center justify-between gap-3 shadow-xs">

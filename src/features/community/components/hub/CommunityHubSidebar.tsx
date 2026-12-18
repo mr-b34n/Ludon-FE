@@ -1,7 +1,7 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { SidebarNavList, type SidebarNavSection } from "@/shared/components/ui";
-import { House as faHouse, Images as faImages, CaretLeft as faChevronLeft, CaretRight as faChevronRight, Users as faUsers, Link as faLink, Flag as faFlag, Gear as faGear, SlidersHorizontal as faSliders, Gavel as faGavel, GameController as faGamepad, PushPin as faThumbtack } from "@phosphor-icons/react";
+import { House as faHouse, Images as faImages, CaretLeft as faChevronLeft, CaretRight as faChevronRight, Users as faUsers, Link as faLink, Flag as faFlag, Gear as faGear, SquaresFour as faSquaresFour, Gavel as faGavel, GameController as faGamepad, PushPin as faThumbtack } from "@phosphor-icons/react";
 import { DiscordBrandIcon as faDiscord, SteamBrandIcon as faSteam, FacebookBrandIcon as faFacebook } from "@/shared/components/ui/BrandIcons";
 import { FEATURE_FLAGS } from "@/shared/config/featureFlags";
 import { useNavigate } from "@tanstack/react-router";
@@ -48,7 +48,7 @@ export const CommunityHubSidebar = ({
 
     // 3. Operational Management navigation items
     const manageNavItems = [
-        { id: "manage-overview", label: t("hub.communitymanageoverview_131"), icon: <FontAwesomeIcon icon={faSliders} className="text-xs" /> },
+        { id: "manage-overview", label: t("hub.communitymanageoverview_131"), icon: <FontAwesomeIcon icon={faSquaresFour} weight="fill" className="text-xs" /> },
         {
             id: "manage-moderation",
             label: t("hub.communitymanageoverview_132"),

@@ -1,17 +1,25 @@
 import { useState, useMemo } from 'react';
 import {
+    Check,
     CheckCircle as CheckCircle2,
     ArrowLeft,
     ArrowRight,
-    Trash as Trash2,
-    Plus,
-    PushPin as Pin,
+    ArrowClockwise,
+    X,
     GameController as Gamepad2,
 } from '@phosphor-icons/react';
-import { extractGamesList } from '@/features/game/utils/gameHubHelpers';
-import { useGamesQuery } from '@/shared/api/useQueries';
-import { mapGameDtoToGameData } from '@/shared/api/types';
-import { type GameData } from '@/features/game/types';
+import { useAuthStore } from '@/features/auth';
+import {
+    findMatchingSelectedSlugForSteamGame,
+    findSteamGameForSlug,
+} from '@/features/game/utils/gameHubHelpers';
+import { useSteamLinkAction } from '@/features/steam/hooks/useSteamLinkAction';
+import {
+    buildSteamInitRedirectPath,
+    getSteamGameIconCandidates,
+} from '@/features/steam/utils/steamLinkHelpers';
+import { useMySteamStatusQuery } from '@/shared/api/useQueries';
+import type { SteamOwnedGameDto } from '@/shared/api/types';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 import {
     Button,
@@ -19,8 +27,8 @@ import {
     Spinner,
     SearchInput,
     EmptyState,
-    Badge,
 } from '@/shared/components/ui';
+import { SteamBrandIcon } from '@/shared/components/ui/BrandIcons';
 import { cn } from '@/shared/utils/cn';
 
 interface QuickAccessSettingsTabProps {
@@ -32,10 +40,53 @@ interface QuickAccessSettingsTabProps {
     onResetQuickAccess: () => void;
     onMoveGame: (slug: string, direction: "up" | "down") => void;
     onToggleSelectSlug: (slug: string) => void;
-    onRemoveSlug: (slug: string) => void;
 }
 
 const MAX_SLOTS = 4;
+
+interface GameIconAvatarProps {
+    candidates: string[];
+    alt: string;
+    sizeClass: string;
+    iconSizeClass?: string;
+}
+
+function GameIconAvatar({
+    candidates,
+    alt,
+    sizeClass,
+    iconSizeClass = "size-3.5",
+}: GameIconAvatarProps) {
+    const [failedUrls, setFailedUrls] = useState<string[]>([]);
+    const activeSrc = candidates.find((url) => !failedUrls.includes(url));
+
+    if (!activeSrc) {
+        return (
+            <div
+                className={cn(
+                    sizeClass,
+                    "aspect-square rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0"
+                )}
+            >
+                <Gamepad2 className={iconSizeClass} />
+            </div>
+        );
+    }
+
+    return (
+        <img
+            src={activeSrc}
+            alt={alt}
+            onError={() =>
+                setFailedUrls((prev) => (prev.includes(activeSrc) ? prev : [...prev, activeSrc]))
+            }
+            className={cn(
+                sizeClass,
+                "aspect-square rounded-md object-cover bg-surface-inner shrink-0"
+            )}
+        />
+    );
+}
 
 export function QuickAccessSettingsTab({
     tempSelectedSlugs,
@@ -46,39 +97,241 @@ export function QuickAccessSettingsTab({
     onResetQuickAccess,
     onMoveGame,
     onToggleSelectSlug,
-    onRemoveSlug,
 }: QuickAccessSettingsTabProps) {
     const { t } = useTranslation();
     const [searchQuery, setSearchQuery] = useState('');
+    const isLoggedIn = useAuthStore((state) => Boolean(state.user));
+    const { isLinking: isLinkingSteam, startSteamLink } = useSteamLinkAction();
 
-    const { data: apiGamesData } = useGamesQuery({ limit: 50 });
-    const allGames = useMemo<GameData[]>(() => {
-        const remoteList = extractGamesList(apiGamesData);
-        if (remoteList.length > 0) {
-            return remoteList.map((item) => mapGameDtoToGameData(item));
+    const {
+        data: steamStatus,
+        isLoading: isSteamLoading,
+        isError: isSteamError,
+        isFetching: isSteamFetching,
+        refetch: refetchSteamStatus,
+    } = useMySteamStatusQuery({
+        enabled: isLoggedIn,
+        includeGames: true,
+    });
+
+    const steamGames = useMemo<SteamOwnedGameDto[]>(() => {
+        if (!steamStatus?.linked || !Array.isArray(steamStatus.games)) {
+            return [];
         }
-        return [];
-    }, [apiGamesData]);
+        return steamStatus.games;
+    }, [steamStatus]);
 
     const filteredGames = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
-        if (!query) return allGames;
-        return allGames.filter(
+        if (!query) return steamGames;
+        return steamGames.filter(
             (g) =>
                 g.name.toLowerCase().includes(query) ||
-                g.slug.toLowerCase().includes(query) ||
-                g.tag?.toLowerCase().includes(query)
+                String(g.appid).includes(query)
         );
-    }, [allGames, searchQuery]);
+    }, [steamGames, searchQuery]);
 
     const slots = Array.from({ length: MAX_SLOTS }, (_, index) => {
         const slug = tempSelectedSlugs[index];
         const normalized = slug ? slug.trim().toLowerCase() : '';
-        const game = normalized ? allGames.find((g) => g.slug.trim().toLowerCase() === normalized) : null;
+        const game = normalized ? findSteamGameForSlug(normalized, steamGames) : undefined;
         return { index, slug, game };
     });
 
     const isFull = tempSelectedSlugs.length >= MAX_SLOTS;
+    const isSteamLinked = steamStatus?.linked === true;
+
+    const renderLibrarySectionBody = () => {
+        if (isSteamLoading && !steamStatus) {
+            return (
+                <div className="p-6 rounded-2xl bg-surface-inner/60 flex items-center justify-center gap-2.5 text-xs text-text-muted">
+                    <Spinner size={14} />
+                    <span>{t('common.loading', { defaultValue: 'Đang tải...' })}</span>
+                </div>
+            );
+        }
+
+        if (isSteamError && !steamStatus) {
+            return (
+                <EmptyState
+                    variant="inner"
+                    className="py-10"
+                    icon={<Gamepad2 />}
+                    title={t('settings.quickAccess.steamLoadError', {
+                        defaultValue: 'Không thể tải thư viện game Steam. Vui lòng thử lại.',
+                    })}
+                    action={
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={isSteamFetching}
+                            onClick={() => void refetchSteamStatus()}
+                        >
+                            {isSteamFetching ? (
+                                <Spinner size={14} />
+                            ) : (
+                                <ArrowClockwise weight="bold" className="size-3.5" />
+                            )}
+                            <span>{t('settings.account.steam.retryBtn', { defaultValue: 'Thử lại' })}</span>
+                        </Button>
+                    }
+                />
+            );
+        }
+
+        if (!steamStatus?.linked) {
+            return (
+                <EmptyState
+                    variant="inner"
+                    className="py-10"
+                    icon={<SteamBrandIcon className="size-6" />}
+                    title={t('settings.quickAccess.steamUnlinkedTitle', {
+                        defaultValue: 'Chưa liên kết tài khoản Steam',
+                    })}
+                    description={t('settings.quickAccess.steamUnlinkedDesc', {
+                        defaultValue:
+                            'Hãy liên kết tài khoản Steam để chọn và ghim các tựa game trong thư viện của bạn lên thanh điều hướng.',
+                    })}
+                    action={
+                        <Button
+                            type="button"
+                            size="sm"
+                            disabled={isLinkingSteam}
+                            onClick={() =>
+                                void startSteamLink(buildSteamInitRedirectPath('/settings', 'quickAccess'))
+                            }
+                        >
+                            {isLinkingSteam ? (
+                                <Spinner size={14} />
+                            ) : (
+                                <SteamBrandIcon className="size-4" />
+                            )}
+                            <span>
+                                {isLinkingSteam
+                                    ? t('settings.account.steam.linkingBtn', {
+                                          defaultValue: 'Đang chuyển hướng...',
+                                      })
+                                    : t('settings.quickAccess.linkSteamBtn', {
+                                          defaultValue: 'Liên kết tài khoản Steam',
+                                      })}
+                            </span>
+                        </Button>
+                    }
+                />
+            );
+        }
+
+        if (steamGames.length === 0) {
+            return (
+                <EmptyState
+                    variant="inner"
+                    className="py-10"
+                    icon={<Gamepad2 />}
+                    title={t('settings.quickAccess.steamEmptyTitle', {
+                        defaultValue: 'Chưa có game Steam nào để ghim',
+                    })}
+                    description={
+                        steamStatus.isPrivateOrEmpty
+                            ? t('settings.quickAccess.steamEmptyPrivateDesc', {
+                                  defaultValue:
+                                      'Không thấy game từ Steam. Hãy bật công khai mục Chi tiết trò chơi (Game details) trong quyền riêng tư Steam rồi thử lại.',
+                              })
+                            : t('settings.quickAccess.steamEmptyDesc', {
+                                  defaultValue: 'Thư viện Steam của bạn hiện chưa có tựa game nào.',
+                              })
+                    }
+                    action={
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={isSteamFetching}
+                            onClick={() => void refetchSteamStatus()}
+                        >
+                            {isSteamFetching ? (
+                                <Spinner size={14} />
+                            ) : (
+                                <ArrowClockwise weight="bold" className="size-3.5" />
+                            )}
+                            <span>{t('settings.account.steam.retryBtn', { defaultValue: 'Thử lại' })}</span>
+                        </Button>
+                    }
+                />
+            );
+        }
+
+        if (filteredGames.length === 0) {
+            return (
+                <EmptyState
+                    variant="inner"
+                    className="py-10"
+                    icon={<Gamepad2 />}
+                    title={t('settings.quickAccess.noGamesFound', {
+                        query: searchQuery,
+                        defaultValue: `Không tìm thấy tựa game nào phù hợp với từ khóa "${searchQuery}".`,
+                    })}
+                />
+            );
+        }
+
+        return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+                {filteredGames.map((game) => {
+                    const matchedSlug = findMatchingSelectedSlugForSteamGame(
+                        game,
+                        tempSelectedSlugs
+                    );
+                    const isPinned = Boolean(matchedSlug);
+                    const isDisabled = isSavingQuickAccess || (!isPinned && isFull);
+                    const iconCandidates = getSteamGameIconCandidates(
+                        game.appid,
+                        game.iconUrl ?? game.imgIconUrl
+                    );
+
+                    return (
+                        <button
+                            key={game.appid}
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isPinned}
+                            disabled={isDisabled}
+                            onClick={() => onToggleSelectSlug(matchedSlug ?? String(game.appid))}
+                            className={cn(
+                                'w-full p-2.5 rounded-xl transition-colors duration-150 flex items-center gap-3 text-left min-w-0',
+                                isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
+                                isPinned
+                                    ? 'bg-primary/[0.08] hover:bg-primary/[0.12]'
+                                    : 'bg-surface-inner/80 hover:bg-surface-hover'
+                            )}
+                        >
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-4.5 rounded-md border flex items-center justify-center shrink-0 transition-colors',
+                                    isPinned
+                                        ? 'bg-primary border-primary text-white'
+                                        : 'border-border-strong bg-surface text-transparent'
+                                )}
+                            >
+                                <Check weight="bold" className="size-3" />
+                            </span>
+
+                            <GameIconAvatar
+                                candidates={iconCandidates}
+                                alt={game.name}
+                                sizeClass="size-6"
+                            />
+
+                            <span className="text-xs font-bold text-text truncate flex-1">
+                                {game.name}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+        );
+    };
 
     return (
         <div className="space-y-8 animate-tab-enter">
@@ -90,240 +343,143 @@ export function QuickAccessSettingsTab({
                 </div>
             )}
 
-            {/* 4 Pinned Slots Visual Bar */}
-            <div className="space-y-3.5">
-                <SectionHeader
-                    icon={<Pin className="size-4 text-primary" />}
-                    title={
-                        <span className="inline-flex items-center gap-2 flex-wrap">
-                            <span>{t('settings.quickAccess.pinnedList', { defaultValue: 'Vị trí ghim lối tắt' })}</span>
-                            <Badge variant="primary" size="xs">
-                                {tempSelectedSlugs.length} / {MAX_SLOTS}
-                            </Badge>
-                            {hasUnsavedQuickAccess && (
-                                <Badge variant="warning" size="xs">
-                                    {t('settings.quickAccess.unsavedBadge', { defaultValue: 'Chưa lưu' })}
-                                </Badge>
-                            )}
-                        </span>
-                    }
-                    className="flex-wrap"
-                    action={
-                        <div className="flex items-center gap-2">
-                            {hasUnsavedQuickAccess && (
+            {/* 4 Pinned Slots Compact Grid (hidden when Steam is not linked) */}
+            {isSteamLinked && (
+                <div className="space-y-3.5">
+                    <SectionHeader
+                        title={t('settings.quickAccess.pinnedList', { defaultValue: 'Vị trí ghim lối tắt' })}
+                        subtitle={`${tempSelectedSlugs.length}/${MAX_SLOTS}`}
+                        className="flex-wrap"
+                        action={
+                            <div className="flex items-center gap-2">
+                                {hasUnsavedQuickAccess && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={isSavingQuickAccess}
+                                        onClick={onResetQuickAccess}
+                                        className="bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text font-bold"
+                                    >
+                                        {t('common.reset', { defaultValue: 'Đặt lại' })}
+                                    </Button>
+                                )}
                                 <Button
                                     type="button"
                                     size="sm"
-                                    variant="secondary"
-                                    disabled={isSavingQuickAccess}
-                                    onClick={onResetQuickAccess}
-                                    className="bg-surface-inner hover:bg-surface-hover text-text-muted hover:text-text font-bold"
+                                    disabled={isSavingQuickAccess || !hasUnsavedQuickAccess}
+                                    onClick={onSaveQuickAccess}
+                                    className="bg-primary hover:bg-primary-hover text-white font-bold shadow-md shadow-primary/25"
                                 >
-                                    {t('common.reset', { defaultValue: 'Đặt lại' })}
+                                    {isSavingQuickAccess && <Spinner size={14} />}
+                                    <span>{t('common.saveChanges', { defaultValue: 'Lưu thay đổi' })}</span>
                                 </Button>
-                            )}
-                            <Button
-                                type="button"
-                                size="sm"
-                                disabled={isSavingQuickAccess || !hasUnsavedQuickAccess}
-                                onClick={onSaveQuickAccess}
-                                className="bg-primary hover:bg-primary-hover text-white font-bold shadow-md shadow-primary/25"
-                            >
-                                {isSavingQuickAccess && <Spinner size={14} />}
-                                <span>{t('common.saveChanges', { defaultValue: 'Lưu thay đổi' })}</span>
-                            </Button>
-                        </div>
-                    }
-                />
+                            </div>
+                        }
+                    />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                    {slots.map(({ index, slug, game }) => {
-                        if (slug) {
-                            const displayName = game?.name || slug.replace(/-/g, ' ');
-                            const displaySub = game
-                                ? game.tag || game.developer || t('settings.quickAccess.defaultGameLabel')
-                                : t('settings.quickAccess.defaultGameLabel');
-                            return (
-                                <div
-                                    key={slug}
-                                    className="p-3.5 rounded-2xl bg-surface-inner flex flex-col justify-between gap-3 shadow-sm hover:shadow-md transition-shadow relative select-none"
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="size-6 rounded-lg bg-primary text-white font-black text-xs flex items-center justify-center shadow-xs">
-                                            #{index + 1}
-                                        </span>
-                                        <div className="flex items-center gap-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {slots.map(({ index, slug, game }) => {
+                            if (slug) {
+                                const displayName = game?.name || slug.replace(/-/g, ' ');
+                                const iconCandidates = game
+                                    ? getSteamGameIconCandidates(
+                                          game.appid,
+                                          game.iconUrl ?? game.imgIconUrl
+                                      )
+                                    : [];
+
+                                return (
+                                    <div
+                                        key={slug}
+                                        className="p-2.5 rounded-xl bg-surface-inner flex items-center justify-between gap-2.5 min-w-0 select-none"
+                                    >
+                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <GameIconAvatar
+                                                candidates={iconCandidates}
+                                                alt={displayName}
+                                                sizeClass="size-6"
+                                            />
+                                            <span className="text-xs font-bold text-text truncate capitalize">
+                                                {displayName}
+                                            </span>
+                                        </div>
+
+                                        <div className="flex items-center gap-1 shrink-0">
                                             <button
                                                 type="button"
                                                 disabled={index === 0 || isSavingQuickAccess}
-                                                onClick={() => onMoveGame(slug, "up")}
+                                                onClick={() => onMoveGame(slug, 'up')}
                                                 title={t('settings.quickAccess.moveLeft', { defaultValue: 'Di chuyển lên / sang trái' })}
                                                 aria-label={t('settings.quickAccess.moveLeft', { defaultValue: 'Di chuyển lên / sang trái' })}
-                                                className="size-7 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center text-text-muted hover:text-text transition-colors shadow-xs"
+                                                className="size-6.5 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center text-text-muted hover:text-text transition-colors"
                                             >
-                                                <ArrowLeft weight="bold" className="size-3.5" />
+                                                <ArrowLeft weight="bold" className="size-3" />
                                             </button>
                                             <button
                                                 type="button"
                                                 disabled={index === tempSelectedSlugs.length - 1 || isSavingQuickAccess}
-                                                onClick={() => onMoveGame(slug, "down")}
+                                                onClick={() => onMoveGame(slug, 'down')}
                                                 title={t('settings.quickAccess.moveRight', { defaultValue: 'Di chuyển xuống / sang phải' })}
                                                 aria-label={t('settings.quickAccess.moveRight', { defaultValue: 'Di chuyển xuống / sang phải' })}
-                                                className="size-7 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-20 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center text-text-muted hover:text-text transition-colors shadow-xs"
+                                                className="size-6.5 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center text-text-muted hover:text-text transition-colors"
                                             >
-                                                <ArrowRight weight="bold" className="size-3.5" />
+                                                <ArrowRight weight="bold" className="size-3" />
                                             </button>
                                             <button
                                                 type="button"
                                                 disabled={isSavingQuickAccess}
-                                                onClick={() => onRemoveSlug(slug)}
+                                                onClick={() => onToggleSelectSlug(slug)}
                                                 title={t('settings.quickAccess.removeShortcut', { defaultValue: 'Gỡ khỏi lối tắt' })}
                                                 aria-label={t('settings.quickAccess.removeShortcut', { defaultValue: 'Gỡ khỏi lối tắt' })}
-                                                className="size-7 rounded-lg bg-rose-500/10 hover:bg-rose-500 disabled:opacity-30 disabled:cursor-not-allowed text-rose-400 hover:text-white transition-colors cursor-pointer flex items-center justify-center shadow-xs"
+                                                className="size-6.5 rounded-lg bg-surface hover:bg-rose-500/15 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center text-text-muted hover:text-rose-400 transition-colors"
                                             >
-                                                <Trash2 className="size-3.5" />
+                                                <X weight="bold" className="size-3" />
                                             </button>
                                         </div>
                                     </div>
-
-                                    <div className="flex items-center gap-3 min-w-0 pt-1">
-                                        {game && (game.logoUrl || game.bannerUrl) ? (
-                                            <img
-                                                src={game.logoUrl || game.bannerUrl}
-                                                alt={displayName}
-                                                className="size-11 rounded-xl object-cover shrink-0 shadow-xs"
-                                            />
-                                        ) : (
-                                            <div className="size-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0 shadow-xs">
-                                                <Gamepad2 className="size-5" />
-                                            </div>
-                                        )}
-                                        <div className="min-w-0 flex-1">
-                                            <div className="text-xs font-bold text-text truncate capitalize">
-                                                {displayName}
-                                            </div>
-                                            <div className="text-[11px] text-text-muted truncate mt-0.5">
-                                                {displaySub}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        }
-
-                        return (
-                            <div
-                                key={`empty-${index}`}
-                                className="p-3.5 rounded-2xl bg-surface-inner/40 flex flex-col items-center justify-center text-center gap-1.5 min-h-[110px] text-text-muted select-none"
-                            >
-                                <span className="text-xs font-bold text-text-faint">
-                                    {t('settings.quickAccess.slotNumber', { slot: index + 1, defaultValue: `Vị trí #${index + 1}` })}
-                                </span>
-                                <span className="text-[11px] text-text-faint/70">
-                                    {isFull
-                                        ? t('settings.quickAccess.fullSlot', { defaultValue: 'Đã hết chỗ' })
-                                        : t('settings.quickAccess.chooseGameBelow', { defaultValue: 'Chọn game bên dưới' })}
-                                </span>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* Game Selection & Search Area */}
-            <div className="space-y-3.5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <SectionHeader
-                        title={t('settings.quickAccess.gameLibraryTitle', { defaultValue: 'Kho Game của bạn' })}
-                        subtitle={t('settings.quickAccess.gameLibraryDesc', { defaultValue: 'Tìm kiếm và chọn game để thêm hoặc gỡ khỏi thanh ghim.' })}
-                    />
-
-                    <SearchInput
-                        value={searchQuery}
-                        onChange={setSearchQuery}
-                        placeholder={t('settings.quickAccess.searchPlaceholder', { defaultValue: 'Tìm kiếm game...' })}
-                        className="w-full sm:w-64"
-                        inputClassName="text-xs py-2"
-                    />
-                </div>
-
-                {filteredGames.length === 0 ? (
-                    <EmptyState
-                        variant="inner"
-                        className="py-10"
-                        icon={<Gamepad2 className="size-5" />}
-                        iconClassName="w-11 h-11 rounded-xl"
-                        title={t('settings.quickAccess.noGamesFound', {
-                            query: searchQuery,
-                            defaultValue: `Không tìm thấy tựa game nào phù hợp với từ khóa "${searchQuery}".`,
-                        })}
-                    />
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
-                        {filteredGames.map((game) => {
-                            const normalizedSlug = game.slug.trim().toLowerCase();
-                            const isPinned = tempSelectedSlugs.includes(normalizedSlug);
+                                );
+                            }
 
                             return (
                                 <div
-                                    key={game.id || game.slug}
-                                    className={cn(
-                                        "p-3 rounded-2xl transition-all duration-150 flex items-center justify-between gap-3",
-                                        isPinned
-                                            ? "bg-primary/[0.08] ring-1 ring-primary/30"
-                                            : "bg-surface-inner/80 hover:bg-surface-hover shadow-xs"
-                                    )}
+                                    key={`empty-${index}`}
+                                    className="p-2.5 rounded-xl border border-dashed border-border/60 flex items-center justify-center min-h-[46px] text-[11px] text-text-faint select-none"
                                 >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <img
-                                            src={game.logoUrl || game.bannerUrl}
-                                            alt={game.name}
-                                            className="size-10 rounded-xl object-cover shrink-0 shadow-xs"
-                                        />
-                                        <div className="min-w-0">
-                                            <div className="text-xs font-bold text-text truncate">
-                                                {game.name}
-                                            </div>
-                                            <div className="text-[11px] text-text-muted truncate mt-0.5">
-                                                {game.tag || game.developer || t('settings.quickAccess.defaultGameLabel')}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        variant={isPinned ? "default" : "secondary"}
-                                        disabled={isSavingQuickAccess || (!isPinned && isFull)}
-                                        onClick={() => onToggleSelectSlug(game.slug)}
-                                        className={cn(
-                                            "shrink-0 font-bold",
-                                            isPinned
-                                                ? "bg-primary text-white shadow-xs"
-                                                : "bg-surface hover:bg-surface-hover text-text"
-                                        )}
-                                    >
-                                        {isPinned ? (
-                                            <>
-                                                <CheckCircle2 className="size-3" />
-                                                <span>{t('settings.quickAccess.pinned', { defaultValue: 'Đã ghim' })}</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Plus weight="bold" className="size-3" />
-                                                <span>
-                                                    {isFull
-                                                        ? t('settings.quickAccess.full', { defaultValue: 'Đầy' })
-                                                        : t('settings.quickAccess.pin', { defaultValue: 'Ghim' })}
-                                                </span>
-                                            </>
-                                        )}
-                                    </Button>
+                                    {t('settings.quickAccess.slotNumber', {
+                                        slot: index + 1,
+                                        defaultValue: `Vị trí #${index + 1}`,
+                                    })}
                                 </div>
                             );
                         })}
                     </div>
-                )}
+                </div>
+            )}
+
+            {/* Steam Library Selection & Search Area */}
+            <div className="space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <SectionHeader
+                        title={t('settings.quickAccess.gameLibraryTitle', { defaultValue: 'Thư viện Steam của bạn' })}
+                        subtitle={t('settings.quickAccess.gameLibraryDesc', {
+                            defaultValue:
+                                'Chỉ hiển thị các game trong thư viện Steam của bạn để ghim lối tắt (tạm ẩn game ngoài Steam).',
+                        })}
+                    />
+
+                    {steamGames.length > 0 && (
+                        <SearchInput
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            placeholder={t('settings.quickAccess.searchPlaceholder', { defaultValue: 'Tìm kiếm game Steam...' })}
+                            className="w-full sm:w-64"
+                            inputClassName="text-xs py-2"
+                        />
+                    )}
+                </div>
+
+                {renderLibrarySectionBody()}
             </div>
         </div>
     );

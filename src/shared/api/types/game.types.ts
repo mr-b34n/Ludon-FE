@@ -151,6 +151,11 @@ export interface LibraryGameRefDto {
     slug?: string | null;
     name?: string;
     communityId?: string | null;
+    metadata?: {
+        headerImage?: string | null;
+        capsuleImage?: string | null;
+        background?: string | null;
+    } | null;
 }
 
 export interface LibraryGameDto {

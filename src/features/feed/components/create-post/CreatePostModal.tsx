@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { X as faXmark, Warning as faTriangleExclamation } from "@phosphor-icons/react";
-import { Spinner, TagsInput } from "@/shared/components/ui";
+import { Spinner, TabBar, TagsInput, type TabBarItem } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useCommunitiesStore } from "@/features/community";
@@ -22,6 +22,8 @@ import {
     loadPostDraft,
     clearPostDraft,
     hasPostDraftContent,
+    PostLinkEmbed,
+    extractPostLinkFromText,
 } from "@/features/post";
 import { IMAGE_ACCEPT, MAX_IMAGES, validateAttachment } from "@/features/post/helpers/postAttachmentLimits";
 import type { CreatePostPayload, PostDataWithSettings } from "@/features/feed/types";
@@ -31,6 +33,13 @@ import { toast } from "@/shared/store/useToastStore";
 import { HASHTAG_REGEX } from "@/features/feed/constants";
 import { CommunitySelector } from "./CommunitySelector";
 import { PostSettingsSection } from "./PostSettingsSection";
+import { PollBuilderSection } from "./PollBuilderSection";
+import {
+    type ComposerTab,
+    mergeLegacyLinkIntoContent,
+    pruneDismissedUrls,
+    validateUnifiedComposer,
+} from "./createPostHelpers";
 
 export type { CreatePostPayload };
 
@@ -80,8 +89,13 @@ export const CreatePostModal = ({
     const addPost = usePostsStore((s) => s.addPost);
     const createPostMutation = useCreatePostMutation();
 
+    const [postType, setPostType] = useState<ComposerTab>("standard");
     const [title, setTitle] = useState(initialTitle);
     const [content, setContent] = useState(initialContent);
+    const [dismissedLinkUrls, setDismissedLinkUrls] = useState<string[]>([]);
+    const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
+    const [pollAllowMultiple, setPollAllowMultiple] = useState(false);
+    const [pollDurationHours, setPollDurationHours] = useState<number | null>(72);
     const [tags, setTags] = useState<string[]>([]);
     const [communityId, setCommunityId] = useState<number | string | null>(effectiveDefaultCommunityId || null);
     const [allowComments, setAllowComments] = useState(true);
@@ -112,8 +126,17 @@ export const CreatePostModal = ({
         if (isVisible && userId && !initialTitle && !initialContent) {
             const saved = loadPostDraft(userId);
             if (saved) {
+                setPostType(saved.postType === "poll" ? "poll" : "standard");
                 setTitle(saved.title);
-                setContent(saved.content);
+                setContent(
+                    saved.postType === "link"
+                        ? mergeLegacyLinkIntoContent(saved.content, saved.linkUrl)
+                        : saved.content
+                );
+                setDismissedLinkUrls([]);
+                setPollOptions(saved.pollOptions);
+                setPollAllowMultiple(saved.pollAllowMultiple);
+                setPollDurationHours(saved.pollDurationHours);
                 setTags(saved.tags);
                 if (saved.communityId !== null && !effectiveDefaultCommunityId) {
                     setCommunityId(saved.communityId);
@@ -127,8 +150,8 @@ export const CreatePostModal = ({
     }
 
     const hasDraftContent = useMemo(
-        () => hasPostDraftContent({ title, content, tags }),
-        [title, content, tags]
+        () => hasPostDraftContent({ title, content, tags, pollOptions }),
+        [title, content, tags, pollOptions]
     );
 
     // Debounced auto-save of user's post draft to localStorage
@@ -137,8 +160,13 @@ export const CreatePostModal = ({
 
         const timer = window.setTimeout(() => {
             savePostDraft(userId, {
+                postType,
                 title,
                 content,
+                linkUrl: "",
+                pollOptions,
+                pollAllowMultiple,
+                pollDurationHours,
                 tags,
                 communityId,
                 allowComments,
@@ -149,7 +177,22 @@ export const CreatePostModal = ({
         }, 300);
 
         return () => window.clearTimeout(timer);
-    }, [isVisible, userId, title, content, tags, communityId, allowComments, pinned, isSpoiler, isNsfw]);
+    }, [
+        isVisible,
+        userId,
+        postType,
+        title,
+        content,
+        pollOptions,
+        pollAllowMultiple,
+        pollDurationHours,
+        tags,
+        communityId,
+        allowComments,
+        pinned,
+        isSpoiler,
+        isNsfw,
+    ]);
 
     const attachmentsRef = useRef<EditableAttachment[]>(attachments);
     useEffect(() => {
@@ -169,8 +212,13 @@ export const CreatePostModal = ({
         if (attachmentsRef.current.length > 0) {
             revokeAttachmentUrls(attachmentsRef.current);
         }
+        setPostType("standard");
         setTitle("");
         setContent("");
+        setDismissedLinkUrls([]);
+        setPollOptions(["", ""]);
+        setPollAllowMultiple(false);
+        setPollDurationHours(72);
         setTags([]);
         setAttachments([]);
         setAllowComments(true);
@@ -184,8 +232,13 @@ export const CreatePostModal = ({
     const handleCloseWithDraftFlush = () => {
         if (userId && !initialTitle && !initialContent) {
             savePostDraft(userId, {
+                postType,
                 title,
                 content,
+                linkUrl: "",
+                pollOptions,
+                pollAllowMultiple,
+                pollDurationHours,
                 tags,
                 communityId,
                 allowComments,
@@ -210,12 +263,30 @@ export const CreatePostModal = ({
         return communities.find((c) => String(c.id) === String(targetId)) || null;
     }, [communities, communityId, effectiveDefaultCommunityId]);
 
+    const postTypeTabs: TabBarItem<ComposerTab>[] = useMemo(
+        () => [
+            { id: "standard", label: t("feed.postType.standard", { defaultValue: "Post" }) },
+            { id: "poll", label: t("feed.postType.poll", { defaultValue: "Poll" }) },
+        ],
+        [t]
+    );
+
     const dynamicPlaceholder = useMemo(() => {
+        if (postType === "poll") {
+            return t("feed.link.optionalNotePlaceholder", {
+                defaultValue: "Add an optional note or commentary...",
+            });
+        }
         if (targetCommunity) {
             return t("feed.shareWithCommunity", { name: targetCommunity.name });
         }
         return t("feed.shareThoughtPlaceholder");
-    }, [targetCommunity, t]);
+    }, [postType, targetCommunity, t]);
+
+    const handleContentChange = (nextContent: string) => {
+        setContent(nextContent);
+        setDismissedLinkUrls((prev) => pruneDismissedUrls(prev, nextContent));
+    };
 
     const handleQuickImageClick = () => {
         imageInputRef.current?.click();
@@ -255,9 +326,45 @@ export const CreatePostModal = ({
 
     const titleLen = title.trim().length;
     const contentLen = content.trim().length;
-    const isTitleValid = titleLen === 0 || (titleLen >= 6 && titleLen <= 200);
-    const isContentValid = contentLen >= 10 && contentLen <= 10000;
-    const hasValidContent = isTitleValid && isContentValid;
+    const isPollPost = postType === "poll";
+    const dismissedLinkSet = useMemo(() => new Set(dismissedLinkUrls), [dismissedLinkUrls]);
+    const detectedLink = useMemo(
+        () => (postType === "standard" ? extractPostLinkFromText(content, dismissedLinkSet) : null),
+        [postType, content, dismissedLinkSet]
+    );
+    const hasDetectedLink = postType === "standard" && detectedLink !== null;
+    const trimmedPollOptions = useMemo(
+        () => pollOptions.map((o) => o.trim()).filter(Boolean),
+        [pollOptions]
+    );
+    const pollValidationError = useMemo(() => {
+        if (postType !== "poll") return null;
+        if (trimmedPollOptions.some((opt) => opt.length > 100)) {
+            return t("feed.poll.optionMaxLenError", {
+                defaultValue: "Each option can be at most 100 characters.",
+            });
+        }
+        const lowerSet = new Set(trimmedPollOptions.map((opt) => opt.toLowerCase()));
+        if (lowerSet.size !== trimmedPollOptions.length) {
+            return t("feed.poll.duplicateOptionsError", {
+                defaultValue: "Poll options must be unique.",
+            });
+        }
+        if (submitAttempted && trimmedPollOptions.length < 2) {
+            return t("feed.poll.minOptionsError", {
+                defaultValue: "Add at least 2 valid options.",
+            });
+        }
+        return null;
+    }, [postType, trimmedPollOptions, submitAttempted, t]);
+
+    const { effectiveType: effectivePostType, hasValidContent } = validateUnifiedComposer({
+        tab: postType,
+        title,
+        content,
+        hasDetectedLink,
+        trimmedPollOptions,
+    });
     const canPost = communityId !== null && communityId !== undefined && hasValidContent && !isPosting;
 
     const requireVerifiedEmail = useAuthStore((state) => state.requireVerifiedEmail);
@@ -282,9 +389,23 @@ export const CreatePostModal = ({
             ...(isNsfw && !hasNsfwTag ? ["nsfw"] : []),
         ];
 
+        const normalizedLinkUrl =
+            effectivePostType === "link" && detectedLink ? detectedLink.url : undefined;
+        const pollPayload =
+            effectivePostType === "poll"
+                ? {
+                      options: trimmedPollOptions,
+                      allowMultiple: pollAllowMultiple,
+                      durationHours: pollDurationHours,
+                  }
+                : undefined;
+
         const payload: CreatePostPayload = {
+            type: effectivePostType,
             title: title.trim() || undefined,
             content: content.trim(),
+            linkUrl: normalizedLinkUrl,
+            poll: pollPayload,
             communityId: communityId ?? undefined,
             privacy: "public",
             allowComments,
@@ -306,6 +427,7 @@ export const CreatePostModal = ({
 
                 const newPost: PostDataWithSettings = {
                     id: Date.now(),
+                    type: effectivePostType,
                     author: currentAuthor,
                     authorAvatar: user?.avatarUrl || user?.avatar_url || "",
                     community: comm ? {
@@ -321,6 +443,25 @@ export const CreatePostModal = ({
                     timeAgo: t('feed.justNow'),
                     title: title.trim() || content.slice(0, 80) + (content.length > 80 ? "..." : ""),
                     content: content.trim(),
+                    linkUrl: normalizedLinkUrl ?? null,
+                    poll: pollPayload
+                        ? {
+                              allowMultiple: Boolean(pollPayload.allowMultiple),
+                              expiresAt:
+                                  typeof pollPayload.durationHours === "number"
+                                      ? new Date(Date.now() + pollPayload.durationHours * 3600_000).toISOString()
+                                      : null,
+                              isExpired: false,
+                              totalVoters: 0,
+                              userVotedOptionIds: [],
+                              options: pollPayload.options.map((label, idx) => ({
+                                  id: `tmp-${idx}`,
+                                  label,
+                                  position: idx,
+                                  votesCount: 0,
+                              })),
+                          }
+                        : null,
                     images: images.length > 0 ? images : undefined,
                     tags: combinedTags,
                     likes: 0,
@@ -338,8 +479,11 @@ export const CreatePostModal = ({
                 if (communityId) {
                     const created = await createPostMutation.mutateAsync({
                         communityId: String(communityId),
+                        type: effectivePostType,
                         title: title.trim() || undefined,
                         content: content.trim(),
+                        linkUrl: normalizedLinkUrl,
+                        poll: pollPayload,
                         images: images.length > 0 ? images : undefined,
                         tags: combinedTags,
                         allowComments,
@@ -436,8 +580,8 @@ export const CreatePostModal = ({
 
                 {/* ================= CONTINUOUS WRITING CANVAS BODY ================= */}
                 <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-5 flex flex-col gap-3 overscroll-contain">
-                    {/* 1. Contextual Community Control */}
-                    <div className="shrink-0">
+                    {/* 1. Contextual Community Control & Post Type Selector */}
+                    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5">
                         <CommunitySelector
                             value={communityId}
                             onChange={(val) => {
@@ -446,6 +590,18 @@ export const CreatePostModal = ({
                             }}
                             communities={joinedCommunities}
                             hasError={submitAttempted && !communityId}
+                        />
+                        <TabBar
+                            items={postTypeTabs}
+                            value={postType}
+                            onChange={(nextType) => {
+                                setPostType(nextType);
+                                setSubmitAttempted(false);
+                            }}
+                            variant="segmented"
+                            layout="fit"
+                            size="sm"
+                            ariaLabel={t("feed.postType.ariaLabel", { defaultValue: "Post type" })}
                         />
                     </div>
 
@@ -461,7 +617,13 @@ export const CreatePostModal = ({
                             placeholder={t('feed.postTitlePlaceholder')}
                             className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-2xl sm:text-3xl font-bold tracking-tight text-text placeholder:text-text-faint/35 p-0 leading-tight"
                         />
-                        {title.trim().length > 0 && title.trim().length < 6 && (
+                        {submitAttempted && isPollPost && titleLen === 0 && (
+                            <p className="text-[11px] text-rose-400 font-medium flex items-center gap-1.5 mt-1 animate-fade-in">
+                                <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
+                                <span>{t("feed.titleRequiredError", { defaultValue: "Title is required for this post type." })}</span>
+                            </p>
+                        )}
+                        {!isPollPost && !hasDetectedLink && title.trim().length > 0 && title.trim().length < 6 && (
                             <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1.5 mt-1 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                                 <span>{t('feed.titleMinLenError', { min: 6, current: title.trim().length })}</span>
@@ -469,26 +631,39 @@ export const CreatePostModal = ({
                         )}
                     </div>
 
+                    {/* 2b. Poll Builder */}
+                    {postType === "poll" && (
+                        <PollBuilderSection
+                            options={pollOptions}
+                            onOptionsChange={setPollOptions}
+                            allowMultiple={pollAllowMultiple}
+                            onAllowMultipleChange={setPollAllowMultiple}
+                            durationHours={pollDurationHours}
+                            onDurationHoursChange={setPollDurationHours}
+                            error={pollValidationError}
+                        />
+                    )}
+
                     {/* 3. Lightweight Tags Chips */}
                     <TagsInput tags={tags} onChange={setTags} />
 
                     {/* 4. Seamless Continuous Writing Canvas */}
-                    <div className="w-full flex-1 min-h-[220px] flex flex-col">
+                    <div className={`w-full flex-1 ${isPollPost ? "min-h-[140px]" : "min-h-[220px]"} flex flex-col`}>
                         <RichTextEditor
                             value={content}
-                            onChange={setContent}
+                            onChange={handleContentChange}
                             placeholder={dynamicPlaceholder}
                             onAddImage={handleQuickImageClick}
                             variant="seamless"
-                            minHeight="200px"
+                            minHeight={isPollPost ? "120px" : "200px"}
                         />
-                        {submitAttempted && contentLen === 0 && (
+                        {!isPollPost && !hasDetectedLink && submitAttempted && contentLen === 0 && (
                             <p className="text-[11px] text-rose-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                                 <span>{t('feed.contentMinLenError', { min: 10, current: 0 })}</span>
                             </p>
                         )}
-                        {content.trim().length > 0 && content.trim().length < 10 && (
+                        {!isPollPost && !hasDetectedLink && content.trim().length > 0 && content.trim().length < 10 && (
                             <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                                 <span>{t('feed.contentMinLenError', { min: 10, current: content.trim().length })}</span>
@@ -501,6 +676,38 @@ export const CreatePostModal = ({
                             </p>
                         )}
                     </div>
+
+                    {/* 4b. Auto-detected Link Preview */}
+                    {postType === "standard" && detectedLink && (
+                        <div className="flex flex-col gap-1.5 animate-fade-in">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-medium text-text-faint">
+                                    {t("feed.link.detectedPreview", {
+                                        defaultValue: "Detected link preview",
+                                    })}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setDismissedLinkUrls((prev) =>
+                                            prev.includes(detectedLink.url) ? prev : [...prev, detectedLink.url]
+                                        )
+                                    }
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted hover:text-rose-400 transition-colors cursor-pointer"
+                                    aria-label={t("feed.link.removePreview", {
+                                        defaultValue: "Remove link preview",
+                                    })}
+                                    title={t("feed.link.removePreview", {
+                                        defaultValue: "Remove link preview",
+                                    })}
+                                >
+                                    <FontAwesomeIcon icon={faXmark} className="text-xs" />
+                                    <span>{t("feed.link.removePreview", { defaultValue: "Remove preview" })}</span>
+                                </button>
+                            </div>
+                            <PostLinkEmbed url={detectedLink.url} compact />
+                        </div>
+                    )}
 
                     {/* 5. Attachments Preview (If attachments exist) */}
                     {attachments.length > 0 && (

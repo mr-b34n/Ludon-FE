@@ -99,7 +99,7 @@ export const CommunityHubRightRail = ({
                 {/* 1. COMMUNITY STATUS */}
                 <div className="flex flex-col gap-2.5">
                     <SectionHeader title={t("hub.manageCommunityStatus")} />
-                    <div className="bg-surface-inner/60 rounded-2xl border border-border/60 p-3.5 flex flex-col gap-2.5 tabular-nums">
+                    <div className="bg-surface-inner/60 rounded-2xl p-3.5 flex flex-col gap-2.5 tabular-nums">
                         <div className="flex justify-between items-center">
                             <span className="text-xs text-text-muted">{t("hub.communitymanageoverview_154")}</span>
                             <span className="text-sm font-bold text-text">{formatCompactNumber(membersCount)}</span>
@@ -114,7 +114,7 @@ export const CommunityHubRightRail = ({
                 {/* 2. MODERATION SUMMARY */}
                 <div className="flex flex-col gap-2.5">
                     <SectionHeader title={t("hub.manageModerationStatus")} />
-                    <div className="bg-surface-inner/60 rounded-2xl border border-border/60 p-3.5 flex flex-col gap-2.5 tabular-nums">
+                    <div className="bg-surface-inner/60 rounded-2xl p-3.5 flex flex-col gap-2.5 tabular-nums">
                         <div className="flex justify-between items-center">
                             <span className="text-xs text-text-muted">{t("hub.pendingReports")}</span>
                             <span className={`text-sm font-bold ${(reportsCount || 0) > 0 ? "text-rose-600 dark:text-rose-400" : "text-text"}`}>{reportsCount || 0}</span>

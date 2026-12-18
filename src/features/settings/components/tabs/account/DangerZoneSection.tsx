@@ -1,4 +1,4 @@
-import { Warning as AlertTriangle, UserMinus, Trash as Trash2, ShieldWarning as ShieldAlert } from "@phosphor-icons/react";
+import { ShieldWarning as ShieldAlert } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { Button, ConfirmDialog, SectionHeader } from "@/shared/components/ui";
 import { isDangerConfirmationValid, getExpectedConfirmationPhrase } from "../../../utils/danger-modal-utils";
@@ -38,16 +38,14 @@ export function DangerZoneSection({
             <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
                 <SectionHeader
                     tone="danger"
-                    icon={<AlertTriangle className="size-4 text-rose-500" />}
                     title={t("settings.danger.title", { defaultValue: "Vùng nguy hiểm" })}
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 rounded-xl bg-surface flex flex-col justify-between space-y-3 shadow-xs">
                         <div className="space-y-1.5">
-                            <div className="flex items-center gap-2 text-amber-400 font-bold text-xs">
-                                <UserMinus className="size-4" />
-                                <span>{t("settings.danger.deactivateTitle", { defaultValue: "Tạm ngưng tài khoản" })}</span>
+                            <div className="text-amber-400 font-bold text-xs">
+                                {t("settings.danger.deactivateTitle", { defaultValue: "Tạm ngưng tài khoản" })}
                             </div>
                             <p className="text-[11px] text-text-muted leading-relaxed">
                                 {t("settings.danger.deactivateDesc", {
@@ -67,9 +65,8 @@ export function DangerZoneSection({
 
                     <div className="p-4 rounded-xl bg-surface flex flex-col justify-between space-y-3 shadow-xs">
                         <div className="space-y-1.5">
-                            <div className="flex items-center gap-2 text-rose-400 font-bold text-xs">
-                                <Trash2 className="size-4" />
-                                <span>{t("settings.danger.deleteTitle", { defaultValue: "Xóa tài khoản vĩnh viễn" })}</span>
+                            <div className="text-rose-400 font-bold text-xs">
+                                {t("settings.danger.deleteTitle", { defaultValue: "Xóa tài khoản vĩnh viễn" })}
                             </div>
                             <p className="text-[11px] text-text-muted leading-relaxed">
                                 {t("settings.danger.deleteDesc", {

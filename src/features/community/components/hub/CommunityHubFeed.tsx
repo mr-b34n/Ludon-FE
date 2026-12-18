@@ -2,15 +2,18 @@ import { useRef, useEffect } from "react";
 import { TabBar, LoadMoreFooter, EmptyState } from "@/shared/components/ui";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useAuthStore } from "@/features/auth";
-import { Post, type PostData, usePostsStore, getCurrentAuthor } from "@/features/post";
+import { Post, type PostData, type PostPollDto, type PostType as ApiPostType, usePostsStore, getCurrentAuthor } from "@/features/post";
 
 export type PostType = "discussion" | "question" | "guide" | "showcase" | "poll" | "event";
 
 export interface CommunityFeedPost {
     id: string;
     type: PostType;
+    postType?: ApiPostType;
     title: string;
     content?: string;
+    linkUrl?: string | null;
+    poll?: PostPollDto | null;
     category?: string;
     authorId?: string;
     authorName: string;
@@ -35,8 +38,6 @@ export interface CommunityFeedPost {
     isBookmarked?: boolean;
     currentUserVoteType?: number;
     images?: string[];
-    pollOptions?: { id: string; label: string; votes: number }[];
-    userVotedPollId?: string;
     eventDate?: string;
     eventTime?: string;
     eventLocation?: string;
@@ -70,6 +71,7 @@ function mapFeedPostToPostData(
 
     return {
         id: p.id,
+        type: p.postType ?? "standard",
         author: {
             id: p.authorId,
             name: p.authorName,
@@ -80,6 +82,8 @@ function mapFeedPostToPostData(
         authorAvatar: p.authorAvatar,
         title: p.title,
         content: p.content || "",
+        linkUrl: p.linkUrl ?? null,
+        poll: p.poll ?? null,
         images: p.images,
         tags: p.tags,
         gameTag: p.gameTag,

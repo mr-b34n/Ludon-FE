@@ -1,7 +1,8 @@
 import { communitiesApi, communityMembersApi } from "../endpoints/community.api";
 import type { CommunityMemberActionDto, CreateCommunityDto, CreateCommunityInviteDto, GetCommunitiesParams, GetCommunityMembersParams, SearchCommunityMembersParams, UpdateCommunityDto } from "../types/community.types";
 import { QUERY_KEYS } from "./queryKeys";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { extractMemberList } from "../extractors";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 // -------------------------------------------------------------
 // 3. Hooks for Communities
@@ -139,11 +140,48 @@ export function useCommunityModerationLogsQuery(communityId: string, params?: { 
     });
 }
 
-export function useCommunityMembersQuery(communityId: string, params?: GetCommunityMembersParams) {
+function getNextMemberPageParam(lastPage: unknown, limit: number, lastPageParam: unknown): number | undefined {
+    if (lastPage && typeof lastPage === "object" && "meta" in lastPage && lastPage.meta) {
+        const meta = (lastPage as { meta?: { page?: number; totalPages?: number; hasNextPage?: boolean } }).meta;
+        if (typeof meta?.hasNextPage === "boolean") {
+            const currentPage = typeof meta.page === "number" ? meta.page : (typeof lastPageParam === "number" ? lastPageParam : 1);
+            return meta.hasNextPage ? currentPage + 1 : undefined;
+        }
+        if (typeof meta?.page === "number" && typeof meta?.totalPages === "number") {
+            return meta.page < meta.totalPages ? meta.page + 1 : undefined;
+        }
+    }
+    const items = extractMemberList(lastPage);
+    if (items.length < limit) return undefined;
+    return (typeof lastPageParam === "number" ? lastPageParam : 1) + 1;
+}
+
+export function useCommunityMembersQuery(communityId: string, params?: GetCommunityMembersParams, options?: { enabled?: boolean }) {
     return useQuery({
         queryKey: QUERY_KEYS.communityMembers(communityId, params as Record<string, unknown>),
         queryFn: () => communityMembersApi.getMembers(communityId, params),
-        enabled: Boolean(communityId),
+        enabled: (options?.enabled ?? true) && Boolean(communityId),
+    });
+}
+
+export function useInfiniteCommunityMembersQuery(
+    communityId: string,
+    params?: Omit<GetCommunityMembersParams, "page">,
+    options?: { enabled?: boolean },
+) {
+    const limit = params?.limit ?? 20;
+    return useInfiniteQuery({
+        queryKey: ["communities", communityId, "members", "infinite", params || {}],
+        queryFn: ({ pageParam = 1 }) =>
+            communityMembersApi.getMembers(communityId, {
+                ...params,
+                page: pageParam as number,
+                limit,
+            }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+            getNextMemberPageParam(lastPage, limit, lastPageParam),
+        enabled: (options?.enabled ?? true) && Boolean(communityId),
     });
 }
 
@@ -180,12 +218,35 @@ export function useCommunityMemberMeQuery(communityId: string, options?: { enabl
     });
 }
 
-export function useSearchCommunityMembersQuery(communityId: string, params: SearchCommunityMembersParams) {
+export function useSearchCommunityMembersQuery(communityId: string, params: SearchCommunityMembersParams, options?: { enabled?: boolean }) {
     const keyword = params.keyword.trim();
     return useQuery({
         queryKey: QUERY_KEYS.communityMembersSearch(communityId, keyword, params as unknown as Record<string, unknown>),
         queryFn: () => communityMembersApi.search(communityId, params),
-        enabled: Boolean(communityId) && keyword.length >= 3,
+        enabled: (options?.enabled ?? true) && Boolean(communityId) && keyword.length >= 1,
+    });
+}
+
+export function useInfiniteSearchCommunityMembersQuery(
+    communityId: string,
+    params: Omit<SearchCommunityMembersParams, "page">,
+    options?: { enabled?: boolean },
+) {
+    const limit = params.limit ?? 20;
+    const keyword = params.keyword.trim();
+    return useInfiniteQuery({
+        queryKey: ["communities", communityId, "members", "search", "infinite", keyword, params],
+        queryFn: ({ pageParam = 1 }) =>
+            communityMembersApi.search(communityId, {
+                ...params,
+                keyword,
+                page: pageParam as number,
+                limit,
+            }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+            getNextMemberPageParam(lastPage, limit, lastPageParam),
+        enabled: (options?.enabled ?? true) && Boolean(communityId) && keyword.length >= 1,
     });
 }
 

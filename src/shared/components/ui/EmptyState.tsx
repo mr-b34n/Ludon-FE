@@ -39,7 +39,7 @@ export function EmptyState({
       {icon && (
         <div
           className={cn(
-            "w-14 h-14 rounded-2xl bg-primary-soft text-primary flex items-center justify-center text-2xl shrink-0",
+            "flex items-center justify-center text-text-muted text-[32px] [&>svg]:size-8 shrink-0",
             iconClassName
           )}
         >

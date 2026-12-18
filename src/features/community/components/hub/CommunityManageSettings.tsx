@@ -269,10 +269,10 @@ export const CommunityManageSettings = ({
             {/* Toast Feedback */}
             {toastMessage && (
                 <div
-                    className={`p-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs sticky top-0 z-40 border ${
+                    className={`p-3 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs sticky top-0 z-40 ${
                         toastIsError
-                            ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
-                            : "bg-primary/10 border-primary/30 text-primary"
+                            ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                            : "bg-primary/10 text-primary"
                     }`}
                 >
                     <div className="flex items-center gap-2">
@@ -290,7 +290,7 @@ export const CommunityManageSettings = ({
             )}
 
             {/* HEADER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
                 <div>
                     <h2 className="text-lg font-extrabold text-text">
                         {t("hub.manageSettingsTitle")}
@@ -317,7 +317,7 @@ export const CommunityManageSettings = ({
             </div>
 
             {/* SECTION 1: GENERAL */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-4">
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 flex flex-col gap-4">
                 <SectionHeader
                     title={t("hub.settingsSectionGeneral")}
                     icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
@@ -337,8 +337,8 @@ export const CommunityManageSettings = ({
                                 setName(e.target.value);
                                 if (nameError && e.target.value.trim()) setNameError(false);
                             }}
-                            className={`h-9 px-3 rounded-xl bg-surface border text-xs text-text focus:outline-none transition-colors ${
-                                nameError ? "border-rose-500 focus:border-rose-400" : "border-border/70 focus:border-primary/70"
+                            className={`h-9 px-3 rounded-xl bg-surface text-xs text-text focus:outline-none transition-colors ${
+                                nameError ? "ring-2 ring-rose-500/70" : "focus:ring-2 focus:ring-primary/50"
                             }`}
                         />
                     </div>
@@ -348,7 +348,7 @@ export const CommunityManageSettings = ({
                         <label className="text-xs font-semibold text-text-muted">
                             {t("hub.communitymanagesettings_205")}
                         </label>
-                        <div className="h-9 px-3 rounded-xl bg-surface/60 border border-border/50 text-xs text-text-muted flex items-center">
+                        <div className="h-9 px-3 rounded-xl bg-surface/60 text-xs text-text-muted flex items-center">
                             {gameName || "—"}
                         </div>
                     </div>
@@ -358,7 +358,7 @@ export const CommunityManageSettings = ({
                         <label className="text-xs font-semibold text-text-muted">
                             {t("hub.communitymanagesettings_206")}
                         </label>
-                        <div className="h-9 px-3 rounded-xl bg-surface border border-border/60 text-xs text-text-muted flex items-center select-all">
+                        <div className="h-9 px-3 rounded-xl bg-surface text-xs text-text-muted flex items-center select-all">
                             <span className="text-text-faint">/community/</span>
                             <span className="text-text font-semibold">{communitySlug || communityId}</span>
                         </div>
@@ -374,7 +374,7 @@ export const CommunityManageSettings = ({
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         rows={3}
-                        className="p-3 rounded-xl bg-surface border border-border/70 text-xs text-text focus:outline-none focus:border-primary/70 resize-none leading-relaxed transition-colors"
+                        className="p-3 rounded-xl bg-surface text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none leading-relaxed transition-colors"
                     />
                 </div>
 
@@ -403,7 +403,7 @@ export const CommunityManageSettings = ({
 
                     <SettingRow
                         variant="card"
-                        className="p-3 sm:p-3 rounded-xl bg-surface border border-border/50"
+                        className="p-3 sm:p-3 rounded-xl bg-surface"
                         icon={
                             <img
                                 src={logoPreview || DEFAULT_GAME_LOGO}
@@ -419,7 +419,7 @@ export const CommunityManageSettings = ({
                                 type="button"
                                 disabled={isUploadingMedia !== null}
                                 onClick={() => logoInputRef.current?.click()}
-                                className="px-3 py-1.5 rounded-lg bg-surface-hover/80 hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1.5 transition-colors"
+                                className="px-3 py-1.5 rounded-lg bg-surface-hover/80 hover:bg-surface-hover text-xs font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1.5 transition-colors"
                             >
                                 <FontAwesomeIcon icon={faCamera} className="text-xs" />
                                 <span>
@@ -433,7 +433,7 @@ export const CommunityManageSettings = ({
 
                     <SettingRow
                         variant="card"
-                        className="p-3 sm:p-3 rounded-xl bg-surface border border-border/50"
+                        className="p-3 sm:p-3 rounded-xl bg-surface"
                         icon={
                             <img
                                 src={backdropPreview || DEFAULT_BG}
@@ -449,7 +449,7 @@ export const CommunityManageSettings = ({
                                 type="button"
                                 disabled={isUploadingMedia !== null}
                                 onClick={() => coverInputRef.current?.click()}
-                                className="px-3 py-1.5 rounded-lg bg-surface-hover/80 hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1.5 transition-colors"
+                                className="px-3 py-1.5 rounded-lg bg-surface-hover/80 hover:bg-surface-hover text-xs font-semibold text-text-muted hover:text-text disabled:opacity-50 cursor-pointer flex items-center gap-1.5 transition-colors"
                             >
                                 <FontAwesomeIcon icon={faCamera} className="text-xs" />
                                 <span>
@@ -464,7 +464,7 @@ export const CommunityManageSettings = ({
             </div>
 
             {/* SECTION 2: DISCOVERY TAGS */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-3">
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 flex flex-col gap-3">
                 <SectionHeader
                     title={t("hub.settingsSectionDiscovery")}
                     icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
@@ -478,13 +478,13 @@ export const CommunityManageSettings = ({
                         tags={tags}
                         onChange={setTags}
                         placeholder={t("hub.tagsPlaceholder")}
-                        className="min-h-9 px-3 py-1.5 rounded-xl bg-surface border border-border/70 focus-within:border-primary/70 transition-colors"
+                        className="min-h-9 px-3 py-1.5 rounded-xl bg-surface focus-within:ring-2 focus-within:ring-primary/50 transition-colors"
                     />
                 </div>
             </div>
 
             {/* SECTION 3: MEMBERSHIP & PRIVACY */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-3">
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 flex flex-col gap-3">
                 <SectionHeader
                     title={t("hub.settingsSectionPrivacy")}
                     icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
@@ -494,10 +494,10 @@ export const CommunityManageSettings = ({
                     {/* PUBLIC */}
                     <div
                         onClick={() => setPrivacy("public")}
-                        className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1.5 ${
+                        className={`p-3.5 rounded-xl transition-colors cursor-pointer flex flex-col gap-1.5 ${
                             privacy === "public"
-                                ? "bg-primary/10 border-primary shadow-xs"
-                                : "bg-surface border-border/60 hover:bg-surface-hover/50"
+                                ? "bg-primary/10 shadow-xs"
+                                : "bg-surface hover:bg-surface-hover/50"
                         }`}
                     >
                         <div className="flex items-center justify-between">
@@ -517,10 +517,10 @@ export const CommunityManageSettings = ({
                     {/* PRIVATE (APPROVAL REQUIRED) */}
                     <div
                         onClick={() => setPrivacy("private")}
-                        className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1.5 ${
+                        className={`p-3.5 rounded-xl transition-colors cursor-pointer flex flex-col gap-1.5 ${
                             privacy === "private"
-                                ? "bg-primary/10 border-primary shadow-xs"
-                                : "bg-surface border-border/60 hover:bg-surface-hover/50"
+                                ? "bg-primary/10 shadow-xs"
+                                : "bg-surface hover:bg-surface-hover/50"
                         }`}
                     >
                         <div className="flex items-center justify-between">
@@ -540,10 +540,10 @@ export const CommunityManageSettings = ({
                     {/* INVITE_ONLY (RESTRICTED) */}
                     <div
                         onClick={() => setPrivacy("invite_only")}
-                        className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex flex-col gap-1.5 ${
+                        className={`p-3.5 rounded-xl transition-colors cursor-pointer flex flex-col gap-1.5 ${
                             privacy === "invite_only"
-                                ? "bg-primary/10 border-primary shadow-xs"
-                                : "bg-surface border-border/60 hover:bg-surface-hover/50"
+                                ? "bg-primary/10 shadow-xs"
+                                : "bg-surface hover:bg-surface-hover/50"
                         }`}
                     >
                         <div className="flex items-center justify-between">
@@ -563,7 +563,7 @@ export const CommunityManageSettings = ({
             </div>
 
             {/* SECTION 4: COMMUNITY RULES */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 border border-border/60 flex flex-col gap-4">
+            <div className="p-4 sm:p-5 rounded-2xl bg-surface-inner/60 flex flex-col gap-4">
                 <SectionHeader
                     title={t("hub.manageRulesTitle")}
                     icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}
@@ -571,7 +571,7 @@ export const CommunityManageSettings = ({
 
                 <SettingRow
                     variant="card"
-                    className="p-3.5 sm:p-3.5 rounded-xl bg-surface border border-border/60"
+                    className="p-3.5 sm:p-3.5 rounded-xl bg-surface"
                     title={<span className="text-xs font-bold">{t("hub.manageRulesCardTitle")}</span>}
                     description={t("hub.manageRulesCardDesc")}
                     control={
@@ -584,7 +584,7 @@ export const CommunityManageSettings = ({
                                 }
                                 onNavigateRules?.();
                             }}
-                            className="px-4 py-1.5 rounded-xl bg-surface-inner hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text transition-colors cursor-pointer shrink-0"
+                            className="px-4 py-1.5 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-semibold text-text transition-colors cursor-pointer shrink-0"
                         >
                             {t("hub.editRulesBtn")}
                         </button>

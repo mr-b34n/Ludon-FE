@@ -12,8 +12,8 @@ import { useClickOutside } from '@/shared/hooks/useClickOutside';
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { Search } from '../search/Search';
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Bell as faBell, ChatCircleDots, List as faBars, GameController as faGamepad, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark, Envelope as faEnvelope } from "@phosphor-icons/react";
-import { Sun, Moon, Monitor, Palette } from "@phosphor-icons/react";
+import { Bell as faBell, ChatCircleDots, List as faBars, GameController as faGamepad, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark } from "@phosphor-icons/react";
+import { Sun, Moon, Monitor, Palette, ShieldWarning } from "@phosphor-icons/react";
 import { useAuthStore } from '@/features/auth';
 import { useMessagesStore } from '@/features/messages/store/useMessagesStore';
 import { useThemeStore, type ThemeMode } from '@/shared/store/useThemeStore';
@@ -37,6 +37,7 @@ export const Header = () => {
     const setThemeMode = useThemeStore((state) => state.setThemeMode);
     const updateUserSettingsMutation = useUpdateUserSettingsMutation();
     const isUnverified = Boolean(user && !user.isVerified);
+    const requireVerifiedEmail = useAuthStore((state) => state.requireVerifiedEmail);
 
     const toggleLeft = useSidebarStore((state) => state.toggleLeft);
     const toggleRight = useSidebarStore((state) => state.toggleRight);
@@ -237,53 +238,20 @@ export const Header = () => {
 
                 {isLoggedIn ? (
                     <>
-                        {/* Unverified Email Warning Icon with Hover Information */}
+                        {/* Unverified Email Warning Icon -> opens shared VerifyNoticeModal */}
                         {isUnverified && (
-                            <div className="relative group shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() => navigate({ to: "/settings", search: { tab: "account" } as Record<string, unknown> })}
-                                    className="w-9 h-9 rounded-full flex items-center justify-center text-amber-400 bg-transparent hover:bg-amber-500/15 transition-colors cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
-                                    title={t("auth.emailNotVerifiedShort")}
-                                    aria-label={t("auth.emailVerificationWarningAria")}
-                                >
-                                    <FontAwesomeIcon icon={faEnvelope} className="text-sm" />
-                                </button>
-
-                                {/* Popover Tooltip on Hover / Focus */}
-                                <div className="absolute top-full right-0 mt-2.5 w-72 p-3.5 bg-surface rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-[opacity,visibility] duration-200 z-[80] pointer-events-auto">
-                                    <div className="flex items-start gap-2.5">
-                                        <div className="w-7 h-7 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
-                                            <FontAwesomeIcon icon={faEnvelope} className="text-xs" />
-                                        </div>
-                                        <div className="flex flex-col gap-1 text-left min-w-0 flex-1">
-                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                                <span className="text-xs font-bold text-text">
-                                                    {t("auth.verifyYourEmail")}
-                                                </span>
-                                                <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 text-[9px] font-mono font-bold uppercase">
-                                                    {t("common.warning")}
-                                                </span>
-                                            </div>
-                                            <p className="text-[11px] text-text-muted leading-relaxed">
-                                                {t("auth.unverifiedHeaderTooltip", {
-                                                    email: user?.email || t("auth.yourEmailFallback"),
-                                                })}
-                                            </p>
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate({ to: "/settings", search: { tab: "account" } as Record<string, unknown> });
-                                                }}
-                                                className="mt-1.5 w-full py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition-colors text-center cursor-pointer shadow-xs"
-                                            >
-                                                {t("auth.verifyNow")}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => requireVerifiedEmail()}
+                                className="w-9 h-9 rounded-full flex items-center justify-center bg-transparent hover:bg-surface-hover transition-colors cursor-pointer relative shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/80"
+                                title={t("auth.emailNotVerifiedShort")}
+                                aria-label={t("auth.emailVerificationWarningAria")}
+                            >
+                                <span className="relative inline-flex items-center justify-center">
+                                    <span className="w-2 h-3 bg-white rounded-full absolute" aria-hidden="true" />
+                                    <ShieldWarning weight="fill" className="w-5 h-5 text-red-400 relative" />
+                                </span>
+                            </button>
                         )}
 
                         {/* Direct Messages shortcut + unread badge (visible on mobile & hideSidebars routes) */}
@@ -294,7 +262,7 @@ export const Header = () => {
                             aria-label={t("nav.messages", { defaultValue: "Messages" })}
                             className="relative w-9 h-9 flex items-center justify-center rounded-full bg-transparent text-text-muted hover:text-text hover:bg-surface-hover transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
-                            <FontAwesomeIcon icon={ChatCircleDots} className="text-sm" />
+                            <FontAwesomeIcon icon={ChatCircleDots} className="w-5 h-5 text-lg" />
                             {unreadDmCount > 0 && (
                                 <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
                                     {unreadDmCount > 99 ? "99+" : unreadDmCount}
@@ -316,7 +284,7 @@ export const Header = () => {
                                     text-text-muted hover:text-text hover:bg-surface-hover
                                     transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
-                                <FontAwesomeIcon icon={faBell} className="text-sm" />
+                                <FontAwesomeIcon icon={faBell} className="w-5 h-5 text-lg" />
                                 {unreadCount > 0 && (
                                     <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#ef4444]" />
                                 )}

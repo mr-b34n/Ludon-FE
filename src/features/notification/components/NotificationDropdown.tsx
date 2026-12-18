@@ -1,14 +1,23 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
+import { AppIcon as FontAwesomeIcon, type AppIconComponent } from "@/shared/components/ui/Icon";
 import { UserAvatar, TabBar, EmptyState } from "@/shared/components/ui";
 import { isRealAvatarUrl } from "@/shared/components/ui/avatarUtils";
-import { Heart as faHeart, Chat as faComment, At as faAt, UserPlus as faUserPlus, Bell as faBell, Megaphone as faBullhorn, Checks as faCheckDouble, Trash as faTrash, X as faXmark, Circle as faCircle } from "@phosphor-icons/react";
+import { Heart as faHeart, Chat as faComment, At as faAt, UserPlus as faUserPlus, Bell as faBell, Megaphone as faBullhorn, Checks as faCheckDouble, Trash as faTrash, Circle as faCircle } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useNotificationStore } from "../store/useNotificationStore";
 import { notificationApi } from "../api/notificationApi";
 import type { NotificationItem, NotificationType } from "../types";
 import { sanitizeUrl } from "@/shared/utils/sanitizeHtml";
+
+const NOTIFICATION_BADGE_MAP: Partial<Record<NotificationType, { icon: AppIconComponent; colorClass: string }>> = {
+    like: { icon: faHeart, colorClass: "text-like" },
+    comment: { icon: faComment, colorClass: "text-sky-600 dark:text-sky-400" },
+    reply: { icon: faComment, colorClass: "text-sky-600 dark:text-sky-400" },
+    mention: { icon: faAt, colorClass: "text-cyan-600 dark:text-cyan-300" },
+    follow: { icon: faUserPlus, colorClass: "text-emerald-600 dark:text-emerald-400" },
+    system: { icon: faBullhorn, colorClass: "text-amber-600 dark:text-amber-400" },
+};
 
 interface NotificationDropdownProps {
     onClose: () => void;
@@ -47,21 +56,16 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
     };
 
     const getIconForType = (type: NotificationType) => {
-        switch (type) {
-            case "like":
-                return <div className="w-7 h-7 rounded-full bg-like/15 text-like flex items-center justify-center text-xs shrink-0"><FontAwesomeIcon icon={faHeart} /></div>;
-            case "comment":
-            case "reply":
-                return <div className="w-7 h-7 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs shrink-0"><FontAwesomeIcon icon={faComment} /></div>;
-            case "mention":
-                return <div className="w-7 h-7 rounded-full bg-sky-500/15 text-sky-400 flex items-center justify-center text-xs shrink-0"><FontAwesomeIcon icon={faAt} /></div>;
-            case "follow":
-                return <div className="w-7 h-7 rounded-full bg-accent-500/15 text-accent-500 flex items-center justify-center text-xs shrink-0"><FontAwesomeIcon icon={faUserPlus} /></div>;
-            case "system":
-                return <div className="w-7 h-7 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center text-xs shrink-0"><FontAwesomeIcon icon={faBullhorn} /></div>;
-            default:
-                return <div className="w-7 h-7 rounded-full bg-border/50 text-text-muted flex items-center justify-center text-xs shrink-0"><FontAwesomeIcon icon={faBell} /></div>;
-        }
+        const { icon, colorClass } = NOTIFICATION_BADGE_MAP[type] ?? {
+            icon: faBell,
+            colorClass: "text-text",
+        };
+
+        return (
+            <div className={`w-5 h-5 rounded-full bg-bg flex items-center justify-center text-[10px] shrink-0 ${colorClass}`}>
+                <FontAwesomeIcon icon={icon} />
+            </div>
+        );
     };
 
     return (
@@ -69,35 +73,18 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
             className="fixed sm:absolute top-14 sm:top-12 right-2 sm:right-0 w-[calc(100vw-1rem)] sm:w-96 max-h-[80vh] bg-surface border border-border rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden animate-slide-up"
         >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-hover/50">
-                <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-base text-text">{t('notification.title')}</h3>
-                    {unreadCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-primary/15 text-primary text-xs font-bold">
-                            {unreadCount} {t('notification.new')}
-                        </span>
-                    )}
-                </div>
-                <div className="flex items-center gap-1">
-                    {unreadCount > 0 && (
-                        <button
-                            type="button"
-                            onClick={() => void notificationApi.markAllAsRead()}
-                            title={t('notification.markAllRead')}
-                            className="p-1.5 text-xs font-semibold text-primary hover:bg-primary/10 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                            <FontAwesomeIcon icon={faCheckDouble} />
-                            <span className="hidden sm:inline">{t('notification.readAll')}</span>
-                        </button>
-                    )}
+                <h3 className="font-extrabold text-base text-text">{t('notification.title')}</h3>
+                {unreadCount > 0 && (
                     <button
                         type="button"
-                        onClick={onClose}
-                        aria-label={t('common.close')}
-                        className="w-7 h-7 rounded-full hover:bg-border/50 text-text-muted hover:text-text flex items-center justify-center text-sm transition-colors cursor-pointer ml-1"
+                        onClick={() => void notificationApi.markAllAsRead()}
+                        title={t('notification.markAllRead')}
+                        className="p-1.5 text-xs font-semibold text-primary hover:bg-primary/10 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                     >
-                        <FontAwesomeIcon icon={faXmark} />
+                        <FontAwesomeIcon icon={faCheckDouble} />
+                        <span className="hidden sm:inline">{t('notification.readAll')}</span>
                     </button>
-                </div>
+                )}
             </div>
 
             <div className="px-4 py-2 border-b border-border bg-surface/80">
@@ -120,7 +107,6 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
                         variant="plain"
                         className="py-12"
                         icon={<FontAwesomeIcon icon={faBell} />}
-                        iconClassName="w-12 h-12 rounded-full bg-bg text-text-faint text-lg"
                         title={t('notification.empty')}
                         description={filter === "unread" ? t('notification.emptyUnread') : t('notification.emptyAll')}
                     />
@@ -147,7 +133,7 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
                                             className="w-10 h-10 ring-1 ring-border"
                                             textClassName="text-sm"
                                         />
-                                        <div className="absolute -bottom-1 -right-1">
+                                        <div className="absolute -bottom-0.5 -right-0.5">
                                             {getIconForType(item.type)}
                                         </div>
                                     </>
@@ -191,7 +177,7 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
             </div>
 
             {notifications.length > 0 && (
-                <div className="p-2 border-t border-border bg-surface-hover/30 flex justify-between items-center text-xs">
+                <div className="p-2 border-t border-border bg-surface-hover/30 flex items-center text-xs">
                     <button
                         type="button"
                         disabled={readCount === 0}
@@ -203,9 +189,6 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
                     >
                         {t('notification.clearRead', { defaultValue: 'Clear Read' })}
                     </button>
-                    <span className="text-text-faint text-[11px] px-2">
-                        {t('notification.clickToView')}
-                    </span>
                 </div>
             )}
         </div>

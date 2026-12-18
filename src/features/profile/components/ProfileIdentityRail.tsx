@@ -1,11 +1,10 @@
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { Spinner } from "@/shared/components/ui";
-import { User, Monitor, Eye, EyeSlash, Check, X } from "@phosphor-icons/react";
+import { User, Eye, EyeSlash } from "@phosphor-icons/react";
 import type { ProfileIdentity } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
-import { getGearCategories } from "../constants";
 import { BioEditor, BioRenderer, isBioEmpty, parseBio } from "../bio";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
+import { BattlestationLoadoutCard } from "./BattlestationLoadoutCard";
 
 function extractPlainBioText(rawBio?: string | null): string {
     if (!rawBio || typeof rawBio !== "string") return "";
@@ -23,13 +22,10 @@ interface ProfileIdentityRailProps {
     isCustomizeMode: boolean;
     enableRichBio?: boolean;
     enableGear?: boolean;
-    isSavingEdit?: boolean;
-    isSaveDisabled?: boolean;
-    onSaveEdit?: () => void;
-    onDiscardEdit?: () => void;
     hiddenSections: Record<string, boolean>;
     onToggleHideSection: (sectionId: string) => void;
     onGearChange: (key: string, value: string) => void;
+    onGearRemove: (key: string) => void;
     onIdentityChange: (next: Partial<ProfileIdentity>) => void;
     t: TranslateFn;
 }
@@ -41,18 +37,14 @@ export const ProfileIdentityRail = ({
     isCustomizeMode,
     enableRichBio = true,
     enableGear = true,
-    isSavingEdit = false,
-    isSaveDisabled = false,
-    onSaveEdit,
-    onDiscardEdit,
     hiddenSections,
     onToggleHideSection,
     onGearChange,
+    onGearRemove,
     onIdentityChange,
     t,
 }: ProfileIdentityRailProps) => {
-    const gearCategories = getGearCategories(t);
-    const filledGear = gearCategories.filter((cat) => gearData[cat.value]?.trim());
+    const hasFilledGear = Object.values(gearData).some((val) => typeof val === "string" && val.trim().length > 0);
 
     const isSectionHidden = (sectionId: string) => Boolean(hiddenSections[sectionId]);
     const isSectionVisible = (sectionId: string) => isCustomizeMode || !isSectionHidden(sectionId);
@@ -92,22 +84,24 @@ export const ProfileIdentityRail = ({
     const showGear =
         enableGear &&
         isSectionVisible("connectedAccounts") &&
-        (filledGear.length > 0 || isCustomizeMode || isOwnProfile);
+        (hasFilledGear || isCustomizeMode || isOwnProfile);
 
     return (
         <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-3">
             {/* Bio Card */}
             {showBio && (
                 <div className={`bg-surface rounded-2xl p-5 flex flex-col gap-3 transition-all ${cardHiddenClass("playerIdentity")}`}>
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <AppIcon icon={User} className="text-primary text-sm" />
-                            <h2 className="text-sm font-bold text-text">
-                                {t("profile.playerIdentityTitle", { defaultValue: "Giới thiệu" })}
-                            </h2>
+                    {isCustomizeMode && (
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <AppIcon icon={User} className="text-primary text-sm" />
+                                <h2 className="text-sm font-bold text-text">
+                                    {t("profile.playerIdentityTitle", { defaultValue: "Giới thiệu" })}
+                                </h2>
+                            </div>
+                            {renderVisibilityToggle("playerIdentity")}
                         </div>
-                        {renderVisibilityToggle("playerIdentity")}
-                    </div>
+                    )}
 
                     {enableRichBio ? (
                         isCustomizeMode ? (
@@ -168,92 +162,16 @@ export const ProfileIdentityRail = ({
 
             {/* Battlestation Gear Card */}
             {showGear && (
-                <div className={`bg-surface rounded-2xl p-5 flex flex-col gap-3 transition-all ${cardHiddenClass("connectedAccounts")}`}>
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <AppIcon icon={Monitor} className="text-primary text-sm" />
-                            <h2 className="text-sm font-bold text-text">
-                                {t("profile.battlestationLoadoutTitle", { defaultValue: "Góc máy & Thiết bị" })}
-                            </h2>
-                        </div>
-                        {renderVisibilityToggle("connectedAccounts")}
-                    </div>
-
-                    {isCustomizeMode ? (
-                        <div className="flex flex-col gap-2.5">
-                            {gearCategories.map((cat) => (
-                                <div key={cat.value} className="flex flex-col gap-1">
-                                    <label className="text-[11px] font-semibold text-text-muted flex items-center gap-1.5">
-                                        <AppIcon icon={cat.icon} className={`${cat.color} text-xs`} />
-                                        <span>{cat.label}</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        maxLength={200}
-                                        value={gearData[cat.value] || ""}
-                                        onChange={(e) => onGearChange(cat.value, e.target.value)}
-                                        placeholder={t("profile.battlestationPlaceholder", {
-                                            item: cat.value,
-                                            defaultValue: `Nhập ${cat.value}...`,
-                                        })}
-                                        className="w-full bg-surface-inner rounded-xl px-3 py-2 text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    ) : filledGear.length === 0 ? (
-                        <div className="py-5 px-3 rounded-xl bg-surface-inner text-text-muted text-xs text-center">
-                            {t("profile.battlestationEmpty", { defaultValue: "Chưa có thông tin thiết bị." })}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col gap-1.5">
-                            {filledGear.map((cat) => (
-                                <div
-                                    key={cat.value}
-                                    className="px-3 py-2 rounded-xl bg-surface-inner flex items-center justify-between gap-3 text-xs"
-                                >
-                                    <div className="flex items-center gap-2 shrink-0 text-text-muted">
-                                        <AppIcon icon={cat.icon} className={`${cat.color} text-xs w-4`} />
-                                        <span className="font-semibold">{cat.value}</span>
-                                    </div>
-                                    <span className="font-semibold text-text truncate text-right" title={gearData[cat.value]}>
-                                        {gearData[cat.value]}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            )}
-
-            {/* Quick Save / Cancel Bar inside Sticky Rail while Editing */}
-            {isCustomizeMode && (onSaveEdit || onDiscardEdit) && (
-                <div className="bg-surface rounded-2xl p-3 flex items-center justify-end gap-2 shadow-md">
-                    {onDiscardEdit && (
-                        <button
-                            type="button"
-                            disabled={isSavingEdit}
-                            onClick={onDiscardEdit}
-                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-surface-inner hover:bg-surface-hover disabled:opacity-50 text-text-muted hover:text-text text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                            <X weight="bold" className="size-3.5" />
-                            <span>{t("profile.cancel", { defaultValue: "Hủy" })}</span>
-                        </button>
-                    )}
-                    {onSaveEdit && (
-                        <button
-                            type="button"
-                            disabled={isSaveDisabled || isSavingEdit}
-                            onClick={() => {
-                                if (!isSaveDisabled && !isSavingEdit) onSaveEdit();
-                            }}
-                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-colors cursor-pointer"
-                        >
-                            {isSavingEdit ? <Spinner size={14} /> : <Check weight="bold" className="size-3.5" />}
-                            <span>{t("profile.saveChanges", { defaultValue: "Lưu thay đổi" })}</span>
-                        </button>
-                    )}
-                </div>
+                <BattlestationLoadoutCard
+                    ownerName={identity.name}
+                    gearData={gearData}
+                    isCustomizeMode={isCustomizeMode}
+                    cardHiddenClass={cardHiddenClass("connectedAccounts")}
+                    visibilityToggle={renderVisibilityToggle("connectedAccounts")}
+                    t={t}
+                    onGearChange={onGearChange}
+                    onGearRemove={onGearRemove}
+                />
             )}
         </aside>
     );

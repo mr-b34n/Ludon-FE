@@ -31,8 +31,10 @@ export const QUERY_KEYS = {
     communityModerationLogs: (communityId: string, params?: Record<string, unknown>) =>
         ["communities", communityId, "members", "moderation-logs", params || {}] as const,
 
-    // User Settings
+    // User Settings & Integrations
     userSettings: ["users", "me", "settings"] as const,
+    steamStatus: ["users", "me", "steam"] as const,
+    userSteamLibrary: (userId: string) => ["users", "steam-library", userId] as const,
 
     // Comments
     comments: (postId: string, params?: Record<string, unknown>) => ["comments", postId, params || {}] as const,

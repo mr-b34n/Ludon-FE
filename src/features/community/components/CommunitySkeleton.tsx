@@ -8,7 +8,7 @@ export const CommunityGridSkeleton: React.FC<{ count?: number }> = ({ count = 3 
             {Array.from({ length: count }).map((_, idx) => (
                 <div
                     key={`comm-grid-skel-${idx}`}
-                    className="w-full flex flex-col rounded-2xl bg-surface border border-border/80 dark:border-border/60 p-2.5 sm:p-3"
+                    className="w-full flex flex-col rounded-2xl bg-surface p-2.5 sm:p-3"
                 >
                     {/* 1. Artwork Layer (16:9 Aspect Ratio) */}
                     <Skeleton step={0} className="w-full aspect-[16/9] rounded-xl" />
@@ -43,7 +43,7 @@ export const CommunityListSkeleton: React.FC<{ count?: number }> = ({ count = 3 
             {Array.from({ length: count }).map((_, idx) => (
                 <div
                     key={`comm-list-skel-${idx}`}
-                    className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-inner/60 border border-border/40"
+                    className="w-full flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-inner/60"
                 >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                         <Skeleton step={0} className="w-12 h-12 rounded-xl shrink-0" />

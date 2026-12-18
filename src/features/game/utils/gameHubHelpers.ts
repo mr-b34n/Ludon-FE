@@ -1,10 +1,11 @@
-import type { CreateLibraryGameDto, LibraryGameDto } from "@/shared/api/types";
+import type { CreateLibraryGameDto, LibraryGameDto, SteamOwnedGameDto } from "@/shared/api/types";
 import type { CommunityData } from "@/features/community/types";
 import type { PostData } from "@/features/post/types";
+import { buildSteamArtworkCandidates, getSteamGameIconUrl, isLowResSteamIconUrl } from "@/features/steam/utils/steamLinkHelpers";
 import { GAME_APPID_MAP, getGameBySlug as fallbackGetGameBySlug } from "../constants";
 import type { GameData } from "../types";
 
-export type MyGamesTabType = "library" | "following" | "discover";
+export type MyGamesTabType = "library" | "following";
 export type LibraryFilterType = "all" | "playing" | "unplayed" | "completed" | "has_community";
 export type LibrarySortType = "hours_desc" | "name_asc" | "completion_desc";
 export type CatalogFilterType = "all" | "pinned" | "followed" | "has_community";
@@ -106,9 +107,38 @@ export function resolveLibraryGameCommunityId(
     return findCatalogMatchForLibraryGame(entry, catalogGames)?.communityId;
 }
 
-function isNonSteamAppId(appid: string): boolean {
-    const num = Number(appid);
-    return appid === "999901" || (Number.isFinite(num) && num >= 900000000);
+export function isNonSteamAppId(appid: string | number | null | undefined): boolean {
+    if (appid === null || appid === undefined) return false;
+    const trimmed = String(appid).trim();
+    if (!trimmed) return false;
+    const num = Number(trimmed);
+    return trimmed === "999901" || (Number.isFinite(num) && num >= 900000000);
+}
+
+export function isSteamCatalogGame(
+    game: Pick<GameData, "appid" | "steamAvailable">
+): boolean {
+    if (game.steamAvailable === false) return false;
+    if (!isValidPositiveAppid(game.appid)) return false;
+    return !isNonSteamAppId(game.appid);
+}
+
+export function filterSyncedSteamLibraryGames(
+    items: readonly LibraryGameDto[],
+    syncedSteamAppids?: ReadonlySet<string> | null
+): LibraryGameDto[] {
+    return items.filter((entry) => {
+        const appidStr = entry.gameAppid ? String(entry.gameAppid).trim() : "";
+        if (!appidStr || !/^\d+$/.test(appidStr) || isNonSteamAppId(appidStr)) {
+            return false;
+        }
+        const num = Number(appidStr);
+        if (!isValidPositiveAppid(num)) return false;
+        if (syncedSteamAppids) {
+            return syncedSteamAppids.has(appidStr);
+        }
+        return true;
+    });
 }
 
 export interface LibraryOwnershipIndex {
@@ -152,32 +182,60 @@ export function isGameOwnedInIndex(
     return Boolean(slugLower && index.slugs.has(slugLower));
 }
 
-export function resolveLibraryGameArtwork(
-    entry: Pick<LibraryGameDto, "logo" | "gameAppid" | "name"> | { logo?: string | null; gameAppid?: string | null; name?: string },
-    catalogGames: readonly GameData[]
-): string | undefined {
+export function buildLibraryGameArtworkCandidates(
+    entry: Pick<LibraryGameDto, "logo" | "gameAppid" | "name" | "game"> | { logo?: string | null; gameAppid?: string | null; name?: string; game?: LibraryGameDto["game"] },
+    catalogGames: readonly GameData[],
+    resolvedExternalHeader?: string | null
+): string[] {
     const rawLogo = typeof entry.logo === "string" ? entry.logo.trim() : "";
-    const isSmallSteamThumb = rawLogo.includes("capsule_sm_120");
     const matched = entry.name
         ? findCatalogMatchForLibraryGame({ gameAppid: entry.gameAppid, name: entry.name }, catalogGames)
         : entry.gameAppid
           ? catalogGames.find((g) => g.appid !== undefined && String(g.appid) === String(entry.gameAppid))
           : undefined;
-
-    if (rawLogo && !isSmallSteamThumb) {
-        return rawLogo;
-    }
-
-    if (matched?.headerImage || matched?.bannerUrl) {
-        return matched.headerImage || matched.bannerUrl;
-    }
+    const matchedArtwork = matched?.headerImage || matched?.bannerUrl;
+    const gameMeta = "game" in entry ? entry.game?.metadata : undefined;
+    const entryMetadataArtwork =
+        gameMeta?.headerImage?.trim() ||
+        gameMeta?.capsuleImage?.trim() ||
+        gameMeta?.background?.trim() ||
+        undefined;
 
     const appidTrimmed = entry.gameAppid ? String(entry.gameAppid).trim() : "";
-    if (appidTrimmed && /^\d+$/.test(appidTrimmed) && !isNonSteamAppId(appidTrimmed)) {
-        return `https://cdn.akamai.steamstatic.com/steam/apps/${appidTrimmed}/header.jpg`;
+    const appidNum = Number(appidTrimmed);
+    const hasSteamAppid =
+        Boolean(appidTrimmed && /^\d+$/.test(appidTrimmed)) &&
+        !isNonSteamAppId(appidTrimmed) &&
+        Number.isInteger(appidNum) &&
+        appidNum > 0;
+
+    if (hasSteamAppid) {
+        const primaryLogo = !isLowResSteamIconUrl(rawLogo) ? rawLogo : undefined;
+        const catalogOrExternal =
+            resolvedExternalHeader?.trim() || primaryLogo || matchedArtwork || entryMetadataArtwork;
+        const steamCandidates = buildSteamArtworkCandidates({
+            appid: appidNum,
+            resolvedHeaderUrl: catalogOrExternal,
+            logoUrl: primaryLogo ? matchedArtwork || entryMetadataArtwork : rawLogo,
+        });
+        return steamCandidates;
     }
 
-    return rawLogo || undefined;
+    const candidates = [
+        resolvedExternalHeader?.trim(),
+        !isLowResSteamIconUrl(rawLogo) ? rawLogo : undefined,
+        matchedArtwork,
+        entryMetadataArtwork,
+        rawLogo || undefined,
+    ];
+    return Array.from(new Set(candidates.filter((c): c is string => Boolean(c))));
+}
+
+export function resolveLibraryGameArtwork(
+    entry: Pick<LibraryGameDto, "logo" | "gameAppid" | "name"> | { logo?: string | null; gameAppid?: string | null; name?: string },
+    catalogGames: readonly GameData[]
+): string | undefined {
+    return buildLibraryGameArtworkCandidates(entry, catalogGames)[0];
 }
 
 export function isLibraryGameOwned(
@@ -330,15 +388,46 @@ export function filterCatalogGames(
     return filtered;
 }
 
+export function findSteamGameForSlug(
+    slug: string,
+    steamGames: readonly SteamOwnedGameDto[]
+): SteamOwnedGameDto | undefined {
+    const slugLower = slug.trim().toLowerCase();
+    if (!slugLower || steamGames.length === 0) return undefined;
+
+    const mappedAppid = GAME_APPID_MAP[slugLower];
+    return steamGames.find((g) => {
+        if (String(g.appid) === slugLower) return true;
+        if (mappedAppid !== undefined && g.appid === mappedAppid) return true;
+        return slugifyGameName(g.name) === slugLower;
+    });
+}
+
+export function findMatchingSelectedSlugForSteamGame(
+    game: Pick<SteamOwnedGameDto, "appid" | "name">,
+    selectedSlugs: readonly string[]
+): string | undefined {
+    const appidStr = String(game.appid);
+    const nameSlug = slugifyGameName(game.name);
+
+    return selectedSlugs.find((rawSlug) => {
+        const norm = rawSlug.trim().toLowerCase();
+        if (!norm) return false;
+        if (norm === appidStr || norm === nameSlug) return true;
+        return GAME_APPID_MAP[norm] === game.appid;
+    });
+}
+
 /**
  * Resolves game slugs into displayable GameData entries using
- * server catalog -> user's personal library -> slug fallback.
+ * server catalog -> user's Steam library -> user's personal library -> slug fallback.
  */
 export function resolveSlugsToGames(
     slugs: readonly string[],
     serverGames: readonly GameData[],
     libraryGames: readonly LibraryGameDto[],
-    maxCount?: number
+    maxCount?: number,
+    steamGames: readonly SteamOwnedGameDto[] = []
 ): GameData[] {
     if (slugs.length === 0) return [];
 
@@ -349,6 +438,11 @@ export function resolveSlugsToGames(
         const slugLower = rawSlug.trim().toLowerCase();
         if (!slugLower || seen.has(slugLower)) continue;
 
+        const steamMatch = findSteamGameForSlug(slugLower, steamGames);
+        const steamIconUrl = steamMatch
+            ? getSteamGameIconUrl(steamMatch.appid, steamMatch.iconUrl ?? steamMatch.imgIconUrl)
+            : undefined;
+
         const serverMatch = serverGames.find(
             (g) =>
                 g.slug.toLowerCase() === slugLower ||
@@ -356,7 +450,36 @@ export function resolveSlugsToGames(
         );
         if (serverMatch) {
             seen.add(slugLower);
-            resolved.push(serverMatch);
+            const enrichedServerMatch =
+                steamMatch?.logoUrl && !isLowResSteamIconUrl(steamMatch.logoUrl)
+                    ? {
+                          ...serverMatch,
+                          iconUrl: serverMatch.iconUrl || steamIconUrl,
+                          headerImage: serverMatch.headerImage || steamMatch.logoUrl,
+                          bannerUrl: serverMatch.bannerUrl || steamMatch.logoUrl,
+                          logoUrl: serverMatch.logoUrl || steamMatch.logoUrl,
+                      }
+                    : steamIconUrl
+                      ? { ...serverMatch, iconUrl: serverMatch.iconUrl || steamIconUrl }
+                      : serverMatch;
+            resolved.push(enrichedServerMatch);
+            if (maxCount && resolved.length >= maxCount) break;
+            continue;
+        }
+
+        if (steamMatch) {
+            seen.add(slugLower);
+            resolved.push({
+                slug: String(steamMatch.appid),
+                id: String(steamMatch.appid),
+                appid: steamMatch.appid,
+                name: steamMatch.name,
+                iconUrl: steamIconUrl,
+                logoUrl: steamMatch.logoUrl,
+                headerImage: steamMatch.logoUrl,
+                bannerUrl: steamMatch.logoUrl,
+                screenshots: [],
+            });
             if (maxCount && resolved.length >= maxCount) break;
             continue;
         }
@@ -398,9 +521,10 @@ export function resolveSlugsToGames(
 export function resolveLeftBarShortcutGames(
     userGameSlugs: readonly string[],
     serverGames: readonly GameData[],
-    libraryGames: readonly LibraryGameDto[]
+    libraryGames: readonly LibraryGameDto[],
+    steamGames: readonly SteamOwnedGameDto[] = []
 ): GameData[] {
-    return resolveSlugsToGames(userGameSlugs, serverGames, libraryGames, 4);
+    return resolveSlugsToGames(userGameSlugs, serverGames, libraryGames, 4, steamGames);
 }
 
 const MAX_PG_INT4 = 2_147_483_647;

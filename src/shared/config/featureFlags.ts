@@ -6,9 +6,9 @@ export const FEATURE_FLAGS = {
   gameHub: true,
   // Secondary / showcase features (disabled via flags, preserved intact in codebase)
   profileBadges: false,
-  profileGuestbook: false,
-  profileGear: false,
-  profileRichBio: false,
+  profileGuestbook: true,
+  profileGear: true,
+  profileRichBio: true,
   communityEvents: false,
   communityMockLinks: false,
   rightBarEvents: false,

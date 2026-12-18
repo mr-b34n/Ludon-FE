@@ -1,11 +1,15 @@
-import { type PostData } from "@/features/post";
+import { type PostData, type PostType } from "@/features/post";
+import type { CreatePostPollDto } from "@/shared/api/types/post.types";
 import { type EditableAttachment } from "@/features/post/helpers/postAttachments";
 
 export type PostPrivacy = "public" | "friends" | "private";
 
 export interface CreatePostPayload {
+    type?: PostType;
     title?: string;
     content: string;
+    linkUrl?: string;
+    poll?: CreatePostPollDto;
     attachments: EditableAttachment[];
     privacy: PostPrivacy;
     tags: string[];

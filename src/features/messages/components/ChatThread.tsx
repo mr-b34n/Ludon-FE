@@ -295,7 +295,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                     <EmptyState
                         variant="default"
                         className="px-6 py-7 rounded-[26px] ring-1 ring-border dark:ring-white/[0.08]"
-                        icon={<ChatCircleDots className="size-7" />}
+                        icon={<ChatCircleDots />}
                         title={t("messages.thread.selectPromptTitle")}
                         description={t("messages.thread.selectPromptDesc")}
                         action={

@@ -53,14 +53,14 @@ export function CommunityDangerZone({
 }: CommunityDangerZoneProps) {
     return (
         <>
-            <div className="p-4 sm:p-5 rounded-2xl bg-rose-500/8 border border-rose-500/25 flex flex-col gap-4 mt-2">
+            <div className="p-4 sm:p-5 rounded-2xl bg-rose-500/8 flex flex-col gap-4 mt-2">
                 <SectionHeader
                     tone="danger"
                     icon={<FontAwesomeIcon icon={faTriangleExclamation} className="text-sm" />}
                     title={t("hub.dangerZoneTitle")}
                 />
 
-                <div className="divide-y divide-rose-500/20">
+                <div className="flex flex-col gap-2">
                     <SettingRow
                         variant="plain"
                         className="py-3 flex-col sm:flex-row sm:items-center gap-3"
@@ -70,7 +70,7 @@ export function CommunityDangerZone({
                             <button
                                 type="button"
                                 onClick={onOpenTransferModal}
-                                className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-amber-500/12 border border-amber-500/35 text-xs font-semibold text-amber-600 dark:text-amber-400 transition-colors cursor-pointer shrink-0"
+                                className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-amber-500/12 text-xs font-semibold text-amber-600 dark:text-amber-400 transition-colors cursor-pointer shrink-0"
                             >
                                 {t("hub.communitymanagesettings_241")}
                             </button>
@@ -117,7 +117,7 @@ export function CommunityDangerZone({
                             type="button"
                             disabled={isTransferring}
                             onClick={onCloseTransferModal}
-                            className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover border border-border/60 text-xs font-semibold text-text-muted cursor-pointer transition-colors disabled:opacity-50"
+                            className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover text-xs font-semibold text-text-muted cursor-pointer transition-colors disabled:opacity-50"
                         >
                             {t("hub.communitymanagesettings_249")}
                         </button>
@@ -145,7 +145,7 @@ export function CommunityDangerZone({
                     <select
                         value={transferTargetId}
                         onChange={(e) => onTransferTargetChange(e.target.value)}
-                        className="h-9 px-3 rounded-xl bg-surface-inner border border-border/70 text-xs text-text focus:outline-none focus:border-primary/70"
+                        className="h-9 px-3 rounded-xl bg-surface-inner text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/50"
                     >
                         <option value="">
                             {transferCandidates.length === 0

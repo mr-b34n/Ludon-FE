@@ -1,5 +1,6 @@
 import React from "react";
-import type { UserSessionDto, UserSessionsResponseDto } from "@/shared/api/types";
+import type { SteamStatusResponseDto, UserSessionDto, UserSessionsResponseDto } from "@/shared/api/types";
+import { SteamConnectionCard } from "@/features/steam/components/SteamConnectionCard";
 import { EmailManagementCard } from "./account/EmailManagementCard";
 import { PasswordManagementCard } from "./account/PasswordManagementCard";
 import { ActiveSessionsSection } from "./account/ActiveSessionsSection";
@@ -47,6 +48,13 @@ interface AccountSettingsTabProps {
     onCloseDangerModal: () => void;
     onConfirmTextChange: (text: string) => void;
     onConfirmDangerAction: () => void;
+    steamStatus?: SteamStatusResponseDto;
+    steamLoading?: boolean;
+    steamError?: boolean;
+    isLinkingSteam?: boolean;
+    isRetryingSteam?: boolean;
+    onLinkSteam?: () => void;
+    onRetrySteam?: () => void;
 }
 
 export function AccountSettingsTab({
@@ -91,6 +99,13 @@ export function AccountSettingsTab({
     onCloseDangerModal,
     onConfirmTextChange,
     onConfirmDangerAction,
+    steamStatus,
+    steamLoading = false,
+    steamError = false,
+    isLinkingSteam = false,
+    isRetryingSteam = false,
+    onLinkSteam = () => {},
+    onRetrySteam,
 }: AccountSettingsTabProps) {
     return (
         <div className="space-y-8 animate-tab-enter">
@@ -128,6 +143,16 @@ export function AccountSettingsTab({
                     onChangePasswordSubmit={onChangePasswordSubmit}
                 />
             </div>
+
+            <SteamConnectionCard
+                status={steamStatus}
+                isLoading={steamLoading}
+                isError={steamError}
+                isLinking={isLinkingSteam}
+                isRetrying={isRetryingSteam}
+                onLink={onLinkSteam}
+                onRetry={onRetrySteam}
+            />
 
             <ActiveSessionsSection
                 authUserId={authUserId}

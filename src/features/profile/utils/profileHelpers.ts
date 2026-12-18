@@ -1,4 +1,6 @@
-import type { LibraryGame, ProfileStatus, ProfileTab } from "../types";
+import { Tag } from "@phosphor-icons/react";
+import type { AppIconComponent } from "@/shared/components/ui/Icon";
+import type { GearCategory, GearGroupId, LibraryGame, ProfileStatus, ProfileTab } from "../types";
 
 const COVER_GRADIENTS = [
     "from-sky-950 via-blue-950 to-slate-950",
@@ -163,4 +165,157 @@ export function filterAndSortProfileLibraryGames(
         if (hoursDiff !== 0) return hoursDiff;
         return a.name.localeCompare(b.name);
     });
+}
+
+export const MAX_GEAR_ITEMS = 20;
+export const MAX_GEAR_KEY_LENGTH = 50;
+export const MAX_GEAR_VALUE_LENGTH = 200;
+
+export const GEAR_GROUP_ORDER: readonly GearGroupId[] = ["core", "peripherals", "other"];
+
+export interface GearDisplayEntry {
+    key: string;
+    shortLabel: string;
+    label: string;
+    value: string;
+    group: GearGroupId;
+    icon: AppIconComponent;
+    color: string;
+}
+
+export interface GearDisplayGroup {
+    id: GearGroupId;
+    entries: GearDisplayEntry[];
+}
+
+/**
+ * Normalizes a gear map before saving or comparing with remote data:
+ * trims keys/values, drops empty items, prevents case-insensitive duplicates,
+ * and caps length to match backend IsValidGear rules.
+ */
+export function sanitizeGearRecord(gear?: Record<string, string> | null): Record<string, string> {
+    if (!gear || typeof gear !== "object") return {};
+
+    const result: Record<string, string> = {};
+    const seenLower = new Set<string>();
+
+    for (const [rawKey, rawVal] of Object.entries(gear)) {
+        if (typeof rawKey !== "string" || typeof rawVal !== "string") continue;
+        const key = rawKey.trim().slice(0, MAX_GEAR_KEY_LENGTH);
+        const val = rawVal.trim().slice(0, MAX_GEAR_VALUE_LENGTH);
+        if (!key || !val) continue;
+
+        const lower = key.toLowerCase();
+        if (seenLower.has(lower)) continue;
+        seenLower.add(lower);
+
+        result[key] = val;
+        if (Object.keys(result).length >= MAX_GEAR_ITEMS) break;
+    }
+
+    return result;
+}
+
+/**
+ * Checks whether a candidate gear key already exists (case-insensitive) in a gear map.
+ */
+export function findGearDuplicateKey(gear: Record<string, string>, candidateKey: string): string | null {
+    const normalized = candidateKey.trim().toLowerCase();
+    if (!normalized) return null;
+    for (const existingKey of Object.keys(gear)) {
+        if (existingKey.trim().toLowerCase() === normalized) {
+            return existingKey;
+        }
+    }
+    return null;
+}
+
+/**
+ * Groups non-empty gear entries into core rig, peripherals/audio, and other/custom sections
+ * while preserving preset metadata when a known key is used.
+ */
+export function groupGearEntries(
+    gear: Record<string, string>,
+    categories: GearCategory[],
+): GearDisplayGroup[] {
+    const presetByLowerKey = new Map<string, GearCategory>();
+    for (const cat of categories) {
+        presetByLowerKey.set(cat.value.trim().toLowerCase(), cat);
+    }
+
+    const buckets: Record<GearGroupId, GearDisplayEntry[]> = {
+        core: [],
+        peripherals: [],
+        other: [],
+    };
+
+    for (const [rawKey, rawVal] of Object.entries(gear)) {
+        const key = rawKey.trim();
+        const value = typeof rawVal === "string" ? rawVal.trim() : "";
+        if (!key || !value) continue;
+
+        const preset = presetByLowerKey.get(key.toLowerCase());
+        const group: GearGroupId = preset?.group ?? "other";
+
+        buckets[group].push({
+            key,
+            shortLabel: preset?.value ?? key,
+            label: preset?.label ?? key,
+            value,
+            group,
+            icon: preset?.icon ?? Tag,
+            color: preset?.color ?? "text-primary",
+        });
+    }
+
+    return GEAR_GROUP_ORDER
+        .filter((groupId) => buckets[groupId].length > 0)
+        .map((groupId) => ({
+            id: groupId,
+            entries: buckets[groupId],
+        }));
+}
+
+/**
+ * Formats grouped battlestation specs as a clean Discord-ready text block.
+ */
+export function formatGearLoadoutText(
+    groups: GearDisplayGroup[],
+    groupTitles: Record<GearGroupId, string>,
+    headerTitle: string,
+): string {
+    if (groups.length === 0) return "";
+
+    const sections = groups.map((group) => {
+        const lines = group.entries.map((entry) => `• ${entry.shortLabel}: ${entry.value}`);
+        return `[${groupTitles[group.id]}]\n${lines.join("\n")}`;
+    });
+
+    return `${headerTitle}\n\n${sections.join("\n\n")}`;
+}
+
+/**
+ * Copies plain text to clipboard using navigator.clipboard with textarea fallback.
+ */
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+    if (!text) return false;
+    try {
+        if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+        if (typeof document === "undefined") return false;
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        return ok;
+    } catch {
+        return false;
+    }
 }

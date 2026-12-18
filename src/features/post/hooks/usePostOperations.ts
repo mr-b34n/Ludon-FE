@@ -41,6 +41,7 @@ export function usePostOperations({
         const snapshot: Partial<PostData> = {
             title: post.title,
             content: post.content,
+            linkUrl: post.linkUrl,
             images: post.images,
             tags: post.tags,
             gameTag: post.gameTag,
@@ -116,6 +117,7 @@ export function usePostOperations({
         const dto: UpdatePostDto = {
             title: data.title,
             content: data.content,
+            ...(data.linkUrl ? { linkUrl: data.linkUrl } : {}),
             images: data.images,
             tags: updatedTags,
             gameTag: data.gameTag,

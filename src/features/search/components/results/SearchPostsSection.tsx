@@ -2,7 +2,7 @@ import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { UserAvatar } from "@/shared/components/ui/UserAvatar";
 import { CaretUp as faCaretUp, Chat as faComment } from "@phosphor-icons/react";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
-import type { PostData } from "@/features/post";
+import { parsePostLink, type PostData } from "@/features/post";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 
 interface SearchPostsSectionProps {
@@ -91,7 +91,36 @@ export function SearchPostsSection({
                                 <h3 className="text-sm font-semibold text-text line-clamp-1">{post.title}</h3>
                             )}
 
-                            <p className="text-xs text-text-muted line-clamp-2 leading-relaxed">{post.content}</p>
+                            {(() => {
+                                const trimmedContent = post.content?.trim();
+                                if (trimmedContent) {
+                                    return (
+                                        <p className="text-xs text-text-muted line-clamp-2 leading-relaxed">
+                                            {trimmedContent}
+                                        </p>
+                                    );
+                                }
+                                if (post.type === "poll" && post.poll) {
+                                    return (
+                                        <p className="text-xs text-text-muted line-clamp-1 leading-relaxed">
+                                            {t("search.pollSummary", {
+                                                options: post.poll.options.length,
+                                                votes: post.poll.totalVoters,
+                                                defaultValue: `Poll · ${post.poll.options.length} options · ${post.poll.totalVoters} votes`,
+                                            })}
+                                        </p>
+                                    );
+                                }
+                                if (post.type === "link" && post.linkUrl) {
+                                    const parsed = parsePostLink(post.linkUrl);
+                                    return (
+                                        <p className="text-xs text-primary/90 line-clamp-1 leading-relaxed">
+                                            {parsed ? parsed.hostname : post.linkUrl}
+                                        </p>
+                                    );
+                                }
+                                return null;
+                            })()}
 
                             <div className="flex items-center justify-between text-xs text-text-faint pt-1">
                                 <div className="flex items-center gap-3">

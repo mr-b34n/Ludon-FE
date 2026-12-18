@@ -5,7 +5,6 @@ import {
     GameController as Gamepad2,
     Users,
     UsersThree,
-    ChatCircleDots,
     CaretDown as ChevronDown,
     ShieldCheck,
     Flag,
@@ -14,11 +13,10 @@ import {
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useCommunitiesStore } from "@/features/community/store/useCommunitiesStore";
 import { useAuthStore } from "@/features/auth";
-import { useMessagesStore } from "@/features/messages/store/useMessagesStore";
 import { useGameStore } from "@/features/game/store/useGameStore";
 import { extractGamesList, resolveLeftBarShortcutGames } from "@/features/game/utils/gameHubHelpers";
 import { type GameData } from "@/features/game/types";
-import { useReportsQuery, useGamesQuery, useMyLibraryGamesQuery } from "@/shared/api/useQueries";
+import { useReportsQuery, useGamesQuery, useMyLibraryGamesQuery, useMySteamStatusQuery } from "@/shared/api/useQueries";
 import { extractReportList, isApiEnabled } from "@/shared/api";
 import { mapGameDtoToGameData } from "@/shared/api/types";
 import { cn } from "@/shared/utils/cn";
@@ -63,6 +61,11 @@ export const LeftBar = () => {
         enabled: isLoggedIn && userGameSlugs.length > 0,
     });
 
+    const { data: steamStatus } = useMySteamStatusQuery({
+        enabled: isLoggedIn && userGameSlugs.length > 0,
+        includeGames: true,
+    });
+
     const serverGames = useMemo<GameData[]>(() => {
         if (!rawGamesData || userGameSlugs.length === 0) return [];
         const items = extractGamesList(rawGamesData);
@@ -70,14 +73,15 @@ export const LeftBar = () => {
         return items.map((item) => mapGameDtoToGameData(item));
     }, [rawGamesData, userGameSlugs]);
 
-    // Favorite / Pinned games list - resolved across catalog, user's library, and slug fallback
+    // Favorite / Pinned games list - resolved across catalog, user's Steam library, personal library, and slug fallback
     const displayedGames = useMemo<GameData[]>(() => {
         return resolveLeftBarShortcutGames(
             userGameSlugs,
             serverGames,
-            Array.isArray(myLibraryGames) ? myLibraryGames : []
+            Array.isArray(myLibraryGames) ? myLibraryGames : [],
+            steamStatus?.linked ? steamStatus.games : []
         );
-    }, [userGameSlugs, serverGames, myLibraryGames]);
+    }, [userGameSlugs, serverGames, myLibraryGames, steamStatus]);
 
     const hasGames = displayedGames.length > 0;
 
@@ -87,14 +91,12 @@ export const LeftBar = () => {
     const isGameHubActive = pathname === "/game";
     const isCommunityActive = pathname.startsWith("/community") && !pathname.includes("manage-");
     const isSquadActive = pathname.startsWith("/squad");
-    const isMessagesActive = pathname.startsWith("/messages");
     const activeAdminTab =
         typeof (search as { tab?: unknown })?.tab === "string"
             ? (search as { tab?: string }).tab
             : undefined;
     const isAdminReportsActive = pathname.startsWith("/admin") && activeAdminTab === "reports";
     const isAdminDashboardActive = pathname.startsWith("/admin") && activeAdminTab !== "reports";
-    const unreadDmCount = useMessagesStore((state) => state.unreadCount);
 
     const { data: reportsData } = useReportsQuery({ status: "pending", limit: 50 }, { enabled: isAdmin });
     const pendingReportsCount = useMemo(() => {
@@ -205,7 +207,7 @@ export const LeftBar = () => {
                                                     )}
                                                 >
                                                     <img
-                                                        src={game.logoUrl || game.bannerUrl}
+                                                        src={game.iconUrl || game.logoUrl || game.bannerUrl}
                                                         alt={game.name}
                                                         width={16}
                                                         height={16}
@@ -269,28 +271,6 @@ export const LeftBar = () => {
                         <UsersThree className={cn("w-4 h-4 shrink-0", isSquadActive ? "text-primary dark:text-text" : "text-text-muted")} />
                         <span className="flex-1 text-left">{t("common.squad", { defaultValue: "Tìm đội (LFG)" })}</span>
                     </button>
-
-                    {/* MESSAGES TAB */}
-                    {isLoggedIn && (
-                        <button
-                            type="button"
-                            onClick={() => navigate({ to: "/messages" })}
-                            className={cn(
-                                "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
-                                isMessagesActive
-                                    ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
-                                    : "text-text-muted hover:text-text hover:bg-surface-hover/70"
-                            )}
-                        >
-                            <ChatCircleDots className={cn("w-4 h-4 shrink-0", isMessagesActive ? "text-primary dark:text-text" : "text-text-muted")} />
-                            <span className="flex-1 text-left">{t("common.messages", { defaultValue: "Tin nhắn" })}</span>
-                            {unreadDmCount > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-full bg-primary text-white text-[10px] font-black">
-                                    {unreadDmCount > 99 ? "99+" : unreadDmCount}
-                                </span>
-                            )}
-                        </button>
-                    )}
                 </div>
 
                 {/* 2. YOUR SHORTCUTS (LỐI TẮT CỦA BẠN - NO ICON IN HEADER) */}

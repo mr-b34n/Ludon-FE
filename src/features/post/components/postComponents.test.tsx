@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PostHeader } from "./post/PostHeader";
 import { PostTitle } from "./post/PostTitle";
 import { PostMedia } from "./post/PostMedia";
 import { PostActions } from "./post/PostActions";
+import { PostPoll } from "./post/PostPoll";
+import { PostLinkEmbed } from "./post/PostLinkEmbed";
+import { EditPostModal } from "./EditPostModal";
+import { PollBuilderSection } from "@/features/feed/components/create-post/PollBuilderSection";
 import { FeedListSkeleton, PostSkeleton } from "./PostSkeleton";
 import { COMMENT_MIN_LENGTH, CommentComposer } from "./comments/CommentComposer";
 import { CommentItem } from "./comments/CommentItem";
+import { CommentSection } from "./CommentSection";
 import { usePostsStore } from "../store/usePostsStore";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -31,6 +37,35 @@ vi.mock("@/shared/api/useQueries", async (importOriginal) => {
             isLoading: false,
             isFetching: false,
         }),
+        useInfiniteCommentsQuery: () => ({
+            data: {
+                pages: [
+                    {
+                        data: [
+                            {
+                                id: "c-existing",
+                                postId: "post-locked-1",
+                                content: "Existing comment stays visible",
+                                createdAt: "2026-12-15T00:00:00.000Z",
+                                upvotes: 1,
+                                downvotes: 0,
+                                replyCount: 0,
+                                user: { id: "u-2", username: "player", name: "Player" },
+                            },
+                        ],
+                    },
+                ],
+            },
+            fetchNextPage: vi.fn(),
+            hasNextPage: false,
+            isFetchingNextPage: false,
+            isLoading: false,
+            isError: false,
+            refetch: vi.fn(),
+        }),
+        useCreateCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+        useDeleteCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+        useUpdateCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
     };
 });
 
@@ -236,5 +271,183 @@ describe("Post & Comment UI Components", () => {
         const feedSkelHtml = renderToStaticMarkup(<FeedListSkeleton count={2} />);
         expect(feedSkelHtml).toContain("bg-divider-primary");
         expect(feedSkelHtml).toContain("h-48 sm:h-60");
+    });
+
+    it("renders voter counts on multi-choice polls (no %), percentages on single-choice polls, merged title, and up to 3 option avatars", () => {
+        const queryClient = new QueryClient();
+        const votedHtml = renderToStaticMarkup(
+            <QueryClientProvider client={queryClient}>
+                <PostPoll
+                    postId="post-poll-1"
+                    title="Best Ranked Mode?"
+                    poll={{
+                        allowMultiple: true,
+                        expiresAt: null,
+                        isExpired: false,
+                        totalVoters: 4,
+                        userVotedOptionIds: ["opt-1"],
+                        options: [
+                            {
+                                id: "opt-1",
+                                label: "Ranked",
+                                position: 0,
+                                votesCount: 3,
+                                recentVoterAvatars: [
+                                    "https://cdn.example.com/u1.png",
+                                    null,
+                                    "https://cdn.example.com/u3.png",
+                                    "https://cdn.example.com/u4-should-cap.png",
+                                ],
+                            },
+                            {
+                                id: "opt-2",
+                                label: "Arena",
+                                position: 1,
+                                votesCount: 1,
+                                recentVoterAvatars: ["https://cdn.example.com/u2.png"],
+                            },
+                        ],
+                    }}
+                />
+            </QueryClientProvider>
+        );
+        expect(votedHtml).toContain("<h2");
+        expect(votedHtml).toContain("text-center");
+        expect(votedHtml).toContain("Best Ranked Mode?");
+        expect(votedHtml).not.toContain("border-border/75 bg-surface-hover/25");
+        expect(votedHtml).toContain("mx-auto flex w-fit min-w-[50%] max-w-full");
+        expect(votedHtml).toContain("rounded-full");
+        expect(votedHtml).not.toContain("w-4 h-4");
+        expect(votedHtml).not.toContain("bg-primary/[0.14]");
+        expect(votedHtml).toContain("bg-primary/[0.15]");
+        expect(votedHtml).toContain("bg-surface-inner/85");
+        expect(votedHtml).toContain("w-[22px] h-[22px]");
+        expect(votedHtml).toContain("relative z-30");
+        expect(votedHtml).not.toContain("ring-1");
+        expect(votedHtml).toContain("https://cdn.example.com/u1.png");
+        expect(votedHtml).toContain("/avatar_default.png");
+        expect(votedHtml).toContain("https://cdn.example.com/u3.png");
+        expect(votedHtml).not.toContain("https://cdn.example.com/u4-should-cap.png");
+        expect(votedHtml).toContain("https://cdn.example.com/u2.png");
+        expect(votedHtml).toContain("Ranked");
+        expect(votedHtml).toContain("Arena");
+        expect(votedHtml).toContain('aria-pressed="true"');
+        expect(votedHtml).toContain(">3 votes<");
+        expect(votedHtml).toContain(">1 votes<");
+        expect(votedHtml).not.toContain(">75%<");
+        expect(votedHtml).not.toContain(">25%<");
+
+        const expiredHtml = renderToStaticMarkup(
+            <QueryClientProvider client={queryClient}>
+                <PostPoll
+                    postId="post-poll-2"
+                    title="Next Patch Focus?"
+                    isDetailView
+                    poll={{
+                        allowMultiple: false,
+                        expiresAt: "2025-01-01T00:00:00.000Z",
+                        isExpired: true,
+                        totalVoters: 10,
+                        userVotedOptionIds: [],
+                        options: [
+                            { id: "opt-a", label: "Patch A", position: 0, votesCount: 7 },
+                            { id: "opt-b", label: "Patch B", position: 1, votesCount: 3 },
+                        ],
+                    }}
+                />
+            </QueryClientProvider>
+        );
+        expect(expiredHtml).toContain("<h1");
+        expect(expiredHtml).toContain("Next Patch Focus?");
+        expect(expiredHtml).toContain("disabled");
+        expect(expiredHtml).toContain("70%");
+    });
+
+    it("renders PostLinkEmbed lazily for YouTube (thumbnail before iframe) and safe card for external URLs", () => {
+        const ytHtml = renderToStaticMarkup(
+            <PostLinkEmbed url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+        );
+        expect(ytHtml).toContain("i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+        expect(ytHtml).not.toContain("<iframe");
+        expect(ytHtml).toContain("YouTube");
+
+        const extHtml = renderToStaticMarkup(
+            <PostLinkEmbed url="https://store.steampowered.com/app/730" />
+        );
+        expect(extHtml).toContain("store.steampowered.com");
+        expect(extHtml).toContain('rel="noopener noreferrer"');
+        expect(extHtml).not.toContain("<iframe");
+    });
+
+    it("renders PollBuilderSection inputs and duration options", () => {
+        const html = renderToStaticMarkup(
+            <PollBuilderSection
+                options={["Yes", "No"]}
+                onOptionsChange={vi.fn()}
+                allowMultiple={false}
+                onAllowMultipleChange={vi.fn()}
+                durationHours={72}
+                onDurationHoursChange={vi.fn()}
+            />
+        );
+        expect(html).toContain("2/6");
+        expect(html).toContain('value="Yes"');
+        expect(html).toContain('value="No"');
+    });
+
+    it("renders compact disabled comments banner and keeps existing comments visible when comments are turned off", () => {
+        usePostsStore.setState({ posts: [], overrides: {} });
+        usePostsStore.getState().addPost({
+            id: "post-locked-1",
+            title: "Locked Discussion",
+            content: "Please check pinned notes.",
+            privacy: "public",
+            author: "Mod",
+            authorAvatar: "",
+            timeAgo: "1h",
+            likes: 0,
+            comments: 1,
+            commentsCount: 1,
+            tags: [],
+            allowComments: false,
+        });
+
+        const queryClient = new QueryClient();
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={queryClient}>
+                <CommentSection postId="post-locked-1" allowComments={false} />
+            </QueryClientProvider>
+        );
+        expect(html).toContain('role="status"');
+        expect(html).toContain("Comments are turned off");
+        expect(html).toContain("Existing comment stays visible");
+        expect(html).not.toContain("No comments yet");
+    });
+
+    it("allows saving a link post in EditPostModal without a title while keeping poll titles required", () => {
+        const linkHtml = renderToStaticMarkup(
+            <EditPostModal
+                postType="link"
+                initialLinkUrl="https://youtu.be/dQw4w9WgXcQ"
+                initialTitle=""
+                initialContent="https://youtu.be/dQw4w9WgXcQ"
+                onClose={vi.fn()}
+                onSave={vi.fn()}
+            />
+        );
+        expect(linkHtml).not.toContain("Title is required for this post type.");
+        expect(linkHtml).not.toContain("Vui lòng nhập tiêu đề cho loại bài viết này.");
+        expect(linkHtml).toContain("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+
+        const pollHtml = renderToStaticMarkup(
+            <EditPostModal
+                postType="poll"
+                initialTitle=""
+                initialContent=""
+                onClose={vi.fn()}
+                onSave={vi.fn()}
+            />
+        );
+        expect(pollHtml).toContain("disabled");
     });
 });

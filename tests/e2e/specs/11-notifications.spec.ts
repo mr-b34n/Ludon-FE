@@ -41,7 +41,7 @@ test.describe('Module 11: Notification Center - Interactive Scenarios', () => {
     }, items);
   };
 
-  test('TC-NOTIF-01: Bell Trigger & Lifecycle (Open, Close with X, Close Outside)', async ({ page }) => {
+  test('TC-NOTIF-01: Bell Trigger & Lifecycle (Open, Close via Bell Icon, Close Outside)', async ({ page }) => {
     await loginUser(page);
 
     const bellBtn = page.locator('header button:has(svg[data-icon="bell"])').first();
@@ -52,10 +52,10 @@ test.describe('Module 11: Notification Center - Interactive Scenarios', () => {
     const dropdown = page.locator('.animate-slide-up');
     await expect(dropdown).toBeVisible();
     await expect(dropdown.locator('h3')).toContainText(/thông báo|notification/i);
+    await expect(dropdown.locator('button:has(svg[data-icon="xmark"])')).toHaveCount(0);
 
-    // 2. Click 'X' close button inside dropdown
-    const closeBtn = dropdown.locator('button:has(svg[data-icon="xmark"])');
-    await closeBtn.click();
+    // 2. Click bell icon again to close dropdown
+    await bellBtn.click();
     await expect(dropdown).not.toBeVisible();
 
     // 3. Open again and test click outside to close
@@ -102,9 +102,8 @@ test.describe('Module 11: Notification Center - Interactive Scenarios', () => {
     const dropdown = page.locator('.animate-slide-up');
     await expect(dropdown).toBeVisible();
 
-    // Dropdown header shows unread count badge (2 mới)
-    const headerBadge = dropdown.locator('span.bg-primary\\/15');
-    await expect(headerBadge).toContainText('2');
+    // Dropdown header should not show unread count badge
+    await expect(dropdown.locator('span.bg-primary\\/15')).toHaveCount(0);
 
     // Both notification cards should be rendered
     const items = dropdown.locator('.overflow-y-auto > div.cursor-pointer');
