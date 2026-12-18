@@ -141,6 +141,70 @@ export function filterSyncedSteamLibraryGames(
     });
 }
 
+/**
+ * Builds the My Games library from the linked Steam owned-games list,
+ * overlaying any personal library metadata (achievements, rank, custom hours)
+ * keyed by appid. Mirrors the Profile Library which reads Steam directly.
+ */
+export function mergeSteamLibraryGames(
+    steamGames: readonly SteamOwnedGameDto[],
+    localLibraryGames: readonly LibraryGameDto[]
+): LibraryGameDto[] {
+    if (!Array.isArray(steamGames) || steamGames.length === 0) return [];
+
+    const localByAppid = new Map<string, LibraryGameDto>();
+    for (const entry of Array.isArray(localLibraryGames) ? localLibraryGames : []) {
+        const appid = entry.gameAppid ? String(entry.gameAppid).trim() : "";
+        if (appid && !localByAppid.has(appid)) {
+            localByAppid.set(appid, entry);
+        }
+    }
+
+    const seen = new Set<string>();
+    const result: LibraryGameDto[] = [];
+
+    for (const game of steamGames) {
+        const appid = String(game.appid);
+        if (
+            seen.has(appid) ||
+            !isValidPositiveAppid(game.appid) ||
+            isNonSteamAppId(appid)
+        ) {
+            continue;
+        }
+        seen.add(appid);
+
+        const local = localByAppid.get(appid);
+        const steamLogo =
+            game.logoUrl && !isLowResSteamIconUrl(game.logoUrl)
+                ? game.logoUrl
+                : undefined;
+        const hours =
+            local?.hours ??
+            game.playtimeHours ??
+            Math.round((game.playtimeForever ?? 0) / 60);
+
+        if (local) {
+            result.push({
+                ...local,
+                logo: steamLogo ?? local.logo,
+                hours,
+            });
+        } else {
+            result.push({
+                id: `steam-${appid}`,
+                userId: "",
+                gameAppid: appid,
+                name: game.name,
+                logo: steamLogo ?? game.logoUrl ?? null,
+                hours,
+            });
+        }
+    }
+
+    return result;
+}
+
 export interface LibraryOwnershipIndex {
     appids: Set<string>;
     names: Set<string>;

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { isApiEnabled } from "@/shared/api/client";
 import { useMySteamStatusQuery } from "@/shared/api/queries/steam.queries";
-import type { LibraryGameDto, SteamOwnedGameDto } from "@/shared/api/types";
+import type { LibraryGameDto } from "@/shared/api/types";
 import { mapGameDtoToGameData } from "@/shared/api/types";
 import {
     useGamesQuery,
@@ -20,11 +20,10 @@ import {
     extractGamesList,
     filterAndSortLibraryGames,
     filterCatalogGames,
-    filterSyncedSteamLibraryGames,
     isSteamCatalogGame,
+    mergeSteamLibraryGames,
     resolveSlugsToGames,
 } from "../utils/gameHubHelpers";
-import { isLowResSteamIconUrl } from "@/features/steam/utils/steamLinkHelpers";
 
 const CATALOG_QUERY_LIMIT = 24;
 
@@ -57,34 +56,14 @@ export function useMyGamesHub() {
         includeGames: true,
     });
 
-    const syncedSteamAppidSet = useMemo(() => {
-        if (!steamStatus) return null;
-        if (!steamStatus.linked || !Array.isArray(steamStatus.games)) {
-            return new Set<string>();
-        }
-        return new Set(steamStatus.games.map((g) => String(g.appid)));
-    }, [steamStatus]);
-
-    const steamGamesByAppid = useMemo(() => {
-        const map = new Map<string, SteamOwnedGameDto>();
-        if (steamStatus?.linked && Array.isArray(steamStatus.games)) {
-            for (const game of steamStatus.games) {
-                map.set(String(game.appid), game);
-            }
-        }
-        return map;
-    }, [steamStatus]);
-
     const libraryGames = useMemo<LibraryGameDto[]>(() => {
         const list = Array.isArray(rawLibraryGames) ? rawLibraryGames : [];
-        return filterSyncedSteamLibraryGames(list, syncedSteamAppidSet).map((entry) => {
-            const steamMatch = entry.gameAppid ? steamGamesByAppid.get(String(entry.gameAppid).trim()) : undefined;
-            if (steamMatch?.logoUrl && !isLowResSteamIconUrl(steamMatch.logoUrl)) {
-                return { ...entry, logo: steamMatch.logoUrl };
-            }
-            return entry;
-        });
-    }, [rawLibraryGames, syncedSteamAppidSet, steamGamesByAppid]);
+        const steamGames =
+            steamStatus?.linked && Array.isArray(steamStatus.games)
+                ? steamStatus.games
+                : [];
+        return mergeSteamLibraryGames(steamGames, list);
+    }, [rawLibraryGames, steamStatus]);
 
     const isLibraryLoading =
         isRawLibraryLoading || (isLoggedIn && isApiEnabled() && isSteamLoading && !steamStatus);

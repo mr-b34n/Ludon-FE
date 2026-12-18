@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LibraryGameDto } from "@/shared/api/types";
+import type { LibraryGameDto, SteamOwnedGameDto } from "@/shared/api/types";
 import type { GameData } from "../types";
 import {
     buildGameAliases,
@@ -20,6 +20,7 @@ import {
     isNonSteamAppId,
     isSteamCatalogGame,
     isValidPositiveAppid,
+    mergeSteamLibraryGames,
     resolveLeftBarShortcutGames,
     resolveLibraryGameArtwork,
     resolveLibraryGameCommunityId,
@@ -417,6 +418,66 @@ describe("gameHubHelpers", () => {
         expect(isNonSteamAppId("999901")).toBe(true);
         expect(isNonSteamAppId("900000004")).toBe(true);
         expect(isNonSteamAppId("730")).toBe(false);
+    });
+
+    it("mergeSteamLibraryGames builds library entries from Steam owned games and overlays local metadata", () => {
+        const steamGames: SteamOwnedGameDto[] = [
+            {
+                appid: 730,
+                name: "Counter-Strike 2",
+                playtimeForever: 600,
+                playtimeHours: 10,
+                playtime2Weeks: null,
+                logoUrl: "https://cdn.example.com/730/header.jpg",
+            },
+            {
+                appid: 1245620,
+                name: "ELDEN RING",
+                playtimeForever: 6000,
+                playtimeHours: 100,
+                playtime2Weeks: null,
+                logoUrl: "https://cdn.example.com/1245620/header.jpg",
+            },
+        ];
+        const local: LibraryGameDto[] = [
+            {
+                id: "lib-cs2",
+                userId: "user-1",
+                gameAppid: "730",
+                name: "Counter-Strike 2",
+                hours: 420,
+                achievements: 10,
+                totalAchievements: 20,
+                rank: "Premier 18k",
+            },
+            {
+                id: "lib-manual",
+                userId: "user-1",
+                name: "Manual Game",
+            },
+        ];
+
+        const merged = mergeSteamLibraryGames(steamGames, local);
+        expect(merged).toHaveLength(2);
+
+        expect(merged[0]).toMatchObject({
+            id: "lib-cs2",
+            gameAppid: "730",
+            hours: 420,
+            achievements: 10,
+            totalAchievements: 20,
+            rank: "Premier 18k",
+            logo: "https://cdn.example.com/730/header.jpg",
+        });
+        expect(merged[1]).toMatchObject({
+            id: "steam-1245620",
+            gameAppid: "1245620",
+            name: "ELDEN RING",
+            hours: 100,
+            logo: "https://cdn.example.com/1245620/header.jpg",
+        });
+
+        expect(mergeSteamLibraryGames([], local)).toEqual([]);
     });
 
     it("isSteamCatalogGame excludes non-Steam games for Following tab filtering", () => {
