@@ -6,7 +6,6 @@ import {
     Prohibit,
     CalendarBlank,
     Handshake,
-    Trophy,
 } from "@phosphor-icons/react";
 import type { ConversationDto } from "@/shared/api/types";
 import { UserAvatar, Spinner, Badge } from "@/shared/components/ui";
@@ -90,7 +89,6 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
     if (!isOpen || !peer) return null;
 
     const coverUrl = profile?.coverUrl || null;
-    const rank = profile?.rank || null;
     const memberSince = formatMemberSince(profile?.createdAt, t);
     const isAlreadyBlocked = friendshipStatus === "blocked";
     const fallbackGradient = getPeerFallbackGradient(peer.username || peer.id);
@@ -165,7 +163,7 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                     @{peer.username}
                 </p>
 
-                {/* Status & Rank Pills */}
+                {/* Status Pill */}
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <Badge
                         variant={isOnline ? "success" : "neutral"}
@@ -174,16 +172,6 @@ export const PeerDossierPanel: React.FC<PeerDossierPanelProps> = ({
                     >
                         {isOnline ? t("messages.dossier.online") : t("messages.dossier.offline")}
                     </Badge>
-
-                    {rank && (
-                        <Badge
-                            variant="primary"
-                            size="sm"
-                            icon={<Trophy className="size-3" />}
-                        >
-                            {rank}
-                        </Badge>
-                    )}
                 </div>
             </div>
 

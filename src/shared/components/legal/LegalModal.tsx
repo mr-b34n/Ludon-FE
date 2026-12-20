@@ -29,6 +29,10 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             overlayPriority={95}
             bodyClassName="p-5 sm:p-6 space-y-4 text-xs text-text-muted leading-relaxed"
         >
+            <div className="space-y-1.5">
+                <p className="text-[11px] text-text-muted/80">{doc.lastUpdated}</p>
+                <p className="text-text-muted">{doc.intro}</p>
+            </div>
             {doc.sections.map((section) => (
                 <div key={section.id} className="space-y-1.5">
                     <h3 className="font-bold text-text text-sm flex items-center gap-2">
