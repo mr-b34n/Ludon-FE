@@ -312,7 +312,7 @@ Khi người dùng cần cắt ảnh thủ công (Avatar, Cover, Logo/Cover cộ
 ### Biến môi trường
 | Biến | Bắt buộc | Mặc định | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `VITE_API_BASE_URL` | Khuyên dùng | `/api` | URL gốc gọi Backend (`/api` khi chạy qua proxy Vite/Nginx; URL tuyệt đối khi deploy Vercel gọi Render) |
+| `VITE_API_BASE_URL` | Khuyên dùng | `/api` | URL gốc gọi Backend (`/api` khi chạy qua proxy Vite/Nginx; URL tuyệt đối khi deploy Vercel — production hiện tại: `https://api.ludon.games`) |
 | `VITE_R2_PUBLIC_URL` | Có (nếu hiển thị media R2) | — | Domain công khai Cloudflare R2 CDN |
 | `VITE_MOCK_API` | Không | `false` | Bật middleware mock trong Vite dev server |
 | `VITE_BACKEND_TARGET` | Không (Dev/Docker) | `http://localhost:3636` | Đích proxy backend cho Vite dev server |
@@ -331,9 +331,10 @@ pnpm tsr:generate       # Tạo lại src/routeTree.gen.ts thủ công nếu c�
 ```
 
 ### Deployment & CI/CD
-- **Vercel (`vercel.json`):** rewrite mọi đường dẫn `/(.*)` → `/index.html` phục vụ SPA.
-- **Docker Production (`Dockerfile` + `nginx.conf`):** multi-stage `node:22-slim` build → `nginx:alpine` lắng nghe cổng `3000`; cache `1y immutable` cho `/assets/`, `no-cache` cho `/index.html`; proxy `/api`, `= /auth/refresh`, `/socket.io/` sang `http://backend:3636`.
-- **GitHub Actions (`.github/workflows/ci.yml`):** chạy `pnpm install --frozen-lockfile`, `lint` (non-blocking), `test`, `build` trên Node 22 + pnpm 10; push vào `main` tự gọi `VERCEL_DEPLOY_HOOK_URL`.
+- **Vercel (production):** project FE deploy bản build tĩnh lên Vercel tại `https://ludon.games` (`www.ludon.games` redirect 308 về apex); `vercel.json` rewrite mọi đường dẫn `/(.*)` → `/index.html` phục vụ SPA. Bản build production dùng `VITE_API_BASE_URL=https://api.ludon.games` (gọi chéo tới backend Azure Container Apps qua Cloudflare) và `VITE_R2_PUBLIC_URL=https://media.ludon.games`.
+- **Docker Production (`Dockerfile` + `nginx.conf`):** phương án self-host — multi-stage `node:22-slim` build → `nginx:alpine` lắng nghe cổng `3000`; cache `1y immutable` cho `/assets/`, `no-cache` cho `/index.html`; proxy `/api`, `= /auth/refresh`, `/socket.io/` sang `http://backend:3636`.
+- **GitHub Actions (`frontend/.github/workflows/ci.yml`):** chạy `pnpm install --frozen-lockfile`, `lint` (non-blocking), `test`, `build` trên Node 22 + pnpm 10; push vào `main` gọi `VERCEL_DEPLOY_HOOK_URL` (hoặc dựa vào Vercel GitHub Integration).
+- **Cold start:** backend production có thể scale-to-zero (Azure Container Apps); bật `VITE_ENABLE_WAKE_BANNER=true` khi build để hiển thị banner chờ nếu request vượt 3.5s.
 
 ---
 

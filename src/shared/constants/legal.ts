@@ -11,126 +11,167 @@ export interface LegalDocument {
     sections: LegalSection[];
 }
 
+export type LegalDocType = "terms" | "privacy" | "cookies";
+
+export const LEGAL_CONTACT_EMAIL = "support@ludon.games";
+
 export const LEGAL_DOCS = {
     vi: {
         terms: {
             title: "Điều khoản dịch vụ",
-            lastUpdated: "Cập nhật lần cuối: Tháng 10, 2026",
-            intro: "Chào mừng bạn đến với Ludon - mạng xã hội và nền tảng kết nối game thủ. Khi truy cập hoặc tạo tài khoản trên Ludon, bạn đồng ý tuân thủ các điều khoản và quy định dưới đây nhằm xây dựng một cộng đồng game thủ văn minh và lành mạnh.",
+            lastUpdated: "Cập nhật lần cuối: Tháng 12, 2026",
+            intro: "Ludon là dự án demo phi thương mại, được xây dựng cho mục đích học tập. Khi sử dụng Ludon, bạn đồng ý với các điều khoản dưới đây.",
             sections: [
                 {
-                    id: "acceptance",
-                    title: "1. Chấp Thuận Điều Khoản",
+                    id: "demo",
+                    title: "1. Dự Án Demo",
                     content: [
-                        "Bằng việc đăng ký tài khoản hoặc sử dụng dịch vụ của Ludon, bạn xác nhận đã đủ độ tuổi tối thiểu theo quy định pháp luật (từ 13 tuổi trở lên hoặc có sự đồng ý của người giám hộ hợp pháp) và chấp thuận toàn bộ các điều khoản này.",
-                        "Nếu không đồng ý với bất kỳ điều khoản nào, vui lòng ngưng sử dụng dịch vụ của Ludon."
+                        "Ludon không phải sản phẩm thương mại. Dịch vụ có thể thay đổi, gián đoạn, đặt lại dữ liệu hoặc ngừng hoạt động bất cứ lúc nào mà không cần báo trước.",
+                        "Dịch vụ được cung cấp “nguyên trạng”, không có bất kỳ bảo đảm nào. Vui lòng không lưu trữ thông tin quan trọng trên Ludon.",
                     ],
                 },
                 {
-                    id: "account",
-                    title: "2. Tài Khoản & Bảo Mật",
+                    id: "eligibility",
+                    title: "2. Tài Khoản",
                     content: [
-                        "Bạn chịu trách nhiệm bảo mật thông tin đăng nhập, mật khẩu và mọi hoạt động diễn ra dưới tài khoản của bạn.",
-                        "Mỗi người dùng chỉ nên sở hữu một tài khoản chính thức. Nghiêm cấm hành vi mạo danh người khác, chiếm đoạt tài khoản hoặc chia sẻ tài khoản cho bên thứ ba.",
-                        "Nếu phát hiện bất kỳ dấu hiệu truy cập trái phép nào, hãy liên hệ ngay với đội ngũ quản trị để được hỗ trợ bảo vệ tài khoản."
+                        "Bạn cần từ 13 tuổi trở lên để sử dụng Ludon (dưới 16 tuổi cần có sự đồng ý của cha mẹ hoặc người giám hộ).",
+                        "Bạn chịu trách nhiệm bảo mật mật khẩu và mọi hoạt động dưới tài khoản của mình. Không mạo danh người khác hoặc truy cập trái phép tài khoản người khác.",
                     ],
                 },
                 {
                     id: "conduct",
-                    title: "3. Quy Tắc Ứng Xử Cộng Đồng",
+                    title: "3. Quy Tắc Cộng Đồng",
                     content: [
-                        "Tôn trọng cộng đồng: Không đăng tải nội dung thù địch, xúc phạm, phân biệt đối xử, quấy rối hoặc kích động bạo lực đối với các game thủ khác.",
-                        "Công bằng trong game (Fair Play): Nghiêm cấm quảng bá, phát tán hoặc kinh doanh phần mềm gian lận (hack/cheat), mã độc hoặc các công cụ phá hoại trải nghiệm chơi game.",
-                        "Bảo vệ thảo luận: Không spam, quảng cáo thương mại trái phép hoặc tung tin giả trong các bài đăng, phòng chat squad và nhóm cộng đồng."
+                        "Không đăng nội dung thù địch, quấy rối, khiêu dâm, bạo lực, lừa đảo, spam hoặc vi phạm pháp luật.",
+                        "Không công khai thông tin cá nhân của người khác, không phát tán phần mềm gian lận (hack/cheat) hoặc mã độc.",
+                        "Không tấn công, dò quét lỗ hổng, scraping hoặc làm quá tải hệ thống.",
                     ],
                 },
                 {
                     id: "ugc",
-                    title: "4. Nội Dung Do Người Dùng Tạo (UGC)",
+                    title: "4. Nội Dung Của Bạn",
                     content: [
-                        "Bạn giữ quyền sở hữu đối với các bài viết, bài đánh giá, hình ảnh và bình luận bạn đăng tải lên Ludon.",
-                        "Khi chia sẻ công khai nội dung trên Ludon, bạn cấp cho chúng tôi quyền hiển thị, lưu trữ và định dạng lại nội dung đó trên hệ thống nền tảng để phục vụ hoạt động cộng đồng.",
-                        "Ludon có quyền kiểm duyệt và gỡ bỏ các nội dung vi phạm bản quyền, vi phạm pháp luật hoặc quy chuẩn cộng đồng mà không cần thông báo trước."
+                        "Bạn giữ quyền sở hữu nội dung mình đăng. Khi đăng, bạn cho phép Ludon lưu trữ và hiển thị nội dung đó trên nền tảng.",
+                        "Bạn tự chịu trách nhiệm về nội dung mình đăng và cam kết không vi phạm bản quyền của người khác.",
+                        "Ludon có quyền gỡ nội dung hoặc khóa tài khoản vi phạm. Bạn có thể báo cáo vi phạm bằng tính năng Báo cáo hoặc qua email.",
+                    ],
+                },
+                {
+                    id: "third-party",
+                    title: "5. Bên Thứ Ba",
+                    content: [
+                        "Ludon hỗ trợ đăng nhập bằng Google và liên kết Steam; các dịch vụ này có điều khoản riêng.",
+                        "Dữ liệu game được lấy từ Steam và RAWG. Ludon không liên kết với Valve hoặc bất kỳ nhà phát hành game nào. Mọi tên game, logo và nhãn hiệu thuộc về chủ sở hữu tương ứng.",
+                    ],
+                },
+                {
+                    id: "liability",
+                    title: "6. Giới Hạn Trách Nhiệm",
+                    content: [
+                        "Trong phạm vi pháp luật cho phép, Ludon không chịu trách nhiệm về mất mát dữ liệu, thiệt hại phát sinh từ việc sử dụng Dịch vụ hoặc từ nội dung, hành vi của người dùng khác.",
                     ],
                 },
                 {
                     id: "termination",
-                    title: "5. Tạm Dừng & Chấm Dứt Tài Khoản",
+                    title: "7. Chấm Dứt & Thay Đổi",
                     content: [
-                        "Chúng tôi bảo lưu quyền tạm đình chỉ hoặc khóa vĩnh viễn tài khoản có hành vi gian lận, phá hoại hệ thống hoặc vi phạm nghiêm trọng quy chuẩn cộng đồng.",
-                        "Bạn có quyền ngừng sử dụng hoặc yêu cầu xóa tài khoản bất cứ lúc nào thông qua trang Cài đặt tài khoản."
+                        "Bạn có thể tạm ngưng hoặc xóa tài khoản trong mục Cài đặt > Tài khoản.",
+                        "Điều khoản có thể được cập nhật; ngày cập nhật được ghi ở đầu văn bản. Tiếp tục sử dụng Ludon nghĩa là bạn chấp nhận bản mới.",
                     ],
+                },
+                {
+                    id: "contact",
+                    title: "8. Liên Hệ",
+                    content: [`Mọi câu hỏi hoặc báo cáo vi phạm: ${LEGAL_CONTACT_EMAIL}.`],
                 },
             ],
         },
         privacy: {
             title: "Chính sách bảo mật",
-            lastUpdated: "Cập nhật lần cuối: Tháng 10, 2026",
-            intro: "Ludon cam kết tôn trọng và bảo vệ quyền riêng tư cá nhân của game thủ. Chính sách này giải thích cách chúng tôi thu thập, sử dụng và bảo vệ thông tin khi bạn tham gia vào mạng lưới cộng đồng của chúng tôi.",
+            lastUpdated: "Cập nhật lần cuối: Tháng 12, 2026",
+            intro: "Chính sách này giải thích ngắn gọn Ludon - một dự án demo phục vụ học tập - thu thập và sử dụng dữ liệu của bạn như thế nào.",
             sections: [
                 {
                     id: "collection",
-                    title: "1. Thông Tin Thu Thập",
+                    title: "1. Dữ Liệu Thu Thập",
                     content: [
-                        "Thông tin tài khoản: Địa chỉ email, tên hiển thị, tên người dùng (username), mật khẩu mã hóa và ảnh đại diện do bạn cung cấp.",
-                        "Hoạt động game & cộng đồng: Các tựa game yêu thích, bài đăng, bình luận, trạng thái kết nối squad và danh sách bạn bè.",
-                        "Dữ liệu kỹ thuật cơ bản: Địa chỉ IP, loại trình duyệt/thiết bị và cài đặt hiển thị (chế độ sáng/tối, ngôn ngữ) nhằm tối ưu trải nghiệm giao diện."
+                        "Thông tin tài khoản: email, username, tên hiển thị, mật khẩu (đã mã băm), ảnh đại diện và thông tin hồ sơ bạn điền.",
+                        "Nội dung và hoạt động: bài viết, bình luận, đánh giá, tin nhắn, squad, cộng đồng, bạn bè, bookmark và thư viện game.",
+                        "Từ bên thứ ba: email, tên, ảnh đại diện khi đăng nhập bằng Google; SteamID, hồ sơ công khai và danh sách game khi liên kết Steam.",
+                        "Dữ liệu kỹ thuật: địa chỉ IP và thông tin trình duyệt/thiết bị để quản lý phiên đăng nhập và bảo mật.",
                     ],
                 },
                 {
                     id: "usage",
-                    title: "2. Mục Đích Sử Dụng Dữ Liệu",
+                    title: "2. Mục Đích Sử Dụng",
                     content: [
-                        "Cung cấp và duy trì các tính năng cốt lõi: kết nối đồng đội (squad finder), chia sẻ bài viết, đánh giá game và thảo luận cộng đồng.",
-                        "Bảo mật và an toàn hệ thống: xác thực danh tính, ngăn chặn bot, spam và hành vi gian lận.",
-                        "Lưu trữ tùy chọn cá nhân: ghi nhớ giao diện Dark/Light mode và ngôn ngữ hiển thị ưa thích của bạn."
+                        "Vận hành các tính năng của Ludon, xác thực tài khoản, gửi email xác minh/đặt lại mật khẩu, chống spam và xử lý báo cáo vi phạm.",
+                        "Ludon không sử dụng dữ liệu của bạn cho quảng cáo.",
+                    ],
+                },
+                {
+                    id: "visibility",
+                    title: "3. Thông Tin Công Khai",
+                    content: [
+                        "Hồ sơ, bài viết, bình luận và đánh giá công khai có thể được bất kỳ ai xem. Tin nhắn riêng chỉ hiển thị với người tham gia cuộc trò chuyện.",
                     ],
                 },
                 {
                     id: "sharing",
-                    title: "3. Cam Kết Không Bán Dữ Liệu",
+                    title: "4. Chia Sẻ Dữ Liệu",
                     content: [
-                        "Ludon tuyệt đối không bán, trao đổi hoặc cho thuê thông tin cá nhân của bạn cho bên thứ ba vì mục đích tiếp thị.",
-                        "Thông tin chỉ được chia sẻ với các nhà cung cấp hạ tầng đáng tin cậy (như máy chủ lưu trữ, dịch vụ xác thực email) để vận hành nền tảng một cách an toàn."
+                        "Ludon không bán dữ liệu của bạn.",
+                        "Dữ liệu chỉ được xử lý bởi các dịch vụ cần thiết để vận hành nền tảng: nhà cung cấp máy chủ/cơ sở dữ liệu, Cloudflare R2 (lưu ảnh), Resend (gửi email), Google và Steam. Một số dịch vụ này đặt máy chủ ngoài Việt Nam.",
                     ],
                 },
                 {
-                    id: "security",
-                    title: "4. Bảo Mật Thông Tin",
+                    id: "retention",
+                    title: "5. Lưu Trữ & Bảo Mật",
                     content: [
-                        "Mật khẩu của bạn được mã hóa an toàn bằng thuật toán mã hóa hiện đại trước khi lưu vào cơ sở dữ liệu.",
-                        "Hệ thống sử dụng các giao thức bảo mật SSL/TLS để mã hóa đường truyền dữ liệu giữa trình duyệt của bạn và máy chủ."
+                        "Mật khẩu được mã băm, kết nối được mã hóa qua HTTPS. Tuy nhiên đây là dự án demo, không thể bảo đảm an toàn tuyệt đối.",
+                        "Khi xóa tài khoản, hồ sơ của bạn bị ẩn và các phiên đăng nhập bị thu hồi ngay. Dữ liệu có thể bị xóa vĩnh viễn khi hệ thống được đặt lại hoặc khi bạn gửi yêu cầu.",
                     ],
                 },
                 {
                     id: "rights",
-                    title: "5. Quyền Lợi Của Game Thủ",
+                    title: "6. Quyền Của Bạn",
                     content: [
-                        "Bạn có toàn quyền xem, chỉnh sửa thông tin hồ sơ và mật khẩu trong mục Cài đặt.",
-                        "Bạn có quyền xuất dữ liệu cá nhân hoặc yêu cầu xóa hoàn toàn dữ liệu tài khoản khỏi hệ thống máy chủ của chúng tôi."
+                        "Bạn có thể chỉnh sửa hồ sơ, đổi mật khẩu, quản lý phiên đăng nhập, hủy liên kết Steam hoặc xóa tài khoản trong mục Cài đặt.",
+                        `Để yêu cầu bản sao hoặc xóa vĩnh viễn dữ liệu, vui lòng gửi email đến ${LEGAL_CONTACT_EMAIL}.`,
                     ],
+                },
+                {
+                    id: "contact",
+                    title: "7. Liên Hệ",
+                    content: [`Mọi câu hỏi về dữ liệu cá nhân: ${LEGAL_CONTACT_EMAIL}.`],
                 },
             ],
         },
         cookies: {
             title: "Chính sách Cookie",
-            lastUpdated: "Cập nhật lần cuối: Tháng 10, 2026",
-            intro: "Ludon sử dụng cookie và bộ nhớ cục bộ của trình duyệt để duy trì phiên đăng nhập an toàn và ghi nhớ tùy chọn giao diện của bạn.",
+            lastUpdated: "Cập nhật lần cuối: Tháng 12, 2026",
+            intro: "Ludon sử dụng cookie và bộ nhớ cục bộ (localStorage) của trình duyệt chỉ cho các mục đích cần thiết dưới đây.",
             sections: [
                 {
                     id: "essential",
-                    title: "1. Cookie & Lưu Trữ Thiết Yếu",
+                    title: "1. Lưu Trữ Thiết Yếu",
                     content: [
-                        "Duy trì trạng thái đăng nhập, bảo vệ phiên làm việc và chống giả mạo yêu cầu (CSRF).",
-                        "Lưu bản nháp bài viết chưa đăng và lịch sử tìm kiếm gần đây ngay trên thiết bị của bạn."
+                        "Lưu token đăng nhập để duy trì phiên và chống giả mạo yêu cầu (CSRF).",
                     ],
                 },
                 {
                     id: "preferences",
-                    title: "2. Cookie Tùy Chọn Giao Diện",
+                    title: "2. Tùy Chọn & Tiện Ích",
                     content: [
-                        "Ghi nhớ chế độ hiển thị Sáng/Tối/Theo hệ thống và ngôn ngữ bạn đã chọn.",
-                        "Bạn có thể xóa cookie hoặc dữ liệu trang web bất kỳ lúc nào trong phần cài đặt trình duyệt."
+                        "Ghi nhớ giao diện Sáng/Tối, ngôn ngữ, bản nháp bài viết, lịch sử tìm kiếm và tùy chọn cộng đồng ngay trên thiết bị của bạn.",
+                    ],
+                },
+                {
+                    id: "manage",
+                    title: "3. Không Theo Dõi & Cách Quản Lý",
+                    content: [
+                        "Ludon không dùng cookie quảng cáo hoặc theo dõi. Google và Steam có thể đặt cookie riêng khi bạn đăng nhập hoặc liên kết tài khoản.",
+                        "Bạn có thể xóa cookie và dữ liệu trang web trong cài đặt trình duyệt; khi đó bạn sẽ bị đăng xuất.",
                     ],
                 },
             ],
@@ -139,127 +180,162 @@ export const LEGAL_DOCS = {
     en: {
         terms: {
             title: "Terms of Service",
-            lastUpdated: "Last updated: October 2026",
-            intro: "Welcome to Ludon — the next-generation gaming hub and community platform. By accessing or registering an account on Ludon, you agree to comply with and be bound by the following terms and conditions to maintain a respectful, safe, and fun gaming environment.",
+            lastUpdated: "Last updated: December 2026",
+            intro: "Ludon is a non-commercial demo project built for learning purposes. By using Ludon, you agree to the terms below.",
             sections: [
                 {
-                    id: "acceptance",
-                    title: "1. Acceptance of Terms",
+                    id: "demo",
+                    title: "1. Demo Project",
                     content: [
-                        "By creating an account or using any Ludon services, you certify that you meet the minimum legal age requirement (13 years of age or older, or with parental consent) and agree to be bound by these Terms.",
-                        "If you disagree with any part of these terms, please discontinue using Ludon services immediately."
+                        "Ludon is not a commercial product. The Service may change, go offline, reset its data, or shut down at any time without notice.",
+                        "The Service is provided “as is”, without warranties of any kind. Please do not store important information on Ludon.",
                     ],
                 },
                 {
-                    id: "account",
-                    title: "2. User Accounts & Security",
+                    id: "eligibility",
+                    title: "2. Accounts",
                     content: [
-                        "You are solely responsible for safeguarding your login credentials and for all activities that occur under your account.",
-                        "Each user should maintain one primary account. Impersonation, unauthorized account access, and credential sharing are strictly prohibited.",
-                        "If you suspect unauthorized access or security breaches, notify our moderation team immediately."
+                        "You must be at least 13 years old to use Ludon (users under 16 need consent from a parent or guardian).",
+                        "You are responsible for keeping your password safe and for all activity under your account. Do not impersonate others or access other users' accounts without permission.",
                     ],
                 },
                 {
                     id: "conduct",
-                    title: "3. Community Guidelines & Fair Play",
+                    title: "3. Community Guidelines",
                     content: [
-                        "Respect fellow gamers: Harassment, hate speech, bullying, toxicity, threats, and discrimination are strictly prohibited.",
-                        "Fair play: Developing, distributing, or utilizing cheats, hacks, malicious exploits, or unauthorized automation scripts is grounds for immediate ban.",
-                        "Constructive discourse: No spamming, phishing, unsolicited advertising, or disseminating malware across posts, squads, and comments."
+                        "No hateful, harassing, sexual, violent, fraudulent, spam, or illegal content.",
+                        "Do not share other people's personal information, and do not distribute cheats, hacks, or malware.",
+                        "Do not attack, scan for vulnerabilities, scrape, or overload the Service.",
                     ],
                 },
                 {
                     id: "ugc",
-                    title: "4. User-Generated Content (UGC)",
+                    title: "4. Your Content",
                     content: [
-                        "You retain intellectual property ownership of any posts, reviews, screenshots, and comments you create on Ludon.",
-                        "By publishing content on Ludon, you grant us a worldwide, non-exclusive license to host, display, and distribute that content across our gaming network.",
-                        "Ludon reserves the right to remove content that violates copyright laws, community guidelines, or platform security without prior notice."
+                        "You own the content you post. By posting, you allow Ludon to store and display it on the platform.",
+                        "You are responsible for your content and agree not to infringe anyone's copyright.",
+                        "Ludon may remove violating content or ban accounts. You can report violations with the Report feature or by email.",
+                    ],
+                },
+                {
+                    id: "third-party",
+                    title: "5. Third Parties",
+                    content: [
+                        "Ludon supports signing in with Google and linking Steam; these services have their own terms.",
+                        "Game data comes from Steam and RAWG. Ludon is not affiliated with Valve or any game publisher. All game titles, logos, and trademarks belong to their respective owners.",
+                    ],
+                },
+                {
+                    id: "liability",
+                    title: "6. Limitation of Liability",
+                    content: [
+                        "To the extent permitted by law, Ludon is not liable for data loss or damages arising from your use of the Service or from other users' content or conduct.",
                     ],
                 },
                 {
                     id: "termination",
-                    title: "5. Account Termination",
+                    title: "7. Termination & Changes",
                     content: [
-                        "We reserve the right to suspend or terminate accounts that engage in persistent rule violations, cheating, or harassment.",
-                        "You may terminate your account at any time through the Account Settings page."
+                        "You can deactivate or delete your account in Settings > Account.",
+                        "These Terms may be updated; the latest date is shown at the top. Continuing to use Ludon means you accept the updated version.",
                     ],
+                },
+                {
+                    id: "contact",
+                    title: "8. Contact",
+                    content: [`Questions or violation reports: ${LEGAL_CONTACT_EMAIL}.`],
                 },
             ],
         },
         privacy: {
             title: "Privacy Policy",
-            lastUpdated: "Last updated: October 2026",
-            intro: "Ludon values your privacy. This policy outlines how we collect, handle, protect, and process your information when you connect, interact, and play on our platform.",
+            lastUpdated: "Last updated: December 2026",
+            intro: "This policy briefly explains how Ludon — a demo project built for learning — collects and uses your data.",
             sections: [
                 {
                     id: "collection",
-                    title: "1. Information We Collect",
+                    title: "1. Data We Collect",
                     content: [
-                        "Account details: Email address, username, display name, securely hashed password, and uploaded avatar.",
-                        "Community activity: Bookmarked games, squad memberships, game reviews, posts, and public comments.",
-                        "Technical data: IP address, device/browser specifications, and preference cookies (e.g. Dark/Light appearance, language choice) to maintain smooth operations."
+                        "Account info: email, username, display name, password (hashed), avatar, and profile details you add.",
+                        "Content and activity: posts, comments, reviews, messages, squads, communities, friends, bookmarks, and game library.",
+                        "From third parties: email, name, and avatar when you sign in with Google; SteamID, public profile, and game list when you link Steam.",
+                        "Technical data: IP address and browser/device info for session management and security.",
                     ],
                 },
                 {
                     id: "usage",
                     title: "2. How We Use Data",
                     content: [
-                        "To deliver core gaming services: squad matchmaking, post feed curation, game guides, and community discussions.",
-                        "To protect platform integrity: user authentication, session security, fraud prevention, and bot deterrence.",
-                        "To persist custom settings: theme preferences and localized language choices."
+                        "To run Ludon's features, authenticate accounts, send verification/password reset emails, prevent spam, and handle reports.",
+                        "Ludon does not use your data for advertising.",
+                    ],
+                },
+                {
+                    id: "visibility",
+                    title: "3. Public Information",
+                    content: [
+                        "Public profiles, posts, comments, and reviews can be seen by anyone. Direct messages are visible only to conversation participants.",
                     ],
                 },
                 {
                     id: "sharing",
-                    title: "3. Data Sharing Commitment",
+                    title: "4. Data Sharing",
                     content: [
-                        "We do not sell, rent, or trade your personal information with third-party advertisers or brokers.",
-                        "Data is solely shared with trusted infrastructure providers (cloud hosting, database persistence, transactional email) strictly necessary to operate Ludon."
+                        "Ludon does not sell your data.",
+                        "Data is processed only by services needed to run the platform: server/database hosting, Cloudflare R2 (image storage), Resend (email), Google, and Steam. Some of these services host servers outside Vietnam.",
                     ],
                 },
                 {
-                    id: "security",
-                    title: "4. Data Security",
+                    id: "retention",
+                    title: "5. Storage & Security",
                     content: [
-                        "All passwords are cryptographic salt-and-hashed before persistence. Session tokens are securely handled.",
-                        "Industry-standard SSL/TLS encryption safeguards communication between your browser and our servers."
+                        "Passwords are hashed and connections are encrypted over HTTPS. However, this is a demo project and absolute security cannot be guaranteed.",
+                        "When you delete your account, your profile is hidden and your sessions are revoked immediately. Data may be permanently erased when the system is reset or upon your request.",
                     ],
                 },
                 {
                     id: "rights",
-                    title: "5. Your Rights & Control",
+                    title: "6. Your Rights",
                     content: [
-                        "You can review, update, or modify your profile details and password at any time via Settings.",
-                        "You can request an export of your personal data or permanent account erasure through our support channels."
+                        "You can edit your profile, change your password, manage sessions, unlink Steam, or delete your account in Settings.",
+                        `To request a copy or permanent deletion of your data, email ${LEGAL_CONTACT_EMAIL}.`,
                     ],
+                },
+                {
+                    id: "contact",
+                    title: "7. Contact",
+                    content: [`Questions about your personal data: ${LEGAL_CONTACT_EMAIL}.`],
                 },
             ],
         },
         cookies: {
             title: "Cookie Policy",
-            lastUpdated: "Last updated: October 2026",
-            intro: "Ludon uses essential cookies and local browser storage to keep your session secure and remember your interface preferences.",
+            lastUpdated: "Last updated: December 2026",
+            intro: "Ludon uses cookies and your browser's local storage (localStorage) only for the essential purposes below.",
             sections: [
                 {
                     id: "essential",
-                    title: "1. Essential Cookies & Local Storage",
+                    title: "1. Essential Storage",
                     content: [
-                        "Keep you signed in, protect session integrity, and prevent unauthorized requests.",
-                        "Store unsent post drafts and recent search history locally on your device."
+                        "Stores sign-in tokens to keep your session and prevent cross-site request forgery (CSRF).",
                     ],
                 },
                 {
                     id: "preferences",
-                    title: "2. Preference Storage",
+                    title: "2. Preferences & Convenience",
                     content: [
-                        "Remember your selected Dark/Light/System theme and display language.",
-                        "You can clear cookies and site data at any time through your browser settings."
+                        "Remembers your Light/Dark theme, language, post drafts, recent searches, and community preferences on your device.",
+                    ],
+                },
+                {
+                    id: "manage",
+                    title: "3. No Tracking & Managing Storage",
+                    content: [
+                        "Ludon does not use advertising or tracking cookies. Google and Steam may set their own cookies when you sign in or link accounts.",
+                        "You can clear cookies and site data in your browser settings; doing so will sign you out.",
                     ],
                 },
             ],
         },
     },
-} as const;
-
-export type LegalDocType = "terms" | "privacy" | "cookies";
+} as const satisfies Record<"vi" | "en", Record<LegalDocType, LegalDocument>>;

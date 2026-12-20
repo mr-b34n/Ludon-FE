@@ -32,6 +32,7 @@ interface AuthFormCardProps {
     mode: AuthMode;
     enableOAuth: boolean;
     isLoading: boolean;
+    isGoogleLoading?: boolean;
     isPasswordMatched: boolean;
     agreeTerms: boolean;
     sessionExpired: boolean;
@@ -51,6 +52,7 @@ export function AuthFormCard({
     mode,
     enableOAuth,
     isLoading,
+    isGoogleLoading = false,
     isPasswordMatched,
     agreeTerms,
     sessionExpired,
@@ -87,7 +89,7 @@ export function AuthFormCard({
                             <button
                                 type="button"
                                 onClick={onGoogleLogin}
-                                disabled={isLoading}
+                                disabled={isLoading || isGoogleLoading}
                                 className="w-full h-10 px-4 rounded-xl bg-surface-inner hover:bg-surface-hover border border-border/60 text-text transition-colors flex items-center justify-center gap-2.5 text-xs font-semibold cursor-pointer shadow-xs active:scale-[0.99] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
                                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -96,8 +98,18 @@ export function AuthFormCard({
                                     <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z" />
                                     <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
                                 </svg>
-                                <span>{t("auth.continueWithGoogle", { defaultValue: "Tiếp tục với Google" })}</span>
+                                <span>
+                                    {isGoogleLoading
+                                        ? t("auth.btnProcessing", { defaultValue: "Đang xử lý..." })
+                                        : t("auth.continueWithGoogle", { defaultValue: "Tiếp tục với Google" })}
+                                </span>
                             </button>
+
+                            {mode === "register" && (
+                                <p className="text-[11px] leading-relaxed text-text-muted text-center px-1">
+                                    {t("auth.termsNotice", { defaultValue: "Bằng việc tiếp tục, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của Ludon." })}
+                                </p>
+                            )}
 
                             <div className="relative flex items-center justify-center my-0.5">
                                 <div className="w-full border-t border-border/60" />
