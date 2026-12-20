@@ -53,11 +53,12 @@ cp .env.example .env
 
 | Biến | Mô tả | Mặc định |
 | :--- | :--- | :--- |
-| `VITE_API_BASE_URL` | URL gốc gọi Backend (`/api` dùng proxy Vite/Nginx; URL tuyệt đối trên Vercel) | `/api` |
-| `VITE_R2_PUBLIC_URL` | URL công khai của Cloudflare R2 CDN hiển thị media | — |
+| `VITE_API_BASE_URL` | URL gốc gọi Backend (`/api` dùng proxy Vite/Nginx; production trên Vercel dùng `https://api.ludon.games`) | `/api` |
+| `VITE_R2_PUBLIC_URL` | URL công khai của Cloudflare R2 CDN hiển thị media (production: `https://media.ludon.games`) | — |
 | `VITE_MOCK_API` | Bật middleware mock cục bộ trong Vite dev server | `false` |
 | `VITE_BACKEND_TARGET` | Đích proxy Backend cho Vite dev server (local/Docker) | `http://localhost:3636` |
 | `VITE_ENABLE_WAKE_BANNER` | Hiển thị banner báo chờ khi Backend cold-start quá 3.5s | `false` |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Client ID cho Google Identity Services (ẩn nút Google nếu bỏ trống) | — |
 
 ---
 

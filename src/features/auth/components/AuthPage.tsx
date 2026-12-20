@@ -18,9 +18,15 @@ import {
     buildAuthUserFromProfile,
     extractAuthErrorMessage,
 } from "./auth/authSessionHelper";
+import {
+    GoogleIdentityError,
+    getGoogleClientId,
+    relayGoogleOAuthPopupResult,
+    requestGoogleCredential,
+} from "../utils/googleIdentity";
 
-// Feature toggle: set to true once Google/third-party OAuth credentials are ready
-const ENABLE_OAUTH = false;
+const GOOGLE_CLIENT_ID = getGoogleClientId();
+const ENABLE_OAUTH = Boolean(GOOGLE_CLIENT_ID);
 
 const EMPTY_FORM: AuthFormData = {
     username: "",
@@ -56,6 +62,8 @@ export const AuthPage = () => {
     useDocumentTitle(authTitle);
 
     const [isLoading, setIsLoading] = useState(false);
+    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+    const [isOAuthPopupCallback] = useState(() => relayGoogleOAuthPopupResult());
     const [loadingPhase, setLoadingPhase] = useState(0);
     const [spawnedUser, setSpawnedUser] = useState<AuthUser | null>(null);
 
@@ -157,11 +165,39 @@ export const AuthPage = () => {
         else setThemeMode("auto");
     };
 
-    const handleGoogleLogin = async () => {
+    const handleGoogleError = (err: unknown) => {
+        if (err instanceof GoogleIdentityError) {
+            if (err.code === "prompt_dismissed") return;
+            if (err.code === "prompt_unavailable") {
+                setServerError(
+                    t("auth.errGooglePromptUnavailable", {
+                        defaultValue: "Trình duyệt đang chặn cửa sổ bật lên (popup) Google. Vui lòng cho phép popup cho trang này rồi thử lại.",
+                    })
+                );
+                return;
+            }
+            setServerError(
+                t("auth.errGoogleLoginFail", {
+                    defaultValue: "Không thể đăng nhập bằng Google lúc này. Vui lòng đăng nhập bằng Email & Mật khẩu.",
+                })
+            );
+            return;
+        }
+        setServerError(
+            extractAuthErrorMessage(
+                err,
+                t("auth.errGoogleLoginFail", {
+                    defaultValue: "Không thể đăng nhập bằng Google lúc này. Vui lòng đăng nhập bằng Email & Mật khẩu.",
+                })
+            )
+        );
+    };
+
+    const submitGoogleCredential = async (credential: string) => {
         setServerError(null);
-        setIsLoading(true);
+        startLoadingWithTransition();
         try {
-            const res = await authApi.googleLogin({ credential: "demo_google_credential" });
+            const res = await authApi.googleLogin({ credential });
             const { accessToken, refreshToken, userProfile } = extractAuthPayload(res);
             persistAuthTokens(accessToken, refreshToken);
 
@@ -183,14 +219,32 @@ export const AuthPage = () => {
             setSpawnedUser(userObj);
             setSuccessMessage(t("auth.msgLoginSuccess", { defaultValue: "Đăng nhập thành công! Đang chuyển hướng..." }));
         } catch (err: unknown) {
-            setServerError(
-                extractAuthErrorMessage(
-                    err,
-                    t("auth.errSystemConnection", { defaultValue: "Đã xảy ra lỗi kết nối. Vui lòng thử lại." })
-                )
-            );
+            handleGoogleError(err);
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const handleGoogleLogin = async () => {
+        if (!GOOGLE_CLIENT_ID) {
+            setServerError(
+                t("auth.errGoogleNotConfigured", {
+                    defaultValue: "Đăng nhập Google chưa được cấu hình.",
+                })
+            );
+            return;
+        }
+
+        setServerError(null);
+        setIsGoogleLoading(true);
+        try {
+            const credential = await requestGoogleCredential(GOOGLE_CLIENT_ID);
+            setIsGoogleLoading(false);
+            await submitGoogleCredential(credential);
+        } catch (err: unknown) {
+            handleGoogleError(err);
+        } finally {
+            setIsGoogleLoading(false);
         }
     };
 
@@ -518,7 +572,9 @@ export const AuthPage = () => {
             />
 
             <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex items-center justify-center">
-                {spawnedUser ? (
+                {isOAuthPopupCallback ? (
+                    <AuthLoadingStage statusText={t("auth.btnProcessing", { defaultValue: "Đang xử lý..." })} t={t} />
+                ) : spawnedUser ? (
                     <AuthSuccessStage user={spawnedUser} mode={mode} isExiting={isExiting} t={t} />
                 ) : isLoading ? (
                     <AuthLoadingStage statusText={loadingStatusText} t={t} />
@@ -527,6 +583,7 @@ export const AuthPage = () => {
                         mode={mode}
                         enableOAuth={ENABLE_OAUTH}
                         isLoading={isLoading}
+                        isGoogleLoading={isGoogleLoading}
                         isPasswordMatched={isPasswordMatched}
                         agreeTerms={agreeTerms}
                         sessionExpired={sessionExpired}
