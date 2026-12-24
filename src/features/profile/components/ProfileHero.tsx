@@ -16,6 +16,7 @@ import {
     MapPin,
     PencilSimple,
     CalendarBlank,
+    ShareNetwork,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth";
@@ -60,6 +61,7 @@ interface ProfileHeroProps {
     onBlock: () => void;
     onUnblock: () => void;
     onMessage?: () => void;
+    onOpenShareModal?: () => void;
     location?: string;
     joinedDate?: string;
     t: TranslateFn;
@@ -98,6 +100,7 @@ export const ProfileHero = ({
     onBlock,
     onUnblock,
     onMessage,
+    onOpenShareModal,
     location,
     joinedDate,
     t,
@@ -654,6 +657,20 @@ export const ProfileHero = ({
                                     </div>
                                 )}
                             </div>
+                        )}
+                        {onOpenShareModal && !isEditing && !identity.isBanned && (
+                            <button
+                                type="button"
+                                onClick={onOpenShareModal}
+                                title={t("profile.shareProfile", { defaultValue: "Share Profile" })}
+                                aria-label={t("profile.shareProfile", { defaultValue: "Share Profile" })}
+                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                            >
+                                <ShareNetwork className="size-3.5 text-white/90" />
+                                <span className="hidden sm:inline">
+                                    {t("profile.share.button", { defaultValue: "Share" })}
+                                </span>
+                            </button>
                         )}
                     </div>
                 </div>

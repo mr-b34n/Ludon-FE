@@ -31,6 +31,11 @@ import { FriendsTab } from "./tabs/FriendsTab";
 import { AchievementsTab } from "./tabs/AchievementsTab";
 import { GuestbookTab } from "./tabs/GuestbookTab";
 import { BadgeSelectorModal } from "./BadgeSelectorModal";
+import { ShareProfileModal } from "./passport/ShareProfileModal";
+import {
+    buildProfileShareUrl,
+    type PassportCardRenderData,
+} from "./passport/passportCanvasRenderer";
 import { BookmarkList } from "@/features/bookmark";
 import { ReportModal } from "@/features/report";
 import { useQueryClient } from "@tanstack/react-query";
@@ -291,6 +296,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const [rawCoverSrc, setRawCoverSrc] = useState<string | null>(null);
     const [customBg, setCustomBg] = useState<string>(DEFAULT_COVER);
     const [isBadgeSelectorOpen, setIsBadgeSelectorOpen] = useState(false);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const badgeStorageKey = isOwnProfile && user?.id ? `profile_equipped_badge_${user.id}` : null;
     const [selectedBadgeId, setSelectedBadgeId] = useState<string>(() => {
         if (!badgeStorageKey) return "founder";
@@ -365,6 +371,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         setRawAvatarSrc(null);
         setRawCoverSrc(null);
         setIsBadgeSelectorOpen(false);
+        setIsShareModalOpen(false);
         try {
             const saved = localStorage.getItem(`profile_hidden_sections_${userId || "me"}`);
             setHiddenSections(saved ? JSON.parse(saved) : {});
@@ -818,6 +825,53 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
             ? customAvatar
             : identity.avatarUrl || ((identity as unknown as Record<string, unknown>).avatar as string | undefined) || "";
 
+    const shareCardData = useMemo<PassportCardRenderData>(() => {
+        const cleanShareUsername = (identity.username || "").replace(/^@+/, "");
+        const profileUrl = buildProfileShareUrl(cleanShareUsername, rawTargetUserId);
+        return {
+            name:
+                identity.name ||
+                cleanShareUsername ||
+                t("profile.defaultGamerName", { defaultValue: "Gamer" }),
+            username: cleanShareUsername,
+            avatarUrl: avatarUrl || undefined,
+            linked: Boolean(profilePassport?.linked),
+            isPrivateOrEmpty: Boolean(profilePassport?.isPrivateOrEmpty),
+            stats: profilePassport?.stats ?? null,
+            topGames: (profilePassport?.topGames ?? []).slice(0, 3).map((game) => ({
+                name: game.name,
+                playtimeHours: game.playtimeHours,
+                achievements: game.achievements,
+                totalAchievements: game.totalAchievements,
+            })),
+            profileUrl,
+            labels: {
+                verifiedSteam: t("profile.passport.verifiedSteam", {
+                    defaultValue: "Verified Steam",
+                }),
+                hours: t("profile.passport.hoursLabel", {
+                    defaultValue: "Total Hours",
+                }),
+                games: t("profile.passport.gamesLabel", {
+                    defaultValue: "Owned Games",
+                }),
+                achievements: t("profile.passport.achievementsLabel", {
+                    defaultValue: "Steam Achievements",
+                }),
+                topGames: t("profile.share.cardTopGames", {
+                    defaultValue: "Top Games",
+                }),
+                privateSteam: t("profile.share.cardPrivateSteam", {
+                    defaultValue:
+                        "This Steam library is private, empty, or temporarily unavailable.",
+                }),
+                unlinkedSubtitle: t("profile.share.cardUnlinkedSubtitle", {
+                    defaultValue: "View this gamer profile, posts, and library on Ludon.",
+                }),
+            },
+        };
+    }, [identity.name, identity.username, rawTargetUserId, avatarUrl, profilePassport, t]);
+
     const handleMessageUser = () => {
         const targetId = rawTargetUserId || cleanUsername;
         if (!targetId) return;
@@ -908,6 +962,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 onBlock={() => handleBlockFriend()}
                 onUnblock={() => handleUnblockUser()}
                 onMessage={handleMessageUser}
+                onOpenShareModal={() => setIsShareModalOpen(true)}
                 location={profileLocation}
                 joinedDate={
                     identity.createdAt
@@ -1104,6 +1159,14 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     targetId={profileUserId}
                     author={identity.name || identity.username}
                     onClose={() => setShowReportModal(false)}
+                />
+            )}
+            {isShareModalOpen && (
+                <ShareProfileModal
+                    isOpen={isShareModalOpen}
+                    onClose={() => setIsShareModalOpen(false)}
+                    data={shareCardData}
+                    t={t}
                 />
             )}
         </div>

@@ -401,5 +401,23 @@ export const en_profile = {
             hoursShort2w: "{hours}h / 2w",
             noAchievementsTracked: "No tracked games"
         },
+        share: {
+            button: "Share",
+            modalTitle: "Share Gamer Passport",
+            modalSubtitle: "Copy your link or export a PNG card to share anywhere.",
+            copyLink: "Copy Link",
+            linkCopied: "Profile link copied!",
+            copyError: "Could not copy. Please try again.",
+            downloadPng: "Download PNG",
+            downloaded: "Gamer passport PNG downloaded!",
+            copyImage: "Copy Image",
+            imageCopied: "Card image copied to clipboard!",
+            copyImageUnsupported: "Copying images is not supported in this browser.",
+            generatingPreview: "Generating passport preview...",
+            previewError: "Could not generate card preview, but you can still copy the profile link.",
+            cardTopGames: "Top Games",
+            cardPrivateSteam: "This Steam library is private, empty, or temporarily unavailable.",
+            cardUnlinkedSubtitle: "View this gamer profile, posts, and library on Ludon."
+        },
     },
 };

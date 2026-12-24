@@ -401,5 +401,23 @@ export const vi_profile = {
             hoursShort2w: "{hours}h / 2 tuần",
             noAchievementsTracked: "Chưa có dữ liệu"
         },
+        share: {
+            button: "Chia sẻ",
+            modalTitle: "Chia sẻ Gamer Passport",
+            modalSubtitle: "Sao chép liên kết hoặc tải thẻ PNG để chia sẻ ở mọi nơi.",
+            copyLink: "Sao chép liên kết",
+            linkCopied: "Đã sao chép liên kết hồ sơ!",
+            copyError: "Không thể sao chép. Vui lòng thử lại.",
+            downloadPng: "Tải PNG",
+            downloaded: "Đã tải thẻ Gamer Passport PNG!",
+            copyImage: "Sao chép ảnh",
+            imageCopied: "Đã sao chép ảnh thẻ vào clipboard!",
+            copyImageUnsupported: "Trình duyệt này chưa hỗ trợ sao chép ảnh.",
+            generatingPreview: "Đang tạo bản xem trước...",
+            previewError: "Không thể tạo ảnh xem trước, nhưng bạn vẫn có thể sao chép liên kết hồ sơ.",
+            cardTopGames: "Top Game",
+            cardPrivateSteam: "Thư viện Steam này đang ở chế độ riêng tư, trống hoặc tạm thời không khả dụng.",
+            cardUnlinkedSubtitle: "Xem hồ sơ, bài viết và thư viện game trên Ludon."
+        },
     },
 };
