@@ -1,6 +1,7 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { IconContext } from '@phosphor-icons/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { queryClient } from './shared/lib/queryClient'
 import { routeTree } from './routeTree.gen'
 import './App.css'
@@ -39,6 +40,7 @@ const App = () => {
                     <RouterProvider router={router} />
                 </QueryClientProvider>
             </IconContext.Provider>
+            <SpeedInsights />
         </GlobalErrorBoundary>
     )
 }
