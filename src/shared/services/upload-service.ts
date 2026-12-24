@@ -40,7 +40,6 @@ export function getStoredToken(): string | null {
     if (typeof window === 'undefined') return null;
     return (
         localStorage.getItem('ludon_access_token') ||
-        localStorage.getItem('indieg_access_token') ||
         localStorage.getItem('access_token')
     );
 }
@@ -161,7 +160,7 @@ export function getStoragePublicBaseUrl(): string {
         (import.meta.env.VITE_R2_PUBLIC_URL as string | undefined) ||
         (import.meta.env.VITE_STORAGE_PUBLIC_URL as string | undefined) ||
         (import.meta.env.VITE_CDN_BASE_URL as string | undefined) ||
-        (typeof window !== 'undefined' ? localStorage.getItem('ludon_r2_public_url') || localStorage.getItem('indieg_r2_public_url') || localStorage.getItem('r2_public_url') : null);
+        (typeof window !== 'undefined' ? localStorage.getItem('ludon_r2_public_url') || localStorage.getItem('r2_public_url') : null);
 
     if (envUrl && envUrl.trim()) {
         return envUrl.trim().replace(/\/+$/, '');

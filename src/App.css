@@ -576,13 +576,11 @@ body {
 }
 
 /* Ludon Signature XP & Action Gradient */
-.bg-ludon-gradient,
-.bg-indieg-gradient {
+.bg-ludon-gradient {
     background: linear-gradient(90deg, #1597ff, #35a8ff);
 }
 
-.text-ludon-gradient,
-.text-indieg-gradient {
+.text-ludon-gradient {
     background: linear-gradient(90deg, #1597ff, #35a8ff);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;

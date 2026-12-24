@@ -126,11 +126,9 @@ export const AuthPage = () => {
         if (typeof window === "undefined") return false;
         const hasExpiredFlag =
             sessionStorage.getItem("ludon_session_expired") === "1" ||
-            sessionStorage.getItem("indieg_session_expired") === "1" ||
             new URLSearchParams(window.location.search).get("expired") === "1";
         if (hasExpiredFlag) {
             sessionStorage.removeItem("ludon_session_expired");
-            sessionStorage.removeItem("indieg_session_expired");
             return true;
         }
         return false;

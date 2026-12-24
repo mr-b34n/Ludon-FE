@@ -126,7 +126,7 @@ test.describe('🎭 Multi-Agent Human-like Behavior Simulation', () => {
     alexPage.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
 
     logAgent('Alex Chen (Creator)', '👤', 'Bắt đầu phiên làm việc của Alex Chen.');
-    await loginUser(alexPage, 'admin@indieg.gg', 'Alex Chen');
+    await loginUser(alexPage, 'admin@ludon.games', 'Alex Chen');
 
     logAgent('Alex Chen (Creator)', '👀', 'Lướt feed xem các tin tức và bài đăng đang nổi bật...');
     await humanScrollAndRead(alexPage, 350, 1000);

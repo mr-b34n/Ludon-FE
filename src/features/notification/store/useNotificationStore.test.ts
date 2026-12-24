@@ -173,7 +173,7 @@ describe("useNotificationStore", () => {
     });
   });
 
-  describe("indieg:auth-cleared event handling", () => {
+  describe("ludon:auth-cleared event handling", () => {
     it("clears notifications and closes dropdown when auth is cleared", () => {
       useNotificationStore.getState().addNotification({
         type: "comment",

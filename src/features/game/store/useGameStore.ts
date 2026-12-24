@@ -7,7 +7,6 @@ import { toast } from "@/shared/store/useToastStore";
 import { translate } from "@/shared/hooks/useTranslate";
 
 const FOLLOWED_KEY = "ludon_followed_games";
-const LEGACY_FOLLOWED_KEY = "indieg_followed_games";
 
 const normalizeSlug = (slug: string): string => slug.trim().toLowerCase();
 
@@ -20,7 +19,6 @@ const normalizeSlugList = (slugs: string[], max?: number): string[] => {
 if (typeof window !== "undefined") {
     try {
         window.localStorage.removeItem("ludon_games_data");
-        window.localStorage.removeItem("indieg_games_data");
     } catch {
         // Ignore storage errors
     }
@@ -29,7 +27,7 @@ if (typeof window !== "undefined") {
 const loadFollowedSlugs = (): string[] => {
     if (typeof window === "undefined") return [];
     try {
-        const saved = localStorage.getItem(FOLLOWED_KEY) || localStorage.getItem(LEGACY_FOLLOWED_KEY);
+        const saved = localStorage.getItem(FOLLOWED_KEY);
         if (saved) {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed)) {
@@ -252,7 +250,6 @@ if (typeof window !== "undefined") {
 
         try {
             localStorage.removeItem(FOLLOWED_KEY);
-            localStorage.removeItem(LEGACY_FOLLOWED_KEY);
         } catch {
             // Ignore storage errors
         }
@@ -261,5 +258,4 @@ if (typeof window !== "undefined") {
     };
 
     window.addEventListener("ludon:auth-cleared", handleAuthCleared);
-    window.addEventListener("indieg:auth-cleared", handleAuthCleared);
 }

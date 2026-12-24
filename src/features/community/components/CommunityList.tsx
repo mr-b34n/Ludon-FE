@@ -64,7 +64,6 @@ export const CommunityList = () => {
         try {
             return (
                 (localStorage.getItem("ludon_community_view_mode") as "grid" | "list") ||
-                (localStorage.getItem("indieg_community_view_mode") as "grid" | "list") ||
                 "grid"
             );
         } catch {

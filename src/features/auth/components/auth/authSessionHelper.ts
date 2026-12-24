@@ -40,11 +40,9 @@ export function persistAuthTokens(accessToken?: string, refreshToken?: string): 
     if (!accessToken) return;
     try {
         localStorage.setItem("ludon_access_token", accessToken);
-        localStorage.setItem("indieg_access_token", accessToken);
         localStorage.setItem("access_token", accessToken);
         if (refreshToken) {
             localStorage.setItem("ludon_refresh_token", refreshToken);
-            localStorage.setItem("indieg_refresh_token", refreshToken);
             localStorage.setItem("refresh_token", refreshToken);
         }
     } catch {

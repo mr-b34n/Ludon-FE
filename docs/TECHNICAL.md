@@ -1,6 +1,6 @@
 # Ludon Frontend — Tài Liệu Kỹ Thuật (Dev & AI Handbook)
 
-Tài liệu kỹ thuật chính thức của repository **Ludon Frontend** (`IndieG` — `/frontend`). Được biên soạn trực tiếp từ mã nguồn thực tế nhằm giúp kỹ sư và AI coding agent nắm rõ kiến trúc, quy ước, luồng dữ liệu, giới hạn thư viện và cách tránh sai sót khi mở rộng hệ thống.
+Tài liệu kỹ thuật chính thức của repository **Ludon Frontend** (`Ludon-FE` — `/frontend`). Được biên soạn trực tiếp từ mã nguồn thực tế nhằm giúp kỹ sư và AI coding agent nắm rõ kiến trúc, quy ước, luồng dữ liệu, giới hạn thư viện và cách tránh sai sót khi mở rộng hệ thống.
 
 > **Lưu ý quan trọng cho AI Agent & Dev mới:**
 > Một số tệp quy tắc cũ trong repo (`AGENTS.md`, `GEMINI.md`, `.ag_workflow/CONSTITUTION.md`, `components.json`) vẫn còn ghi nhận thông tin đã lỗi thời. **Tài liệu này là nguồn chuẩn thực tế (Source of Truth):**
@@ -146,10 +146,10 @@ Trọng tâm tại `src/shared/api/client.ts` và `src/features/auth/store/useAu
 
 ### Kiến trúc `client.ts`
 1. **Phân giải Base URL (`getApiBaseUrl`):**
-   - Ưu tiên: (1) `localStorage.ludon_custom_api_url` / `indieg_custom_api_url` → (2) `VITE_API_BASE_URL` (tự chặn URL `localhost` nếu đang chạy trên domain production) → (3) `""` trên prod hoặc `"http://localhost:3636"` trên local.
+   - Ưu tiên: (1) `localStorage.ludon_custom_api_url` → (2) `VITE_API_BASE_URL` (tự chặn URL `localhost` nếu đang chạy trên domain production) → (3) `""` trên prod hoặc `"http://localhost:3636"` trên local.
    - `isApiEnabled()` trả `false` (ném `ApiError(503)`) nếu đang chạy trên domain remote mà không cấu hình remote API URL.
 2. **Đính kèm Auth & Cookie:**
-   - Gửi `Authorization: Bearer <token>` từ `localStorage` (`ludon_access_token`, hỗ trợ key legacy `indieg_access_token` / `access_token`).
+   - Gửi `Authorization: Bearer <token>` từ `localStorage` (`ludon_access_token`, hỗ trợ fallback `access_token`).
    - Luôn gửi `credentials: "include"` để đính kèm HttpOnly cookie `refresh_token`.
 3. **Chủ động làm mới token & Hàng đợi đồng thời (`performTokenRefresh`):**
    - Decode Base64URL payload của JWT để lấy `exp`; nếu còn dưới **30 giây**, chủ động refresh trước khi gửi request.

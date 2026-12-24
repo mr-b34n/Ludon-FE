@@ -107,7 +107,7 @@ export function parseSessionDeviceInfo(
             browser = `Firefox ${firefoxMatch[1]}`;
         } else if (safariMatch) {
             browser = `Safari ${safariMatch[1]}`;
-        } else if (ua.includes('ludon mobile') || ua.includes('ludon app') || ua.includes('indieg mobile') || ua.includes('indieg app')) {
+        } else if (ua.includes('ludon mobile') || ua.includes('ludon app')) {
             browser = 'Ludon App';
             isMobile = true;
         } else if (ua.includes('chrome')) {
@@ -232,10 +232,8 @@ export function getCurrentSessionTokenId(): string | null {
     if (typeof window === 'undefined') return null;
     const token =
         localStorage.getItem('ludon_refresh_token') ||
-        localStorage.getItem('indieg_refresh_token') ||
         localStorage.getItem('refresh_token') ||
         localStorage.getItem('ludon_access_token') ||
-        localStorage.getItem('indieg_access_token') ||
         localStorage.getItem('access_token');
     if (!token) return null;
     try {

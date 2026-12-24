@@ -18,9 +18,7 @@ export const isLocalhost = (host?: string | null): boolean => {
 
 export const getApiBaseUrl = (): string => {
     if (typeof window !== "undefined") {
-        const customUrl =
-            localStorage.getItem("ludon_custom_api_url") ||
-            localStorage.getItem("indieg_custom_api_url");
+        const customUrl = localStorage.getItem("ludon_custom_api_url");
         if (customUrl && customUrl.trim()) {
             const trimmed = customUrl.trim().replace(/\/+$/, "");
             if (trimmed && trimmed !== "/" && trimmed !== "//") {
@@ -57,7 +55,7 @@ export const getApiBaseUrl = (): string => {
 
 /**
  * Flag điều khiển kết nối giữa Frontend và Backend API.
- * Trả về false nếu web đang chạy trên production (như indie-g.vercel.app)
+ * Trả về false nếu web đang chạy trên production (như ludon.games)
  * mà chưa được cấu hình URL Backend remote qua VITE_API_BASE_URL.
  */
 export const isApiEnabled = (): boolean => {
@@ -76,8 +74,8 @@ export const isApiEnabled = (): boolean => {
         baseUrl.includes("://0.0.0.0");
 
     if (isLocal) {
-        // Chỉ cho phép nếu người dùng chủ động set ludon_custom_api_url / indieg_custom_api_url trong localStorage để test
-        return Boolean(localStorage.getItem("ludon_custom_api_url") || localStorage.getItem("indieg_custom_api_url"));
+        // Chỉ cho phép nếu người dùng chủ động set ludon_custom_api_url trong localStorage để test
+        return Boolean(localStorage.getItem("ludon_custom_api_url"));
     }
 
     return true;
@@ -146,21 +144,17 @@ export function handleSessionExpired(): void {
     try {
         // Dynamically import queryClient or clear caches safely
         localStorage.removeItem("ludon_access_token");
-        localStorage.removeItem("indieg_access_token");
         localStorage.removeItem("access_token");
         localStorage.removeItem("ludon_refresh_token");
-        localStorage.removeItem("indieg_refresh_token");
         localStorage.removeItem("refresh_token");
         localStorage.removeItem("ludon_auth_user");
-        localStorage.removeItem("indieg_auth_user");
         localStorage.removeItem("user_custom_avatar");
         localStorage.removeItem("ludon_recent_communities");
-        localStorage.removeItem("indieg_recent_communities");
 
         const keysToRemove: string[] = [];
         for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (k && (k.startsWith("profile_hidden_sections_") || k.startsWith("ludon-") || k.startsWith("indieg-") || k.startsWith("draft_") || k.startsWith("user_"))) {
+            if (k && (k.startsWith("profile_hidden_sections_") || k.startsWith("ludon-") || k.startsWith("draft_") || k.startsWith("user_"))) {
                 keysToRemove.push(k);
             }
         }
@@ -170,11 +164,8 @@ export function handleSessionExpired(): void {
     }
 
     sessionStorage.setItem("ludon_session_expired", "1");
-    sessionStorage.setItem("indieg_session_expired", "1");
     window.dispatchEvent(new CustomEvent("ludon:session-expired"));
-    window.dispatchEvent(new CustomEvent("indieg:session-expired"));
     window.dispatchEvent(new CustomEvent("ludon:auth-cleared"));
-    window.dispatchEvent(new CustomEvent("indieg:auth-cleared"));
 
     if (!window.location.pathname.startsWith("/auth")) {
         const currentPath = encodeURIComponent(window.location.pathname + window.location.search);
@@ -228,7 +219,7 @@ export async function performTokenRefresh(explicitRefreshToken?: string | null):
             const savedRefreshToken =
                 explicitRefreshToken ||
                 (typeof window !== "undefined"
-                    ? localStorage.getItem("ludon_refresh_token") || localStorage.getItem("indieg_refresh_token") || localStorage.getItem("refresh_token")
+                    ? localStorage.getItem("ludon_refresh_token") || localStorage.getItem("refresh_token")
                     : null);
 
             const headers: Record<string, string> = {
@@ -298,20 +289,13 @@ export async function performTokenRefresh(explicitRefreshToken?: string | null):
 
             if (newToken && typeof window !== "undefined") {
                 localStorage.setItem("ludon_access_token", newToken);
-                localStorage.setItem("indieg_access_token", newToken);
                 localStorage.setItem("access_token", newToken);
                 if (newRefreshToken) {
                     localStorage.setItem("ludon_refresh_token", newRefreshToken);
-                    localStorage.setItem("indieg_refresh_token", newRefreshToken);
                     localStorage.setItem("refresh_token", newRefreshToken);
                 }
                 window.dispatchEvent(
                     new CustomEvent("ludon:token-refreshed", {
-                        detail: { accessToken: newToken, refreshToken: newRefreshToken },
-                    })
-                );
-                window.dispatchEvent(
-                    new CustomEvent("indieg:token-refreshed", {
                         detail: { accessToken: newToken, refreshToken: newRefreshToken },
                     })
                 );
@@ -398,7 +382,7 @@ export async function apiRequest<T = unknown>(
     let token =
         explicitToken ||
         (typeof window !== "undefined" &&
-            (localStorage.getItem("ludon_access_token") || localStorage.getItem("indieg_access_token") || localStorage.getItem("access_token"))) ||
+            (localStorage.getItem("ludon_access_token") || localStorage.getItem("access_token"))) ||
         null;
 
     const cleanEndpoint = endpoint.replace(/^\/+/, "").replace(/\/+/g, "/");
@@ -499,10 +483,8 @@ export async function apiRequest<T = unknown>(
             if (response.status === 401) {
                 const hadToken = typeof window !== "undefined" && Boolean(
                     localStorage.getItem("ludon_access_token") ||
-                    localStorage.getItem("indieg_access_token") ||
                     localStorage.getItem("access_token") ||
-                    localStorage.getItem("ludon_refresh_token") ||
-                    localStorage.getItem("indieg_refresh_token")
+                    localStorage.getItem("ludon_refresh_token")
                 );
 
                 // If refresh endpoint itself failed with 401 or request was already retried:

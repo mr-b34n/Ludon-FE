@@ -41,5 +41,4 @@ if (typeof window !== "undefined") {
         useBookmarksStore.setState({ bookmarkedIds: [] });
     };
     window.addEventListener("ludon:auth-cleared", handleAuthCleared);
-    window.addEventListener("indieg:auth-cleared", handleAuthCleared);
 }
