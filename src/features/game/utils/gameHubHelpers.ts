@@ -184,11 +184,21 @@ export function mergeSteamLibraryGames(
             game.playtimeHours ??
             Math.round((game.playtimeForever ?? 0) / 60);
 
+        const steamAchievements =
+            typeof game.totalAchievements === "number" &&
+            game.totalAchievements > 0
+                ? {
+                      achievements: game.achievements ?? 0,
+                      totalAchievements: game.totalAchievements,
+                  }
+                : undefined;
+
         if (local) {
             result.push({
                 ...local,
                 logo: steamLogo ?? local.logo,
                 hours,
+                ...(steamAchievements ?? {}),
             });
         } else {
             result.push({
@@ -198,6 +208,7 @@ export function mergeSteamLibraryGames(
                 name: game.name,
                 logo: steamLogo ?? game.logoUrl ?? null,
                 hours,
+                ...(steamAchievements ?? {}),
             });
         }
     }

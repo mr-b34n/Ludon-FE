@@ -8,6 +8,7 @@ import {
     GameController,
     CaretRight,
     MagnifyingGlass,
+    Trophy,
     WarningCircle as AlertCircle,
 } from "@phosphor-icons/react";
 import { isApiEnabled } from "@/shared/api/client";
@@ -87,6 +88,7 @@ const GameArtworkBox = ({
 };
 
 interface SteamLibraryDisplayGame extends LibraryGame {
+    achievements: number;
     artworkCandidates: string[];
 }
 
@@ -185,8 +187,8 @@ export const GamesTab = ({
                 artworkCandidates,
                 hours: g.playtimeHours ?? Math.round(g.playtimeForever / 60),
                 lastPlayed: "",
-                achievements: 0,
-                totalAchievements: 0,
+                achievements: g.achievements ?? 0,
+                totalAchievements: g.totalAchievements ?? 0,
                 keyStat: `${formatSteamPlaytimeHours(g.playtimeForever)}h`,
                 rank: "",
                 mvpCount: "0",
@@ -413,6 +415,15 @@ export const GamesTab = ({
                                             <h4 className="font-bold text-sm text-text group-hover:text-primary transition-colors truncate flex-1">
                                                 {game.name}
                                             </h4>
+
+                                            {game.totalAchievements > 0 && (
+                                                <span className="inline-flex items-center gap-1 text-xs font-medium text-text-muted tabular-nums shrink-0">
+                                                    <AppIcon icon={Trophy} className="text-xs text-amber-400" />
+                                                    <span>
+                                                        {game.achievements}/{game.totalAchievements}
+                                                    </span>
+                                                </span>
+                                            )}
 
                                             {game.isSteamLive && game.hours > 0 && (
                                                 <span className="text-xs font-medium text-text-muted tabular-nums shrink-0">

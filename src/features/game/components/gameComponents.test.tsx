@@ -135,8 +135,39 @@ describe("My Games UI Components & Store", () => {
         expect(html).toContain("Counter-Strike 2");
         expect(html).toContain("420h");
         expect(html).toContain("Premier 18k");
-        expect(html).toContain("100%");
-        expect(html).toContain("1/1 (100%)");
+        expect(html).toContain("min-h-[84px]");
+        expect(html).toContain("h-1");
+        expect(html).toContain("1/1");
+        expect(html).toContain('role="progressbar"');
+        expect(html).not.toContain("blur-2xl");
+        expect(html).not.toContain("border-amber-400/35");
+        expect(html).not.toContain("from-amber-400/10");
+        expect(html).not.toContain("(100%)");
+
+        const noAchievementsHtml = renderToStaticMarkup(
+            <LibraryGameCard
+                entry={{
+                    ...sampleLibraryEntry,
+                    id: "lib-no-ach",
+                    achievements: 0,
+                    totalAchievements: 0,
+                }}
+                catalogGames={[sampleGame]}
+            />
+        );
+        expect(noAchievementsHtml).not.toContain('role="progressbar"');
+
+        const selectedHtml = renderToStaticMarkup(
+            <LibraryGameCard
+                entry={sampleLibraryEntry}
+                catalogGames={[sampleGame]}
+                isSelected={true}
+            />
+        );
+        expect(selectedHtml).toContain('data-selected="true"');
+        expect(selectedHtml).toContain("w-[3px]");
+        expect(html).not.toContain(translate("game.myGames.inRotation"));
+        expect(html).not.toContain(translate("game.myGames.backlogStatus"));
         expect(html).not.toContain(translate("game.hubShort"));
         expect(html).not.toContain(translate("game.visitCommunity"));
         expect(html).not.toContain(translate("common.edit"));

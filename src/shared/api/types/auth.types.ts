@@ -220,6 +220,8 @@ export interface SteamOwnedGameDto {
     imgIconUrl?: string | null;
     iconUrl?: string | null;
     logoUrl?: string;
+    achievements?: number | null;
+    totalAchievements?: number | null;
 }
 
 export type SteamStatusResponseDto =
