@@ -64,10 +64,12 @@ export function extractInitials(
     const words = source.split(/\s+/).filter(Boolean);
 
     if (words.length >= 2) {
-        return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+        const first = Array.from(words[0])[0] ?? "";
+        const last = Array.from(words[words.length - 1])[0] ?? "";
+        return `${first}${last}`.toUpperCase();
     }
     if (words.length === 1) {
-        return words[0].slice(0, 2).toUpperCase();
+        return Array.from(words[0]).slice(0, 2).join("").toUpperCase();
     }
     return "LG";
 }
@@ -683,10 +685,9 @@ export async function renderGamerPassportCanvas(
 ): Promise<Blob> {
     const avatarImg = await loadAvatarImage(data.avatarUrl);
 
-    const canvas = document.createElement("canvas");
-    drawPassportCard(canvas, data, avatarImg);
-
     try {
+        const canvas = document.createElement("canvas");
+        drawPassportCard(canvas, data, avatarImg);
         return await canvasToPngBlob(canvas);
     } catch {
         if (!avatarImg) {

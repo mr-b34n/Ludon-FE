@@ -85,6 +85,11 @@ describe("passportCanvasRenderer helpers", () => {
             expect(extractInitials("   ", "@@")).toBe("LG");
             expect(extractInitials(null, undefined)).toBe("LG");
         });
+
+        it("does not split emoji surrogate pairs", () => {
+            expect(extractInitials("🔥Bean")).toBe("🔥B");
+            expect(extractInitials("🎮 Player")).toBe("🎮P");
+        });
     });
 
     describe("formatCompactHours", () => {

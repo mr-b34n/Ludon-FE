@@ -790,7 +790,11 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const effectiveSteamStatus = isOwnProfile ? mySteamStatus : otherSteamStatus;
     const isSteamStatusLoading = isOwnProfile ? isMySteamStatusLoading : isOtherSteamStatusLoading;
 
-    const { data: profilePassport, isLoading: isPassportLoading } = useProfilePassportQuery(
+    const {
+        data: profilePassport,
+        isLoading: isPassportLoading,
+        isError: isPassportError,
+    } = useProfilePassportQuery(
         rawTargetUserId,
         Boolean(rawTargetUserId && isUuid(rawTargetUserId))
     );
@@ -994,6 +998,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
                     passport={profilePassport}
                     isPassportLoading={isPassportLoading}
+                    isPassportError={isPassportError}
                     isSteamLinking={isSteamLinking}
                     isSteamRefreshing={isOwnProfile ? refreshSteamMutation.isPending : false}
                     onLinkSteam={isOwnProfile ? handleLinkSteamFromProfile : undefined}

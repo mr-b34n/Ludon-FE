@@ -328,4 +328,50 @@ describe("GamerPassportCard", () => {
         expect(html).toContain('aria-busy="true"');
         expect(html).not.toContain("Link Steam");
     });
+
+    it("does not show Link Steam CTA on transient error when passport is missing", () => {
+        const ownHtml = renderToStaticMarkup(
+            <GamerPassportCard
+                passport={undefined}
+                isError={true}
+                isOwnProfile={true}
+                onLinkSteam={vi.fn()}
+                t={resolveEn}
+            />
+        );
+
+        expect(ownHtml).not.toContain("Link Steam");
+        expect(ownHtml).toContain("Gamer Passport");
+        expect(ownHtml).toContain("temporarily unavailable");
+
+        const visitorHtml = renderToStaticMarkup(
+            <GamerPassportCard
+                passport={undefined}
+                isError={true}
+                isOwnProfile={false}
+                t={resolveEn}
+            />
+        );
+
+        expect(visitorHtml).toBe("");
+    });
+
+    it("clamps KPI achievementCompletionPct text to 100%", () => {
+        const html = renderToStaticMarkup(
+            <GamerPassportCard
+                passport={{
+                    ...linkedPassportWithStats,
+                    stats: {
+                        ...linkedPassportWithStats.stats!,
+                        achievementCompletionPct: 114,
+                    },
+                }}
+                isOwnProfile={false}
+                t={resolveEn}
+            />
+        );
+
+        expect(html).toContain("100%");
+        expect(html).not.toContain("114%");
+    });
 });

@@ -31,6 +31,7 @@ interface ProfileIdentityRailProps {
     onIdentityChange: (next: Partial<ProfileIdentity>) => void;
     passport?: ProfilePassportDto | null;
     isPassportLoading?: boolean;
+    isPassportError?: boolean;
     isSteamLinking?: boolean;
     isSteamRefreshing?: boolean;
     onLinkSteam?: () => void;
@@ -52,6 +53,7 @@ export const ProfileIdentityRail = ({
     onIdentityChange,
     passport,
     isPassportLoading,
+    isPassportError,
     isSteamLinking,
     isSteamRefreshing,
     onLinkSteam,
@@ -105,6 +107,7 @@ export const ProfileIdentityRail = ({
             <GamerPassportCard
                 passport={passport}
                 isLoading={isPassportLoading}
+                isError={isPassportError}
                 isOwnProfile={isOwnProfile}
                 isLinking={isSteamLinking}
                 isRefreshing={isSteamRefreshing}

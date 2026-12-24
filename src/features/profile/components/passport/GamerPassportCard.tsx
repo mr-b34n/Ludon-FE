@@ -17,6 +17,7 @@ import { RecentlyPlayedStrip } from "./RecentlyPlayedStrip";
 export interface GamerPassportCardProps {
     passport?: ProfilePassportDto | null;
     isLoading?: boolean;
+    isError?: boolean;
     isOwnProfile: boolean;
     isLinking?: boolean;
     isRefreshing?: boolean;
@@ -46,6 +47,7 @@ function clampAchievementPct(unlocked: number, total: number): number {
 export function GamerPassportCard({
     passport,
     isLoading = false,
+    isError = false,
     isOwnProfile,
     isLinking = false,
     isRefreshing = false,
@@ -71,6 +73,30 @@ export function GamerPassportCard({
                     <div className="h-16 rounded-xl bg-surface-inner" />
                 </div>
                 <div className="h-12 rounded-xl bg-surface-inner" />
+            </section>
+        );
+    }
+
+    if (isError && !passport) {
+        if (!isOwnProfile) return null;
+
+        return (
+            <section className="bg-surface rounded-2xl p-5 flex flex-col gap-3.5">
+                <div className="flex items-center gap-2">
+                    <IdentificationCard weight="duotone" className="size-4.5 text-primary shrink-0" />
+                    <h2 className="text-sm font-bold text-text">
+                        {t("profile.passport.title", { defaultValue: "Gamer Passport" })}
+                    </h2>
+                </div>
+                <div className="p-3.5 rounded-xl bg-surface-inner flex items-start gap-2.5 text-xs text-text-muted leading-relaxed">
+                    <LockSimple className="size-4 shrink-0 mt-0.5 text-text-faint" />
+                    <span>
+                        {t("profile.passport.privateNotice", {
+                            defaultValue:
+                                "This Steam library is private, empty, or temporarily unavailable.",
+                        })}
+                    </span>
+                </div>
             </section>
         );
     }
@@ -212,7 +238,9 @@ export function GamerPassportCard({
     const achievementSubtitleParts: string[] = [];
     if (hasTrackedAchievements) {
         if (stats.achievementCompletionPct !== null) {
-            achievementSubtitleParts.push(`${stats.achievementCompletionPct}%`);
+            achievementSubtitleParts.push(
+                `${Math.min(100, Math.max(0, stats.achievementCompletionPct))}%`
+            );
         }
         if (stats.perfectGamesCount > 0) {
             achievementSubtitleParts.push(

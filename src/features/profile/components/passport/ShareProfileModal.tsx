@@ -23,6 +23,7 @@ export interface ShareProfileModalProps {
 }
 
 interface RenderState {
+    cycle: number;
     data: PassportCardRenderData;
     blob: Blob | null;
     url: string | null;
@@ -61,6 +62,16 @@ export function ShareProfileModal({
     t,
 }: ShareProfileModalProps) {
     const [renderState, setRenderState] = useState<RenderState | null>(null);
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+    const [openCycle, setOpenCycle] = useState(0);
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        if (isOpen) {
+            setOpenCycle((c) => c + 1);
+        } else {
+            setRenderState(null);
+        }
+    }
 
     const canCopyImage =
         typeof ClipboardItem !== "undefined" &&
@@ -72,12 +83,14 @@ export function ShareProfileModal({
 
         let cancelled = false;
         let objectUrl: string | null = null;
+        const cycle = openCycle;
 
         renderGamerPassportCanvas(data)
             .then((blob) => {
                 if (cancelled) return;
                 objectUrl = URL.createObjectURL(blob);
                 setRenderState({
+                    cycle,
                     data,
                     blob,
                     url: objectUrl,
@@ -87,6 +100,7 @@ export function ShareProfileModal({
             .catch(() => {
                 if (cancelled) return;
                 setRenderState({
+                    cycle,
                     data,
                     blob: null,
                     url: null,
@@ -100,9 +114,12 @@ export function ShareProfileModal({
                 URL.revokeObjectURL(objectUrl);
             }
         };
-    }, [isOpen, data]);
+    }, [isOpen, data, openCycle]);
 
-    const currentResult = renderState?.data === data ? renderState : null;
+    const currentResult =
+        isOpen && renderState?.data === data && renderState?.cycle === openCycle
+            ? renderState
+            : null;
     const isGenerating = isOpen && !currentResult;
     const hasPreviewError = Boolean(currentResult?.error);
     const previewUrl = currentResult?.url ?? null;
