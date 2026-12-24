@@ -80,7 +80,11 @@ export function RecentlyPlayedStrip({ games, t }: RecentlyPlayedStripProps) {
                             params={{ gameSlug: String(game.appid) }}
                             className="group flex items-center gap-2.5 p-2 rounded-xl bg-surface-inner hover:bg-surface-hover transition-colors min-w-0"
                         >
-                            <GameThumb src={game.logoUrl} alt={game.name} />
+                            <GameThumb
+                                key={game.logoUrl ?? "none"}
+                                src={game.logoUrl}
+                                alt={game.name}
+                            />
 
                             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                                 <span className="text-xs font-semibold text-text group-hover:text-primary transition-colors truncate">

@@ -132,6 +132,7 @@ describe("GamerPassportCard", () => {
             />
         );
 
+        expect(html).toContain("sm:grid-cols-4");
         expect(html).toContain("1,234");
         expect(html).toContain("142");
         expect(html).toContain("420");
@@ -141,6 +142,7 @@ describe("GamerPassportCard", () => {
         expect(html).toContain("BeanGamer");
 
         // Clamped progress bar: 48/42 must clamp to width:100%, 30/60 must be width:50%
+        expect(html).toContain('href="/game/1245620"');
         expect(html).toContain("48/42");
         expect(html).toContain("width:100%");
         expect(html).not.toContain("width:114%");
@@ -267,10 +269,36 @@ describe("GamerPassportCard", () => {
 
         expect(html).toContain("Verified Steam");
         expect(html).toContain("PrivateGamer");
-        expect(html).toContain("private");
+        expect(html).toContain("No public Steam games found");
+        expect(html).toContain("Retry");
         expect(html).not.toContain("0h");
         expect(html).not.toContain("Total Hours");
         expect(html).not.toContain("Owned Games");
+
+        const visitorHtml = renderToStaticMarkup(
+            <GamerPassportCard
+                passport={{
+                    userId: "11111111-1111-4111-8111-111111111111",
+                    linked: true,
+                    isPrivateOrEmpty: true,
+                    steam: {
+                        displayName: "PrivateGamer",
+                        avatarUrl: null,
+                        profileUrl: null,
+                        linkedAt: "2026-12-15T10:00:00.000Z",
+                    },
+                    stats: null,
+                    recentlyPlayed: [],
+                    topGames: [],
+                    topAchievementGames: [],
+                }}
+                isOwnProfile={false}
+                t={resolveEn}
+            />
+        );
+
+        expect(visitorHtml).toContain("private");
+        expect(visitorHtml).not.toContain("Retry");
     });
 
     it("renders Link Steam CTA for own unlinked profile and returns empty markup for visitor", () => {

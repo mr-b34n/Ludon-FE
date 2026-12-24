@@ -33,8 +33,8 @@ export const ProfileTabBar = ({
     t,
 }: ProfileTabBarProps) => {
     const tabs: { id: ProfileTab; label: string }[] = [
+        { id: "games", label: t("profile.tabs.passport", { defaultValue: "Passport" }) },
         { id: "posts", label: t("profile.tabs.posts") },
-        { id: "games", label: t("profile.tabs.library") },
         ...(showCommunities ? [{ id: "communities" as ProfileTab, label: t("profile.tabs.communities") }] : []),
         { id: "friends", label: t("profile.friendsWidgetTitle") },
         ...(showAchievements ? [{ id: "achievements" as ProfileTab, label: t("profile.tabs.achievements") }] : []),

@@ -40,6 +40,7 @@ export const vi_profile = {
             achievements: "Thành tựu & Huy hiệu",
             friends: "Bạn bè & Đồng đội",
             library: "Thư viện",
+            passport: "Passport",
             badges: "Huy hiệu & Danh hiệu"
         },
         library: {
@@ -399,7 +400,14 @@ export const vi_profile = {
             recentlyPlayedTitle: "Chơi gần đây",
             topAchievementsTitle: "Thành tựu Steam nổi bật",
             hoursShort2w: "{hours}h / 2 tuần",
-            noAchievementsTracked: "Chưa có dữ liệu"
+            noAchievementsTracked: "Chưa có dữ liệu",
+            libraryTitle: "Thư viện Steam",
+            sortLabel: "Sắp xếp game",
+            sortMostPlayed: "Chơi nhiều nhất",
+            sortAchievements: "Thành tựu",
+            sortName: "A–Z",
+            unlinkedVisitorTitle: "Chưa liên kết Steam",
+            unlinkedVisitorDesc: "Người chơi này chưa liên kết tài khoản Steam với Gamer Passport."
         },
         share: {
             button: "Chia sẻ",

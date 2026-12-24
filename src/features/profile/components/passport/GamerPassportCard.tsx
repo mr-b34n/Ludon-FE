@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import {
     ArrowClockwise,
     ArrowSquareOut,
@@ -42,7 +43,8 @@ function clampAchievementPct(unlocked: number, total: number): number {
 }
 
 /**
- * Identity-rail card displaying verified Steam stats, recently played games, and pure Steam achievements.
+ * Unified Gamer Passport showcase card displaying verified Steam stats,
+ * recently played games, and top pure Steam achievements.
  */
 export function GamerPassportCard({
     passport,
@@ -66,7 +68,7 @@ export function GamerPassportCard({
                     <div className="h-5 w-32 rounded-lg bg-surface-inner" />
                     <div className="h-6 w-24 rounded-full bg-surface-inner" />
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="h-16 rounded-xl bg-surface-inner" />
                     <div className="h-16 rounded-xl bg-surface-inner" />
                     <div className="h-16 rounded-xl bg-surface-inner" />
@@ -175,7 +177,7 @@ export function GamerPassportCard({
     );
 
     const header = (
-        <div className="flex items-start justify-between gap-2 min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
             <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-2">
                     <IdentificationCard
@@ -193,7 +195,7 @@ export function GamerPassportCard({
                 )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                 {verifiedPill}
                 {isOwnProfile && onRefreshSteam && (
                     <button
@@ -220,14 +222,62 @@ export function GamerPassportCard({
         return (
             <section className="bg-surface rounded-2xl p-5 flex flex-col gap-3.5">
                 {header}
-                <div className="p-3.5 rounded-xl bg-surface-inner flex items-start gap-2.5 text-xs text-text-muted leading-relaxed">
-                    <LockSimple className="size-4 shrink-0 mt-0.5 text-text-faint" />
-                    <span>
-                        {t("profile.passport.privateNotice", {
-                            defaultValue:
-                                "This Steam library is private, empty, or temporarily unavailable.",
-                        })}
-                    </span>
+                <div
+                    className={`p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs leading-relaxed ${
+                        isOwnProfile
+                            ? "bg-amber-500/[0.08] text-amber-300"
+                            : "bg-surface-inner text-text-muted"
+                    }`}
+                >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                        <LockSimple
+                            className={`size-4 shrink-0 mt-0.5 ${
+                                isOwnProfile ? "text-amber-300" : "text-text-faint"
+                            }`}
+                        />
+                        <div className="space-y-0.5 min-w-0">
+                            {isOwnProfile ? (
+                                <>
+                                    <p className="font-bold">
+                                        {t("profile.steam.privateTitle", {
+                                            defaultValue: "No public Steam games found",
+                                        })}
+                                    </p>
+                                    <p className="text-[11px] text-amber-200/85 leading-relaxed">
+                                        {t("profile.steam.privateStep2", {
+                                            defaultValue:
+                                                'Set "Game details" to Public in your Steam Privacy Settings, then click Retry.',
+                                        })}
+                                    </p>
+                                </>
+                            ) : (
+                                <span>
+                                    {t("profile.passport.privateNotice", {
+                                        defaultValue:
+                                            "This Steam library is private, empty, or temporarily unavailable.",
+                                    })}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    {isOwnProfile && onRefreshSteam && (
+                        <button
+                            type="button"
+                            onClick={onRefreshSteam}
+                            disabled={isRefreshing}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-60 text-text text-xs font-semibold transition-colors cursor-pointer shrink-0 self-end sm:self-center"
+                        >
+                            {isRefreshing ? (
+                                <Spinner size={12} />
+                            ) : (
+                                <ArrowClockwise weight="bold" className="size-3.5" />
+                            )}
+                            <span>
+                                {t("profile.steam.retryLoadBtn", { defaultValue: "Retry" })}
+                            </span>
+                        </button>
+                    )}
                 </div>
             </section>
         );
@@ -261,12 +311,15 @@ export function GamerPassportCard({
         )
         .slice(0, 3);
 
+    const hasRecentlyPlayed = passport.recentlyPlayed.length > 0;
+    const hasTopAchievements = topAchievements.length > 0;
+
     return (
-        <section className="bg-surface rounded-2xl p-5 flex flex-col gap-4">
+        <section className="bg-surface rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
             {header}
 
-            {/* 2x2 Steam KPI Grid */}
-            <div className="grid grid-cols-2 gap-2.5">
+            {/* 4-column Steam KPI row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="bg-surface-inner rounded-xl p-3 flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
                         <Clock className="size-3.5 text-primary shrink-0" />
@@ -305,13 +358,17 @@ export function GamerPassportCard({
                             ? stats.totalAchievementsUnlocked.toLocaleString()
                             : "—"}
                     </span>
-                    <span className="text-[10px] text-text-faint tabular-nums truncate">
-                        {hasTrackedAchievements
-                            ? achievementSubtitleParts.join(" · ")
-                            : t("profile.passport.noAchievementsTracked", {
-                                  defaultValue: "No tracked games",
-                              })}
-                    </span>
+                    {!hasTrackedAchievements ? (
+                        <span className="text-[10px] text-text-faint tabular-nums truncate">
+                            {t("profile.passport.noAchievementsTracked", {
+                                defaultValue: "No tracked games",
+                            })}
+                        </span>
+                    ) : achievementSubtitleParts.length > 0 ? (
+                        <span className="text-[10px] text-text-faint tabular-nums truncate">
+                            {achievementSubtitleParts.join(" · ")}
+                        </span>
+                    ) : null}
                 </div>
 
                 <div className="bg-surface-inner rounded-xl p-3 flex flex-col gap-1 min-w-0">
@@ -329,53 +386,65 @@ export function GamerPassportCard({
                 </div>
             </div>
 
-            <RecentlyPlayedStrip games={passport.recentlyPlayed} t={t} />
+            {(hasRecentlyPlayed || hasTopAchievements) && (
+                <div
+                    className={`grid grid-cols-1 gap-4 ${
+                        hasRecentlyPlayed && hasTopAchievements ? "md:grid-cols-2" : ""
+                    }`}
+                >
+                    {hasRecentlyPlayed && (
+                        <RecentlyPlayedStrip games={passport.recentlyPlayed} t={t} />
+                    )}
 
-            {/* Top Pure Steam Achievements */}
-            {topAchievements.length > 0 && (
-                <div className="flex flex-col gap-2">
-                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-text-faint">
-                        {t("profile.passport.topAchievementsTitle", {
-                            defaultValue: "Top Steam Achievements",
-                        })}
-                    </h3>
+                    {/* Top Pure Steam Achievements */}
+                    {hasTopAchievements && (
+                        <div className="flex flex-col gap-2">
+                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-text-faint">
+                                {t("profile.passport.topAchievementsTitle", {
+                                    defaultValue: "Top Steam Achievements",
+                                })}
+                            </h3>
 
-                    <div className="flex flex-col gap-2">
-                        {topAchievements.map((game) => {
-                            const unlocked = game.achievements ?? 0;
-                            const total = game.totalAchievements ?? 0;
-                            const pct = clampAchievementPct(unlocked, total);
+                            <div className="flex flex-col gap-2">
+                                {topAchievements.map((game) => {
+                                    const unlocked = game.achievements ?? 0;
+                                    const total = game.totalAchievements ?? 0;
+                                    const pct = clampAchievementPct(unlocked, total);
 
-                            return (
-                                <div
-                                    key={game.appid}
-                                    className="p-2.5 rounded-xl bg-surface-inner flex flex-col gap-1.5"
-                                >
-                                    <div className="flex items-center justify-between gap-2 min-w-0">
-                                        <span className="text-xs font-semibold text-text truncate">
-                                            {game.name}
-                                        </span>
-                                        <span className="text-[11px] font-semibold text-text-muted tabular-nums shrink-0">
-                                            {unlocked}/{total}
-                                        </span>
-                                    </div>
-                                    <div
-                                        role="progressbar"
-                                        aria-valuenow={pct}
-                                        aria-valuemin={0}
-                                        aria-valuemax={100}
-                                        aria-label={`${game.name} ${unlocked}/${total}`}
-                                        className="h-1.5 w-full rounded-full bg-surface overflow-hidden"
-                                    >
-                                        <div
-                                            className="h-full rounded-full bg-amber-400 transition-all"
-                                            style={{ width: `${pct}%` }}
-                                        />
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                                    return (
+                                        <Link
+                                            key={game.appid}
+                                            to="/game/$gameSlug"
+                                            params={{ gameSlug: String(game.appid) }}
+                                            className="group p-2.5 rounded-xl bg-surface-inner hover:bg-surface-hover transition-colors flex flex-col gap-1.5 min-w-0"
+                                        >
+                                            <div className="flex items-center justify-between gap-2 min-w-0">
+                                                <span className="text-xs font-semibold text-text group-hover:text-primary transition-colors truncate">
+                                                    {game.name}
+                                                </span>
+                                                <span className="text-[11px] font-semibold text-text-muted tabular-nums shrink-0">
+                                                    {unlocked}/{total}
+                                                </span>
+                                            </div>
+                                            <div
+                                                role="progressbar"
+                                                aria-valuenow={pct}
+                                                aria-valuemin={0}
+                                                aria-valuemax={100}
+                                                aria-label={`${game.name} ${unlocked}/${total}`}
+                                                className="h-1.5 w-full rounded-full bg-surface overflow-hidden"
+                                            >
+                                                <div
+                                                    className="h-full rounded-full bg-amber-400 transition-all"
+                                                    style={{ width: `${pct}%` }}
+                                                />
+                                            </div>
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
         </section>

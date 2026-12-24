@@ -20,7 +20,12 @@ import { DEFAULT_COVER, COMMUNITY_REPUTATIONS, getBadgeCatalogue } from "../cons
 import type { ProfileTab, ProfileIdentity } from "../types";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
 import { getBioCharacterCount, parseBio } from "../bio/bioDocument";
-import { getDisplayNameError, sanitizeGearRecord } from "../utils/profileHelpers";
+import {
+    getDisplayNameError,
+    parseInitialProfileTab,
+    resolveEffectiveProfileTab,
+    sanitizeGearRecord,
+} from "../utils/profileHelpers";
 import { useProfileIdentity } from "../hooks/useProfileIdentity";
 import { useProfileFriendships } from "../hooks/useProfileFriendships";
 import { useProfileGuestbookAndLibrary } from "../hooks/useProfileGuestbookAndLibrary";
@@ -286,12 +291,15 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
 
     useDocumentTitle(profilePageTitle);
 
-    const [activeTab, setActiveTab] = useState<ProfileTab>(() => {
-        if (typeof window === "undefined") return "posts";
-        const tabParam = new URLSearchParams(window.location.search).get("tab");
-        const allowed: ProfileTab[] = ["posts", "games", "communities", "friends", "achievements", "bookmarks", "guestbook"];
-        return tabParam && allowed.includes(tabParam as ProfileTab) ? (tabParam as ProfileTab) : "posts";
-    });
+    const initialTabState = useMemo(() => parseInitialProfileTab(), []);
+    const [activeTab, setActiveTab] = useState<ProfileTab>(initialTabState.tab);
+    const [hasExplicitTabSelection, setHasExplicitTabSelection] = useState<boolean>(
+        initialTabState.explicit
+    );
+    const handleSelectTab = (tab: ProfileTab) => {
+        setActiveTab(tab);
+        setHasExplicitTabSelection(true);
+    };
     const [rawAvatarSrc, setRawAvatarSrc] = useState<string | null>(null);
     const [rawCoverSrc, setRawCoverSrc] = useState<string | null>(null);
     const [customBg, setCustomBg] = useState<string>(DEFAULT_COVER);
@@ -362,7 +370,9 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     if (prevProfileScopeKey !== profileScopeKey) {
         setPrevProfileScopeKey(profileScopeKey);
         setCustomGear(null);
-        setActiveTab("posts");
+        const nextTabState = parseInitialProfileTab();
+        setActiveTab(nextTabState.tab);
+        setHasExplicitTabSelection(nextTabState.explicit);
         setIsCustomizeMode(false);
         setSnapshotIdentity(null);
         setSnapshotGear(null);
@@ -610,12 +620,12 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
 
     const switchTabIfNoModal = (tab: ProfileTab) => {
         if (typeof document !== "undefined" && document.querySelector('[role="dialog"]')) return;
-        setActiveTab(tab);
+        handleSelectTab(tab);
     };
 
     // Quick tab switching: 1 - 7
-    useHotkeys(["1"], () => switchTabIfNoModal("posts"));
-    useHotkeys(["2"], () => switchTabIfNoModal("games"));
+    useHotkeys(["1"], () => switchTabIfNoModal("games"));
+    useHotkeys(["2"], () => switchTabIfNoModal("posts"));
     useHotkeys(["3"], () => {
         if (isOwnProfile) switchTabIfNoModal("communities");
     });
@@ -777,19 +787,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         enabled: isOwnProfile && isLoggedIn && !authLoading,
     });
 
-    const { data: mySteamStatus, isLoading: isMySteamStatusLoading } = useMySteamStatusQuery({
-        enabled: isOwnProfile && isLoggedIn && activeTab === "games",
-        includeGames: true,
-    });
-    const { data: otherSteamStatus, isLoading: isOtherSteamStatusLoading } = useUserSteamLibraryQuery(
-        rawTargetUserId,
-        {
-            enabled: !isOwnProfile && Boolean(rawTargetUserId && isUuid(rawTargetUserId)) && activeTab === "games",
-        }
-    );
-    const effectiveSteamStatus = isOwnProfile ? mySteamStatus : otherSteamStatus;
-    const isSteamStatusLoading = isOwnProfile ? isMySteamStatusLoading : isOtherSteamStatusLoading;
-
     const {
         data: profilePassport,
         isLoading: isPassportLoading,
@@ -798,6 +795,34 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         rawTargetUserId,
         Boolean(rawTargetUserId && isUuid(rawTargetUserId))
     );
+
+    const effectiveActiveTab = resolveEffectiveProfileTab({
+        activeTab,
+        hasExplicitTabSelection,
+        isOwnProfile,
+        isPassportLoading,
+        rawTargetUserId,
+        passport: profilePassport,
+        profileBadgesEnabled: FEATURE_FLAGS.profileBadges,
+        profileGuestbookEnabled: FEATURE_FLAGS.profileGuestbook,
+    });
+
+    const { data: mySteamStatus, isLoading: isMySteamStatusLoading } = useMySteamStatusQuery({
+        enabled: isOwnProfile && isLoggedIn && effectiveActiveTab === "games",
+        includeGames: true,
+    });
+    const { data: otherSteamStatus, isLoading: isOtherSteamStatusLoading } = useUserSteamLibraryQuery(
+        rawTargetUserId,
+        {
+            enabled:
+                !isOwnProfile &&
+                Boolean(rawTargetUserId && isUuid(rawTargetUserId)) &&
+                effectiveActiveTab === "games" &&
+                Boolean(profilePassport?.linked),
+        }
+    );
+    const effectiveSteamStatus = isOwnProfile ? mySteamStatus : otherSteamStatus;
+    const isSteamStatusLoading = isOwnProfile ? isMySteamStatusLoading : isOtherSteamStatusLoading;
 
     const { isLinking: isSteamLinking, startSteamLink } = useSteamLinkAction();
     const refreshSteamMutation = useRefreshSteamStatusMutation();
@@ -926,13 +951,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         );
     }
 
-    const effectiveActiveTab: ProfileTab =
-        (!FEATURE_FLAGS.profileBadges && activeTab === "achievements") ||
-        (!FEATURE_FLAGS.profileGuestbook && activeTab === "guestbook") ||
-        (!isOwnProfile && activeTab === "communities")
-            ? "posts"
-            : activeTab;
-
     return (
         <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 pb-20 animate-fade-in">
             {/* Atmospheric Gamer Hero */}
@@ -996,13 +1014,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     onGearChange={handleGearChange}
                     onGearRemove={handleGearRemove}
                     onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
-                    passport={profilePassport}
-                    isPassportLoading={isPassportLoading}
-                    isPassportError={isPassportError}
-                    isSteamLinking={isSteamLinking}
-                    isSteamRefreshing={isOwnProfile ? refreshSteamMutation.isPending : false}
-                    onLinkSteam={isOwnProfile ? handleLinkSteamFromProfile : undefined}
-                    onRefreshSteam={isOwnProfile ? handleRefreshSteam : undefined}
                     t={t}
                 />
 
@@ -1010,7 +1021,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 <div className="flex-1 min-w-0 w-full flex flex-col gap-4">
                     <ProfileTabBar
                         activeTab={effectiveActiveTab}
-                        onChange={setActiveTab}
+                        onChange={handleSelectTab}
                         showCommunities={isOwnProfile}
                         showAchievements={FEATURE_FLAGS.profileBadges}
                         showGuestbook={FEATURE_FLAGS.profileGuestbook}
@@ -1036,6 +1047,9 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                                 isLoading={isLibraryGamesLoading}
                                 isOwnProfile={isOwnProfile}
                                 currentUserId={user?.id}
+                                passport={profilePassport}
+                                isPassportLoading={isPassportLoading}
+                                isPassportError={isPassportError}
                                 steamStatus={effectiveSteamStatus}
                                 isSteamLoading={isSteamStatusLoading}
                                 isSteamLinking={isSteamLinking}

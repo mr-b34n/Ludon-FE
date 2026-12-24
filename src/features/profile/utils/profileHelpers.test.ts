@@ -4,6 +4,8 @@ import {
     getStatusDotClass,
     buildProfileStats,
     getDisplayNameError,
+    parseInitialProfileTab,
+    resolveEffectiveProfileTab,
     isMasteredLibraryGame,
     getLibrarySummaryStats,
     filterAndSortProfileLibraryGames,
@@ -114,6 +116,52 @@ describe("profileHelpers", () => {
             expect(
                 filterAndSortProfileLibraryGames(games, { sort: "completion", excludeId: "2" }).map((g) => g.id)
             ).toEqual(["3", "1"]);
+        });
+    });
+
+    describe("passport tab default and auto-fallback helpers", () => {
+        it("defaults to games (Passport) and marks ?tab=passport and valid tabs as explicit", () => {
+            expect(parseInitialProfileTab("")).toEqual({ tab: "games", explicit: false });
+            expect(parseInitialProfileTab("?tab=invalid")).toEqual({ tab: "games", explicit: false });
+            expect(parseInitialProfileTab("?tab=passport")).toEqual({ tab: "games", explicit: true });
+            expect(parseInitialProfileTab("?tab=games")).toEqual({ tab: "games", explicit: true });
+            expect(parseInitialProfileTab("?tab=posts")).toEqual({ tab: "posts", explicit: true });
+        });
+
+        it("auto-falls back to posts only for confirmed unlinked visitors without explicit tab selection", () => {
+            const base = {
+                activeTab: "games" as const,
+                hasExplicitTabSelection: false,
+                isOwnProfile: false,
+                isPassportLoading: false,
+                rawTargetUserId: "user-b",
+                passport: { userId: "user-b", linked: false },
+                profileBadgesEnabled: false,
+                profileGuestbookEnabled: false,
+            };
+
+            expect(resolveEffectiveProfileTab(base)).toBe("posts");
+            expect(resolveEffectiveProfileTab({ ...base, hasExplicitTabSelection: true })).toBe("games");
+            expect(resolveEffectiveProfileTab({ ...base, isOwnProfile: true })).toBe("games");
+            expect(resolveEffectiveProfileTab({ ...base, isPassportLoading: true })).toBe("games");
+            expect(
+                resolveEffectiveProfileTab({
+                    ...base,
+                    passport: { userId: "user-a", linked: false },
+                })
+            ).toBe("games");
+            expect(
+                resolveEffectiveProfileTab({
+                    ...base,
+                    passport: { userId: "user-b", linked: true },
+                })
+            ).toBe("games");
+            expect(
+                resolveEffectiveProfileTab({
+                    ...base,
+                    activeTab: "communities",
+                })
+            ).toBe("posts");
         });
     });
 

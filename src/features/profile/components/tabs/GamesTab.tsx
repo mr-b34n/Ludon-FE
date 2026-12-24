@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon } from "@/shared/components/ui/Icon";
 import { Button, EmptyState, SearchInput, Skeleton, Spinner } from "@/shared/components/ui";
-import { SteamBrandIcon } from "@/shared/components/ui/BrandIcons";
 import {
     ArrowClockwise,
     GameController,
@@ -16,16 +15,15 @@ import { gamesApi } from "@/shared/api/endpoints/game.api";
 import type {
     CreateLibraryGameDto,
     LibraryGameDto,
+    ProfilePassportDto,
     SteamStatusResponseDto,
 } from "@/shared/api/types";
 import { slugifyGameName } from "@/features/game";
-import { SteamLibraryBanner } from "@/features/steam/components/SteamLibraryBanner";
 import {
     buildSteamArtworkCandidates,
     formatSteamPlaytimeHours,
-    isSteamBannerDismissed,
-    setSteamBannerDismissed,
 } from "@/features/steam/utils/steamLinkHelpers";
+import { GamerPassportCard } from "../passport/GamerPassportCard";
 import type { LibraryGame } from "../../types";
 import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
 
@@ -35,6 +33,9 @@ export interface GamesTabProps {
     isLoading?: boolean;
     isOwnProfile?: boolean;
     currentUserId?: string;
+    passport?: ProfilePassportDto | null;
+    isPassportLoading?: boolean;
+    isPassportError?: boolean;
     steamStatus?: SteamStatusResponseDto;
     isSteamLoading?: boolean;
     isSteamLinking?: boolean;
@@ -48,6 +49,8 @@ export interface GamesTabProps {
     isSubmitting?: boolean;
     t?: TranslateFn;
 }
+
+type SteamLibrarySort = "playtime" | "achievements" | "name";
 
 interface GameArtworkBoxProps {
     candidates: string[];
@@ -89,6 +92,7 @@ const GameArtworkBox = ({
 
 interface SteamLibraryDisplayGame extends LibraryGame {
     achievements: number;
+    playtimeForever: number;
     artworkCandidates: string[];
 }
 
@@ -96,6 +100,9 @@ export const GamesTab = ({
     isLoading = false,
     isOwnProfile = false,
     currentUserId,
+    passport,
+    isPassportLoading = false,
+    isPassportError = false,
     steamStatus,
     isSteamLoading = false,
     isSteamLinking = false,
@@ -111,22 +118,9 @@ export const GamesTab = ({
     const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
     const [resolvedHeaders, setResolvedHeaders] = useState<Record<string, string>>({});
     const requestedExternalRef = useRef<Set<string>>(new Set());
-    const [dismissedUserScope, setDismissedUserScope] = useState<string | undefined>(currentUserId);
-    const [isBannerDismissed, setIsBannerDismissed] = useState<boolean>(() =>
-        isSteamBannerDismissed(currentUserId)
-    );
-
-    if (dismissedUserScope !== currentUserId) {
-        setDismissedUserScope(currentUserId);
-        setIsBannerDismissed(isSteamBannerDismissed(currentUserId));
-    }
-
-    const handleDismissSteamBanner = () => {
-        setSteamBannerDismissed(currentUserId, true);
-        setIsBannerDismissed(true);
-    };
 
     const [searchQuery, setSearchQuery] = useState("");
+    const [sortBy, setSortBy] = useState<SteamLibrarySort>("playtime");
 
     const handleNavigateToGame = (game: LibraryGame) => {
         const targetSlug =
@@ -185,7 +179,8 @@ export const GamesTab = ({
                 logo: artworkCandidates[0] || "",
                 iconUrl: g.iconUrl ?? g.imgIconUrl ?? undefined,
                 artworkCandidates,
-                hours: g.playtimeHours ?? Math.round(g.playtimeForever / 60),
+                playtimeForever: g.playtimeForever ?? 0,
+                hours: g.playtimeHours ?? Math.round((g.playtimeForever ?? 0) / 60),
                 lastPlayed: "",
                 achievements: g.achievements ?? 0,
                 totalAchievements: g.totalAchievements ?? 0,
@@ -200,32 +195,162 @@ export const GamesTab = ({
         });
     }, [steamStatus, resolvedHeaders]);
 
-    const filteredGames = useMemo(() => {
+    const filteredAndSortedGames = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
-        if (!query) return displayGames;
-        return displayGames.filter((game) => game.name.toLowerCase().includes(query));
-    }, [displayGames, searchQuery]);
+        const filtered = query
+            ? displayGames.filter((game) => game.name.toLowerCase().includes(query))
+            : [...displayGames];
 
-    const showInitialLoading =
-        isLoading || (isSteamLoading && !steamStatus && displayGames.length === 0);
+        filtered.sort((a, b) => {
+            if (sortBy === "achievements") {
+                if (b.achievements !== a.achievements) return b.achievements - a.achievements;
+                const aRatio = a.totalAchievements > 0 ? a.achievements / a.totalAchievements : -1;
+                const bRatio = b.totalAchievements > 0 ? b.achievements / b.totalAchievements : -1;
+                if (bRatio !== aRatio) return bRatio - aRatio;
+                return b.playtimeForever - a.playtimeForever;
+            }
+            if (sortBy === "name") {
+                return a.name.localeCompare(b.name);
+            }
+            if (b.playtimeForever !== a.playtimeForever) {
+                return b.playtimeForever - a.playtimeForever;
+            }
+            return a.name.localeCompare(b.name);
+        });
 
-    const canShowUnlinkedSteam = Boolean(
-        isOwnProfile && !isSteamLoading && steamStatus && !steamStatus.linked && onLinkSteam
-    );
+        return filtered;
+    }, [displayGames, searchQuery, sortBy]);
+
     const steamLinkedAccount = steamStatus?.linked ? steamStatus : null;
+    const isLinked = Boolean(passport?.linked || steamLinkedAccount);
+    const isInitialPassportAndSteamLoading =
+        isPassportLoading && !passport && !steamStatus && displayGames.length === 0;
+    const isLibraryLoading =
+        isLoading || (isSteamLoading && !steamStatus && displayGames.length === 0);
+    const isPrivateOrEmpty = Boolean(
+        passport?.isPrivateOrEmpty || steamLinkedAccount?.isPrivateOrEmpty
+    );
+    const showPassportCard = Boolean(passport || isPassportLoading || isPassportError);
+    const showStandalonePrivateFallback =
+        !showPassportCard && Boolean(isOwnProfile && steamLinkedAccount?.isPrivateOrEmpty);
+
+    const librarySkeleton = (
+        <div className="bg-surface rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-2">
+                    <Skeleton step={0} className="h-5 w-32 rounded-lg" />
+                    <Skeleton step={1} className="h-3.5 w-24 rounded-lg" />
+                </div>
+                <Skeleton step={2} className="h-9 w-28 rounded-xl" />
+            </div>
+            <div className="flex flex-col gap-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="rounded-2xl bg-surface-inner p-3 flex items-center gap-3.5">
+                        <Skeleton step={0} className="w-28 sm:w-32 aspect-[460/215] rounded-xl shrink-0" />
+                        <Skeleton step={1} className="h-4 w-2/5 rounded-md" />
+                        <Skeleton step={2} className="h-3.5 w-3.5 rounded ml-auto" />
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+
+    if (isInitialPassportAndSteamLoading) {
+        return (
+            <div className="flex flex-col gap-5 w-full animate-fade-in">
+                <GamerPassportCard isLoading isOwnProfile={isOwnProfile} t={t} />
+                {librarySkeleton}
+            </div>
+        );
+    }
+
+    if (!isLinked && !isPassportLoading && !isSteamLoading) {
+        if (isOwnProfile && onLinkSteam) {
+            return (
+                <div className="flex flex-col gap-5 w-full animate-fade-in">
+                    <GamerPassportCard
+                        passport={
+                            passport ?? {
+                                userId: currentUserId ?? "",
+                                linked: false,
+                                isPrivateOrEmpty: false,
+                                steam: null,
+                                stats: null,
+                                recentlyPlayed: [],
+                                topGames: [],
+                                topAchievementGames: [],
+                            }
+                        }
+                        isError={isPassportError}
+                        isOwnProfile={true}
+                        isLinking={isSteamLinking}
+                        onLinkSteam={onLinkSteam}
+                        t={t}
+                    />
+                </div>
+            );
+        }
+
+        if (isPassportError && !passport) {
+            return (
+                <div className="flex flex-col gap-5 w-full animate-fade-in">
+                    <GamerPassportCard
+                        isError={true}
+                        isOwnProfile={isOwnProfile}
+                        t={t}
+                    />
+                </div>
+            );
+        }
+
+        return (
+            <div className="flex flex-col gap-5 w-full animate-fade-in">
+                <EmptyState
+                    icon={<AppIcon icon={GameController} />}
+                    title={t("profile.passport.unlinkedVisitorTitle", {
+                        defaultValue: "No Steam account linked",
+                    })}
+                    description={t("profile.passport.unlinkedVisitorDesc", {
+                        defaultValue:
+                            "This player hasn't linked a Steam account to their Gamer Passport yet.",
+                    })}
+                />
+            </div>
+        );
+    }
+
+    const sortOptions: { id: SteamLibrarySort; label: string }[] = [
+        {
+            id: "playtime",
+            label: t("profile.passport.sortMostPlayed", { defaultValue: "Most played" }),
+        },
+        {
+            id: "achievements",
+            label: t("profile.passport.sortAchievements", { defaultValue: "Achievements" }),
+        },
+        {
+            id: "name",
+            label: t("profile.passport.sortName", { defaultValue: "A–Z" }),
+        },
+    ];
 
     return (
         <div className="flex flex-col gap-5 w-full animate-fade-in">
-            {canShowUnlinkedSteam && !isBannerDismissed && onLinkSteam && (
-                <SteamLibraryBanner
+            {showPassportCard && (
+                <GamerPassportCard
+                    passport={passport}
+                    isLoading={isPassportLoading}
+                    isError={isPassportError}
+                    isOwnProfile={isOwnProfile}
                     isLinking={isSteamLinking}
+                    isRefreshing={isSteamRefreshing}
                     onLinkSteam={onLinkSteam}
-                    onDismiss={handleDismissSteamBanner}
+                    onRefreshSteam={onRefreshSteam}
                     t={t}
                 />
             )}
 
-            {isOwnProfile && steamLinkedAccount?.isPrivateOrEmpty && (
+            {showStandalonePrivateFallback && (
                 <div className="rounded-2xl bg-amber-500/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-300">
                     <div className="flex items-start gap-2.5 min-w-0">
                         <AlertCircle className="size-4 shrink-0 mt-0.5" />
@@ -238,7 +363,7 @@ export const GamesTab = ({
                             <p className="text-[11px] text-amber-200/85 leading-relaxed">
                                 {t("profile.steam.privateStep2", {
                                     defaultValue:
-                                        "Hãy chuyển mục \"Chi tiết trò chơi\" (Game details) trong Cài đặt quyền riêng tư Steam sang Công khai rồi nhấn Làm mới.",
+                                        'Hãy chuyển mục "Chi tiết trò chơi" (Game details) trong Cài đặt quyền riêng tư Steam sang Công khai rồi nhấn Làm mới.',
                                 })}
                             </p>
                         </div>
@@ -263,55 +388,20 @@ export const GamesTab = ({
                 </div>
             )}
 
-            {showInitialLoading ? (
-                <div className="bg-surface rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="flex flex-col gap-2">
-                            <Skeleton step={0} className="h-5 w-32 rounded-lg" />
-                            <Skeleton step={1} className="h-3.5 w-24 rounded-lg" />
-                        </div>
-                        <Skeleton step={2} className="h-9 w-28 rounded-xl" />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                        {[1, 2, 3, 4, 5].map((i) => (
-                            <div key={i} className="rounded-2xl bg-surface-inner p-3 flex items-center gap-3.5">
-                                <Skeleton step={0} className="w-28 sm:w-32 aspect-[460/215] rounded-xl shrink-0" />
-                                <Skeleton step={1} className="h-4 w-2/5 rounded-md" />
-                                <Skeleton step={2} className="h-3.5 w-3.5 rounded ml-auto" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
+            {isPrivateOrEmpty && displayGames.length === 0 ? null : isLibraryLoading ? (
+                librarySkeleton
             ) : displayGames.length === 0 ? (
                 <EmptyState
                     icon={<AppIcon icon={GameController} />}
                     title={t("profile.empty.gamesTitle", { defaultValue: "Thư viện trống" })}
                     description={
                         isOwnProfile
-                            ? t("profile.empty.gamesDesc", { defaultValue: "Chưa có tựa game nào trong thư viện của bạn." })
-                            : t("profile.empty.gamesDescOther", { defaultValue: "Người dùng này chưa thêm game vào thư viện." })
-                    }
-                    action={
-                        isOwnProfile && canShowUnlinkedSteam && onLinkSteam ? (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="secondary"
-                                onClick={onLinkSteam}
-                                disabled={isSteamLinking}
-                            >
-                                {isSteamLinking ? (
-                                    <Spinner size={14} />
-                                ) : (
-                                    <SteamBrandIcon className="size-4" />
-                                )}
-                                <span>
-                                    {t("profile.steam.toolbarLinkBtn", {
-                                        defaultValue: "Liên kết Steam",
-                                    })}
-                                </span>
-                            </Button>
-                        ) : undefined
+                            ? t("profile.empty.gamesDesc", {
+                                  defaultValue: "Chưa có tựa game nào trong thư viện của bạn.",
+                              })
+                            : t("profile.empty.gamesDescOther", {
+                                  defaultValue: "Người dùng này chưa thêm game vào thư viện.",
+                              })
                     }
                 />
             ) : (
@@ -320,7 +410,9 @@ export const GamesTab = ({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-col gap-0.5">
                             <h3 className="text-base sm:text-lg font-extrabold text-text tracking-tight">
-                                {t("profile.tabs.library", { defaultValue: "Thư viện" })}
+                                {t("profile.passport.libraryTitle", {
+                                    defaultValue: "Steam Library",
+                                })}
                             </h3>
                             <p className="text-xs text-text-muted tabular-nums">
                                 {t("profile.libraryCountSummary", {
@@ -331,46 +423,58 @@ export const GamesTab = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 ml-auto">
+                            {displayGames.length >= 2 && (
+                                <div
+                                    role="group"
+                                    aria-label={t("profile.passport.sortLabel", {
+                                        defaultValue: "Sort games",
+                                    })}
+                                    className="inline-flex items-center p-0.5 rounded-xl bg-surface-inner"
+                                >
+                                    {sortOptions.map((opt) => {
+                                        const isActive = sortBy === opt.id;
+                                        return (
+                                            <button
+                                                key={opt.id}
+                                                type="button"
+                                                aria-pressed={isActive}
+                                                onClick={() => setSortBy(opt.id)}
+                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                                    isActive
+                                                        ? "bg-surface text-text shadow-sm"
+                                                        : "text-text-muted hover:text-text"
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
                             {displayGames.length >= 3 && (
                                 <SearchInput
                                     value={searchQuery}
                                     onChange={setSearchQuery}
-                                    placeholder={t("profile.librarySearchPlaceholder", { defaultValue: "Tìm game..." })}
+                                    placeholder={t("profile.librarySearchPlaceholder", {
+                                        defaultValue: "Tìm game...",
+                                    })}
                                     className="w-40 sm:w-48"
                                     inputClassName="py-1.5 text-xs"
                                 />
-                            )}
-
-                            {canShowUnlinkedSteam && onLinkSteam && (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="secondary"
-                                    onClick={onLinkSteam}
-                                    disabled={isSteamLinking}
-                                >
-                                    {isSteamLinking ? (
-                                        <Spinner size={14} />
-                                    ) : (
-                                        <SteamBrandIcon className="size-3.5" />
-                                    )}
-                                    <span>
-                                        {t("profile.steam.toolbarLinkBtn", {
-                                            defaultValue: "Liên kết Steam",
-                                        })}
-                                    </span>
-                                </Button>
                             )}
                         </div>
                     </div>
 
                     {/* Search Empty State */}
-                    {filteredGames.length === 0 ? (
+                    {filteredAndSortedGames.length === 0 ? (
                         <EmptyState
                             variant="inner"
                             className="py-10 px-6"
                             icon={<AppIcon icon={MagnifyingGlass} />}
-                            title={t("profile.libraryNoMatchTitle", { defaultValue: "Không có game khớp bộ lọc" })}
+                            title={t("profile.libraryNoMatchTitle", {
+                                defaultValue: "Không có game khớp bộ lọc",
+                            })}
                             action={
                                 searchQuery.trim() ? (
                                     <button
@@ -378,7 +482,9 @@ export const GamesTab = ({
                                         onClick={() => setSearchQuery("")}
                                         className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover text-xs font-semibold text-primary transition-colors cursor-pointer"
                                     >
-                                        {t("profile.libraryResetFilters", { defaultValue: "Xóa bộ lọc" })}
+                                        {t("profile.libraryResetFilters", {
+                                            defaultValue: "Xóa bộ lọc",
+                                        })}
                                     </button>
                                 ) : undefined
                             }
@@ -386,7 +492,7 @@ export const GamesTab = ({
                     ) : (
                         /* List View */
                         <div className="flex flex-col gap-2">
-                            {filteredGames.map((game) => {
+                            {filteredAndSortedGames.map((game) => {
                                 const logoKey = String(game.id ?? game.name);
 
                                 return (
@@ -405,7 +511,10 @@ export const GamesTab = ({
                                                     alt={game.name}
                                                     failedUrls={failedUrls}
                                                     onUrlError={(failedUrl) =>
-                                                        handleArtworkError(game.gameAppid ?? undefined, failedUrl)
+                                                        handleArtworkError(
+                                                            game.gameAppid ?? undefined,
+                                                            failedUrl
+                                                        )
                                                     }
                                                     className="w-full h-full object-contain"
                                                     iconClassName="text-lg"

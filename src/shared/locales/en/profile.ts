@@ -40,6 +40,7 @@ export const en_profile = {
             achievements: "Achievements",
             friends: "Friends",
             library: "Library",
+            passport: "Passport",
             badges: "Badges & Titles"
         },
         library: {
@@ -399,7 +400,14 @@ export const en_profile = {
             recentlyPlayedTitle: "Recently Played",
             topAchievementsTitle: "Top Steam Achievements",
             hoursShort2w: "{hours}h / 2w",
-            noAchievementsTracked: "No tracked games"
+            noAchievementsTracked: "No tracked games",
+            libraryTitle: "Steam Library",
+            sortLabel: "Sort games",
+            sortMostPlayed: "Most played",
+            sortAchievements: "Achievements",
+            sortName: "A–Z",
+            unlinkedVisitorTitle: "No Steam account linked",
+            unlinkedVisitorDesc: "This player hasn't linked a Steam account to their Gamer Passport yet."
         },
         share: {
             button: "Share",

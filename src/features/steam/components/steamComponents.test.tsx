@@ -265,7 +265,7 @@ describe("GamesTab direct Steam library integration", () => {
         },
     ];
 
-    it("renders unlinked Steam reminder banner and link CTA on own profile", () => {
+    it("renders single unified Gamer Passport onboarding CTA on own unlinked profile without duplicate banner", () => {
         const html = renderToStaticMarkup(
             <GamesTab
                 games={[]}
@@ -278,8 +278,116 @@ describe("GamesTab direct Steam library integration", () => {
             />
         );
 
-        expect(html).toContain(vi_profile.profile.steam.bannerTitle);
-        expect(html).toContain(vi_profile.profile.steam.toolbarLinkBtn);
+        expect(html).toContain(vi_profile.profile.passport.linkCtaTitle);
+        expect(html).toContain(vi_profile.profile.passport.linkCtaButton);
+        expect(html).not.toContain(vi_profile.profile.steam.bannerTitle);
+        expect(html).not.toContain(vi_profile.profile.empty.gamesTitle);
+    });
+
+    it("renders visitor unlinked empty state without Link Steam CTA when viewing an unlinked profile", () => {
+        const html = renderToStaticMarkup(
+            <GamesTab
+                games={[]}
+                isOwnProfile={false}
+                steamStatus={{ linked: false }}
+                passport={{
+                    userId: "user-other-1",
+                    linked: false,
+                    isPrivateOrEmpty: false,
+                    steam: null,
+                    stats: null,
+                    recentlyPlayed: [],
+                    topGames: [],
+                    topAchievementGames: [],
+                }}
+                onLinkSteam={vi.fn()}
+                t={resolveVi}
+            />
+        );
+
+        expect(html).toContain(vi_profile.profile.passport.unlinkedVisitorTitle);
+        expect(html).toContain(vi_profile.profile.passport.unlinkedVisitorDesc);
+        expect(html).not.toContain(vi_profile.profile.passport.linkCtaButton);
+    });
+
+    it("renders unified Gamer Passport showcase and Steam Library together when linked", () => {
+        const html = renderToStaticMarkup(
+            <GamesTab
+                games={[]}
+                isOwnProfile={false}
+                passport={{
+                    userId: "user-other-1",
+                    linked: true,
+                    isPrivateOrEmpty: false,
+                    steam: {
+                        displayName: "BeanGamer",
+                        avatarUrl: null,
+                        profileUrl: null,
+                        linkedAt: "2026-12-15T10:00:00.000Z",
+                    },
+                    stats: {
+                        totalGames: 2,
+                        totalHours: 612,
+                        hours2Weeks: 14,
+                        totalAchievementsUnlocked: 100,
+                        totalAchievementsTracked: 150,
+                        achievementCompletionPct: 67,
+                        perfectGamesCount: 1,
+                    },
+                    recentlyPlayed: [],
+                    topGames: [],
+                    topAchievementGames: [],
+                }}
+                steamStatus={linkedStatus}
+                t={resolveVi}
+            />
+        );
+
+        expect(html).toContain("612h");
+        expect(html).toContain(vi_profile.profile.passport.verifiedSteam);
+        expect(html).toContain(vi_profile.profile.passport.libraryTitle);
+        expect(html).toContain(vi_profile.profile.passport.sortMostPlayed);
+        expect(html).toContain(vi_profile.profile.passport.sortAchievements);
+        expect(html).toContain(vi_profile.profile.passport.sortName);
+        expect(html).toContain("Counter-Strike 2");
+        expect(html).toContain("Raft");
+    });
+
+    it("omits duplicate empty state when linked own Steam passport is private or empty", () => {
+        const html = renderToStaticMarkup(
+            <GamesTab
+                games={[]}
+                isOwnProfile={true}
+                currentUserId="user-own-1"
+                passport={{
+                    userId: "user-own-1",
+                    linked: true,
+                    isPrivateOrEmpty: true,
+                    steam: {
+                        displayName: "BeanGamer",
+                        avatarUrl: null,
+                        profileUrl: null,
+                        linkedAt: "2026-12-15T10:00:00.000Z",
+                    },
+                    stats: null,
+                    recentlyPlayed: [],
+                    topGames: [],
+                    topAchievementGames: [],
+                }}
+                steamStatus={{
+                    ...linkedStatus,
+                    gameCount: 0,
+                    isPrivateOrEmpty: true,
+                    games: [],
+                }}
+                onRefreshSteam={vi.fn()}
+                t={resolveVi}
+            />
+        );
+
+        expect(html).toContain(vi_profile.profile.steam.privateTitle);
+        expect(html).toContain(vi_profile.profile.steam.retryLoadBtn);
+        expect(html).not.toContain(vi_profile.profile.empty.gamesTitle);
     });
 
     it("renders only Steam games in list view without non-Steam entries, Steam chip, refresh button, or edit-stat controls", () => {
