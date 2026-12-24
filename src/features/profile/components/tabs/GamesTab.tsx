@@ -1,14 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { Button, EmptyState, SearchInput, Skeleton, Spinner } from "@/shared/components/ui";
+import { EmptyState, SearchInput, Spinner } from "@/shared/components/ui";
 import {
     ArrowClockwise,
-    GameController,
     CaretRight,
+    GameController,
+    LockSimple,
     MagnifyingGlass,
-    Trophy,
-    WarningCircle as AlertCircle,
 } from "@phosphor-icons/react";
 import { isApiEnabled } from "@/shared/api/client";
 import { gamesApi } from "@/shared/api/endpoints/game.api";
@@ -66,14 +65,14 @@ const GameArtworkBox = ({
     alt,
     failedUrls,
     onUrlError,
-    className = "w-full h-full object-contain",
-    iconClassName = "text-2xl",
+    className = "w-full h-full object-cover",
+    iconClassName = "text-lg",
 }: GameArtworkBoxProps) => {
     const activeSrc = candidates.find((url) => !failedUrls[url]);
 
     if (!activeSrc) {
         return (
-            <div className="w-full h-full flex items-center justify-center bg-surface text-text-faint">
+            <div className="w-full h-full flex items-center justify-center bg-surface-inner text-text-faint">
                 <AppIcon icon={GameController} className={iconClassName} />
             </div>
         );
@@ -233,22 +232,23 @@ export const GamesTab = ({
     const showPassportCard = Boolean(passport || isPassportLoading || isPassportError);
     const showStandalonePrivateFallback =
         !showPassportCard && Boolean(isOwnProfile && steamLinkedAccount?.isPrivateOrEmpty);
+    const hasLibrarySection = !(isPrivateOrEmpty && displayGames.length === 0);
 
     const librarySkeleton = (
-        <div className="bg-surface rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                    <Skeleton step={0} className="h-5 w-32 rounded-lg" />
-                    <Skeleton step={1} className="h-3.5 w-24 rounded-lg" />
+        <div className="flex flex-col gap-4 animate-pulse">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-border-subtle">
+                <div className="flex items-baseline gap-2.5">
+                    <div className="h-5 w-28 rounded bg-surface-inner" />
+                    <div className="h-3.5 w-16 rounded bg-surface-inner" />
                 </div>
-                <Skeleton step={2} className="h-9 w-28 rounded-xl" />
+                <div className="h-7 w-40 rounded-lg bg-surface-inner" />
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col divide-y divide-border-subtle/50">
                 {[1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="rounded-2xl bg-surface-inner p-3 flex items-center gap-3.5">
-                        <Skeleton step={0} className="w-28 sm:w-32 aspect-[460/215] rounded-xl shrink-0" />
-                        <Skeleton step={1} className="h-4 w-2/5 rounded-md" />
-                        <Skeleton step={2} className="h-3.5 w-3.5 rounded ml-auto" />
+                    <div key={i} className="flex items-center gap-3.5 py-2.5">
+                        <div className="w-24 sm:w-[104px] aspect-[460/215] rounded-md bg-surface-inner shrink-0" />
+                        <div className="h-4 w-2/5 rounded bg-surface-inner" />
+                        <div className="h-3.5 w-14 rounded bg-surface-inner ml-auto" />
                     </div>
                 ))}
             </div>
@@ -257,8 +257,9 @@ export const GamesTab = ({
 
     if (isInitialPassportAndSteamLoading) {
         return (
-            <div className="flex flex-col gap-5 w-full animate-fade-in">
-                <GamerPassportCard isLoading isOwnProfile={isOwnProfile} t={t} />
+            <div className="bg-surface rounded-xl p-5 sm:p-7 flex flex-col w-full animate-fade-in">
+                <GamerPassportCard embedded isLoading isOwnProfile={isOwnProfile} t={t} />
+                <div className="border-t border-border-subtle my-7" />
                 {librarySkeleton}
             </div>
         );
@@ -267,7 +268,7 @@ export const GamesTab = ({
     if (!isLinked && !isPassportLoading && !isSteamLoading) {
         if (isOwnProfile && onLinkSteam) {
             return (
-                <div className="flex flex-col gap-5 w-full animate-fade-in">
+                <div className="flex flex-col w-full animate-fade-in">
                     <GamerPassportCard
                         passport={
                             passport ?? {
@@ -293,7 +294,7 @@ export const GamesTab = ({
 
         if (isPassportError && !passport) {
             return (
-                <div className="flex flex-col gap-5 w-full animate-fade-in">
+                <div className="flex flex-col w-full animate-fade-in">
                     <GamerPassportCard
                         isError={true}
                         isOwnProfile={isOwnProfile}
@@ -304,7 +305,7 @@ export const GamesTab = ({
         }
 
         return (
-            <div className="flex flex-col gap-5 w-full animate-fade-in">
+            <div className="flex flex-col w-full animate-fade-in">
                 <EmptyState
                     icon={<AppIcon icon={GameController} />}
                     title={t("profile.passport.unlinkedVisitorTitle", {
@@ -335,9 +336,10 @@ export const GamesTab = ({
     ];
 
     return (
-        <div className="flex flex-col gap-5 w-full animate-fade-in">
+        <div className="bg-surface rounded-xl p-5 sm:p-7 flex flex-col w-full animate-fade-in">
             {showPassportCard && (
                 <GamerPassportCard
+                    embedded
                     passport={passport}
                     isLoading={isPassportLoading}
                     isError={isPassportError}
@@ -351,47 +353,53 @@ export const GamesTab = ({
             )}
 
             {showStandalonePrivateFallback && (
-                <div className="rounded-2xl bg-amber-500/[0.08] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-300">
+                <div className="py-4 px-4 rounded-lg border border-border-subtle bg-surface-inner/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-text-muted leading-relaxed">
                     <div className="flex items-start gap-2.5 min-w-0">
-                        <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                        <div className="space-y-0.5">
-                            <p className="font-bold">
+                        <LockSimple className="size-4 shrink-0 mt-0.5 text-text-faint" />
+                        <div className="space-y-0.5 min-w-0">
+                            <p className="font-semibold text-text">
                                 {t("profile.steam.privateTitle", {
-                                    defaultValue: "Không tìm thấy game công khai trên Steam",
+                                    defaultValue: "No public Steam games found",
                                 })}
                             </p>
-                            <p className="text-[11px] text-amber-200/85 leading-relaxed">
+                            <p className="text-xs text-text-muted leading-relaxed">
                                 {t("profile.steam.privateStep2", {
                                     defaultValue:
-                                        'Hãy chuyển mục "Chi tiết trò chơi" (Game details) trong Cài đặt quyền riêng tư Steam sang Công khai rồi nhấn Làm mới.',
+                                        'Set "Game details" to Public in your Steam Privacy Settings, then click Retry.',
                                 })}
                             </p>
                         </div>
                     </div>
                     {onRefreshSteam && (
-                        <Button
+                        <button
                             type="button"
-                            size="xs"
-                            variant="secondary"
                             onClick={onRefreshSteam}
                             disabled={isSteamRefreshing}
-                            className="shrink-0 self-end sm:self-center"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-strong hover:bg-surface-hover/70 disabled:opacity-60 text-text text-xs font-medium transition-colors cursor-pointer shrink-0 self-end sm:self-center"
                         >
                             {isSteamRefreshing ? (
                                 <Spinner size={12} />
                             ) : (
                                 <ArrowClockwise weight="bold" className="size-3.5" />
                             )}
-                            <span>{t("profile.steam.retryLoadBtn", { defaultValue: "Thử tải lại" })}</span>
-                        </Button>
+                            <span>
+                                {t("profile.steam.retryLoadBtn", { defaultValue: "Retry" })}
+                            </span>
+                        </button>
                     )}
                 </div>
             )}
 
-            {isPrivateOrEmpty && displayGames.length === 0 ? null : isLibraryLoading ? (
+            {(showPassportCard || showStandalonePrivateFallback) && hasLibrarySection && (
+                <div className="border-t border-border-subtle my-7" />
+            )}
+
+            {!hasLibrarySection ? null : isLibraryLoading ? (
                 librarySkeleton
             ) : displayGames.length === 0 ? (
                 <EmptyState
+                    variant="inner"
+                    className="py-10 px-6"
                     icon={<AppIcon icon={GameController} />}
                     title={t("profile.empty.gamesTitle", { defaultValue: "Thư viện trống" })}
                     description={
@@ -405,31 +413,31 @@ export const GamesTab = ({
                     }
                 />
             ) : (
-                <div className="flex flex-col gap-5 bg-surface rounded-2xl p-5 sm:p-6">
-                    {/* Library Header & Toolbar */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-col gap-0.5">
-                            <h3 className="text-base sm:text-lg font-extrabold text-text tracking-tight">
+                <section className="flex flex-col">
+                    {/* Collection Header & Integrated Controls */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-4 border-b border-border-subtle">
+                        <div className="flex items-baseline gap-2.5 min-w-0">
+                            <h3 className="text-base font-bold tracking-tight text-text">
                                 {t("profile.passport.libraryTitle", {
                                     defaultValue: "Steam Library",
                                 })}
                             </h3>
-                            <p className="text-xs text-text-muted tabular-nums">
+                            <span className="text-xs text-text-faint tabular-nums shrink-0">
                                 {t("profile.libraryCountSummary", {
                                     count: displayGames.length,
-                                    defaultValue: `${displayGames.length} tựa game`,
+                                    defaultValue: `${displayGames.length} games`,
                                 })}
-                            </p>
+                            </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 ml-auto">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-4 gap-y-2.5 w-full sm:w-auto sm:ml-auto">
                             {displayGames.length >= 2 && (
                                 <div
                                     role="group"
                                     aria-label={t("profile.passport.sortLabel", {
                                         defaultValue: "Sort games",
                                     })}
-                                    className="inline-flex items-center p-0.5 rounded-xl bg-surface-inner"
+                                    className="flex items-center gap-3.5"
                                 >
                                     {sortOptions.map((opt) => {
                                         const isActive = sortBy === opt.id;
@@ -439,10 +447,10 @@ export const GamesTab = ({
                                                 type="button"
                                                 aria-pressed={isActive}
                                                 onClick={() => setSortBy(opt.id)}
-                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                                className={`text-xs transition-colors cursor-pointer whitespace-nowrap ${
                                                     isActive
-                                                        ? "bg-surface text-text shadow-sm"
-                                                        : "text-text-muted hover:text-text"
+                                                        ? "text-text font-semibold underline decoration-primary decoration-2 underline-offset-[6px]"
+                                                        : "text-text-faint font-medium hover:text-text-muted"
                                                 }`}
                                             >
                                                 {opt.label}
@@ -459,8 +467,8 @@ export const GamesTab = ({
                                     placeholder={t("profile.librarySearchPlaceholder", {
                                         defaultValue: "Tìm game...",
                                     })}
-                                    className="w-40 sm:w-48"
-                                    inputClassName="py-1.5 text-xs"
+                                    className="w-full sm:w-44 rounded-lg bg-transparent border-border-subtle"
+                                    inputClassName="py-1 pl-8 pr-7 text-xs"
                                 />
                             )}
                         </div>
@@ -470,7 +478,7 @@ export const GamesTab = ({
                     {filteredAndSortedGames.length === 0 ? (
                         <EmptyState
                             variant="inner"
-                            className="py-10 px-6"
+                            className="py-10 px-6 mt-4"
                             icon={<AppIcon icon={MagnifyingGlass} />}
                             title={t("profile.libraryNoMatchTitle", {
                                 defaultValue: "Không có game khớp bộ lọc",
@@ -480,7 +488,7 @@ export const GamesTab = ({
                                     <button
                                         type="button"
                                         onClick={() => setSearchQuery("")}
-                                        className="px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-hover text-xs font-semibold text-primary transition-colors cursor-pointer"
+                                        className="px-3.5 py-1.5 rounded-lg border border-border-strong hover:bg-surface-hover/70 text-xs font-medium text-text transition-colors cursor-pointer"
                                     >
                                         {t("profile.libraryResetFilters", {
                                             defaultValue: "Xóa bộ lọc",
@@ -490,71 +498,85 @@ export const GamesTab = ({
                             }
                         />
                     ) : (
-                        /* List View */
-                        <div className="flex flex-col gap-2">
+                        /* Compact Artwork-Led Editorial List */
+                        <div className="flex flex-col divide-y divide-border-subtle/50 pt-1">
                             {filteredAndSortedGames.map((game) => {
                                 const logoKey = String(game.id ?? game.name);
+                                const hoursText =
+                                    game.isSteamLive && game.hours > 0
+                                        ? t("profile.hoursShortUnit", {
+                                              hours: game.hours,
+                                              defaultValue: `${game.hours}h`,
+                                          })
+                                        : null;
+                                const achievementsText =
+                                    game.totalAchievements > 0
+                                        ? `${game.achievements}/${game.totalAchievements}`
+                                        : null;
 
                                 return (
-                                    <div
+                                    <button
                                         key={logoKey}
-                                        className="group rounded-2xl bg-surface-inner hover:bg-surface-hover transition-colors p-3 flex items-center gap-3.5"
+                                        type="button"
+                                        onClick={() => handleNavigateToGame(game)}
+                                        className="group flex items-center gap-3.5 py-2.5 px-2.5 -mx-2.5 w-[calc(100%+1.25rem)] rounded-lg hover:bg-surface-hover/70 transition-colors text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                     >
-                                        <button
-                                            type="button"
-                                            onClick={() => handleNavigateToGame(game)}
-                                            className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                        >
-                                            <div className="w-28 sm:w-32 aspect-[460/215] rounded-xl overflow-hidden bg-surface shrink-0 flex items-center justify-center">
-                                                <GameArtworkBox
-                                                    candidates={game.artworkCandidates}
-                                                    alt={game.name}
-                                                    failedUrls={failedUrls}
-                                                    onUrlError={(failedUrl) =>
-                                                        handleArtworkError(
-                                                            game.gameAppid ?? undefined,
-                                                            failedUrl
-                                                        )
-                                                    }
-                                                    className="w-full h-full object-contain"
-                                                    iconClassName="text-lg"
-                                                />
-                                            </div>
+                                        <div className="w-24 sm:w-[104px] aspect-[460/215] rounded-md overflow-hidden bg-surface-inner shrink-0 flex items-center justify-center">
+                                            <GameArtworkBox
+                                                candidates={game.artworkCandidates}
+                                                alt={game.name}
+                                                failedUrls={failedUrls}
+                                                onUrlError={(failedUrl) =>
+                                                    handleArtworkError(
+                                                        game.gameAppid ?? undefined,
+                                                        failedUrl
+                                                    )
+                                                }
+                                                className="w-full h-full object-cover"
+                                                iconClassName="text-base"
+                                            />
+                                        </div>
 
-                                            <h4 className="font-bold text-sm text-text group-hover:text-primary transition-colors truncate flex-1">
+                                        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                                            <h4 className="font-semibold text-sm text-text group-hover:text-primary transition-colors truncate">
                                                 {game.name}
                                             </h4>
-
-                                            {game.totalAchievements > 0 && (
-                                                <span className="inline-flex items-center gap-1 text-xs font-medium text-text-muted tabular-nums shrink-0">
-                                                    <AppIcon icon={Trophy} className="text-xs text-amber-400" />
-                                                    <span>
-                                                        {game.achievements}/{game.totalAchievements}
-                                                    </span>
-                                                </span>
+                                            {(hoursText || achievementsText) && (
+                                                <div className="sm:hidden flex items-center gap-2.5 text-[11px] tabular-nums">
+                                                    {hoursText && (
+                                                        <span className="text-text-muted">
+                                                            {hoursText}
+                                                        </span>
+                                                    )}
+                                                    {achievementsText && (
+                                                        <span className="text-text-faint">
+                                                            {achievementsText}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             )}
+                                        </div>
 
-                                            {game.isSteamLive && game.hours > 0 && (
-                                                <span className="text-xs font-medium text-text-muted tabular-nums shrink-0">
-                                                    {t("profile.hoursShortUnit", {
-                                                        hours: game.hours,
-                                                        defaultValue: `${game.hours}h`,
-                                                    })}
-                                                </span>
-                                            )}
+                                        <div className="hidden sm:flex items-center gap-5 shrink-0 tabular-nums">
+                                            <span className="w-16 text-right text-xs text-text-faint">
+                                                {achievementsText ?? ""}
+                                            </span>
+                                            <span className="w-16 text-right text-xs font-medium text-text-muted">
+                                                {hoursText ?? "—"}
+                                            </span>
+                                        </div>
 
-                                            <AppIcon
-                                                icon={CaretRight}
-                                                weight="bold"
-                                                className="text-xs text-text-faint group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 mr-1"
-                                            />
-                                        </button>
-                                    </div>
+                                        <AppIcon
+                                            icon={CaretRight}
+                                            weight="bold"
+                                            className="text-xs text-text-disabled group-hover:text-text-muted group-hover:translate-x-0.5 transition-all shrink-0"
+                                        />
+                                    </button>
                                 );
                             })}
                         </div>
                     )}
-                </div>
+                </section>
             )}
         </div>
     );

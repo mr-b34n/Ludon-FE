@@ -1,14 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-    ArrowClockwise,
-    ArrowSquareOut,
-    Clock,
-    GameController,
-    IdentificationCard,
-    LockSimple,
-    Pulse,
-    Trophy,
-} from "@phosphor-icons/react";
+import { ArrowClockwise, ArrowUpRight, LockSimple } from "@phosphor-icons/react";
 import type { ProfilePassportDto } from "@/shared/api/types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 import { Spinner } from "@/shared/components/ui";
@@ -22,6 +13,8 @@ export interface GamerPassportCardProps {
     isOwnProfile: boolean;
     isLinking?: boolean;
     isRefreshing?: boolean;
+    /** Renders borderless inside a shared editorial sheet without an outer card surface. */
+    embedded?: boolean;
     onLinkSteam?: () => void;
     onRefreshSteam?: () => void;
     t: TranslateFn;
@@ -43,8 +36,8 @@ function clampAchievementPct(unlocked: number, total: number): number {
 }
 
 /**
- * Unified Gamer Passport showcase card displaying verified Steam stats,
- * recently played games, and top pure Steam achievements.
+ * Editorial Gamer Passport showcase presenting gaming identity, horizontal Steam statistics,
+ * recently played games, and top pure Steam achievements without card clutter.
  */
 export function GamerPassportCard({
     passport,
@@ -53,28 +46,49 @@ export function GamerPassportCard({
     isOwnProfile,
     isLinking = false,
     isRefreshing = false,
+    embedded = false,
     onLinkSteam,
     onRefreshSteam,
     t,
 }: GamerPassportCardProps) {
+    const outerClass = embedded
+        ? "flex flex-col gap-6"
+        : "bg-surface rounded-xl p-5 sm:p-6 flex flex-col gap-6";
+
     if (isLoading) {
         return (
             <section
                 aria-busy="true"
                 aria-label={t("common.loading", { defaultValue: "Loading..." })}
-                className="bg-surface rounded-2xl p-5 flex flex-col gap-4 animate-pulse"
+                className={`${outerClass} animate-pulse`}
             >
-                <div className="flex items-center justify-between gap-2">
-                    <div className="h-5 w-32 rounded-lg bg-surface-inner" />
-                    <div className="h-6 w-24 rounded-full bg-surface-inner" />
+                <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-2">
+                        <div className="h-5 w-36 rounded bg-surface-inner" />
+                        <div className="h-3.5 w-24 rounded bg-surface-inner" />
+                    </div>
+                    <div className="h-4 w-24 rounded bg-surface-inner" />
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="h-16 rounded-xl bg-surface-inner" />
-                    <div className="h-16 rounded-xl bg-surface-inner" />
-                    <div className="h-16 rounded-xl bg-surface-inner" />
-                    <div className="h-16 rounded-xl bg-surface-inner" />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 py-5 border-y border-border-subtle">
+                    {[0, 1, 2, 3].map((i) => (
+                        <div key={i} className="flex flex-col gap-2">
+                            <div className="h-7 w-16 rounded bg-surface-inner" />
+                            <div className="h-3.5 w-20 rounded bg-surface-inner" />
+                        </div>
+                    ))}
                 </div>
-                <div className="h-12 rounded-xl bg-surface-inner" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="flex flex-col gap-3">
+                        <div className="h-3.5 w-28 rounded bg-surface-inner" />
+                        <div className="h-11 w-full rounded-lg bg-surface-inner" />
+                        <div className="h-11 w-full rounded-lg bg-surface-inner" />
+                    </div>
+                    <div className="flex flex-col gap-3">
+                        <div className="h-3.5 w-32 rounded bg-surface-inner" />
+                        <div className="h-10 w-full rounded-lg bg-surface-inner" />
+                        <div className="h-10 w-full rounded-lg bg-surface-inner" />
+                    </div>
+                </div>
             </section>
         );
     }
@@ -83,14 +97,11 @@ export function GamerPassportCard({
         if (!isOwnProfile) return null;
 
         return (
-            <section className="bg-surface rounded-2xl p-5 flex flex-col gap-3.5">
-                <div className="flex items-center gap-2">
-                    <IdentificationCard weight="duotone" className="size-4.5 text-primary shrink-0" />
-                    <h2 className="text-sm font-bold text-text">
-                        {t("profile.passport.title", { defaultValue: "Gamer Passport" })}
-                    </h2>
-                </div>
-                <div className="p-3.5 rounded-xl bg-surface-inner flex items-start gap-2.5 text-xs text-text-muted leading-relaxed">
+            <section className={outerClass}>
+                <h2 className="text-lg font-bold tracking-tight text-text leading-snug">
+                    {t("profile.passport.title", { defaultValue: "Gamer Passport" })}
+                </h2>
+                <div className="py-4 px-4 rounded-lg border border-border-subtle bg-surface-inner/40 flex items-start gap-2.5 text-xs text-text-muted leading-relaxed">
                     <LockSimple className="size-4 shrink-0 mt-0.5 text-text-faint" />
                     <span>
                         {t("profile.passport.privateNotice", {
@@ -107,31 +118,30 @@ export function GamerPassportCard({
         if (!isOwnProfile || !onLinkSteam) return null;
 
         return (
-            <section className="bg-surface rounded-2xl p-5 flex flex-col gap-3.5">
-                <div className="flex items-center gap-2">
-                    <IdentificationCard weight="duotone" className="size-4.5 text-primary shrink-0" />
-                    <h2 className="text-sm font-bold text-text">
+            <section className={outerClass}>
+                <div className="flex flex-col gap-1.5">
+                    <h2 className="text-lg font-bold tracking-tight text-text leading-snug">
                         {t("profile.passport.title", { defaultValue: "Gamer Passport" })}
                     </h2>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-surface-inner flex flex-col gap-2">
-                    <p className="text-xs font-bold text-text">
+                    <p className="text-sm font-semibold text-text mt-2">
                         {t("profile.passport.linkCtaTitle", {
                             defaultValue: "Activate your Gamer Passport",
                         })}
                     </p>
-                    <p className="text-[11px] text-text-muted leading-relaxed">
+                    <p className="text-xs text-text-muted leading-relaxed max-w-md">
                         {t("profile.passport.linkCtaDesc", {
                             defaultValue:
                                 "Link your Steam account to showcase playtime, owned games, and Steam achievements.",
                         })}
                     </p>
+                </div>
+
+                <div>
                     <button
                         type="button"
                         onClick={onLinkSteam}
                         disabled={isLinking}
-                        className="mt-1 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-60 text-primary-foreground text-xs font-semibold transition-colors cursor-pointer"
                     >
                         {isLinking ? (
                             <Spinner size={14} />
@@ -155,7 +165,7 @@ export function GamerPassportCard({
         defaultValue: "Verified Steam",
     });
 
-    const verifiedPill = safeProfileUrl ? (
+    const verifiedStatus = safeProfileUrl ? (
         <a
             href={safeProfileUrl}
             target="_blank"
@@ -163,40 +173,32 @@ export function GamerPassportCard({
             aria-label={t("profile.passport.openSteamProfile", {
                 defaultValue: "Open Steam profile",
             })}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-400 text-[11px] font-bold transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-text transition-colors shrink-0"
         >
-            <SteamBrandIcon className="size-3 shrink-0" />
+            <SteamBrandIcon className="size-3.5 shrink-0 text-text-faint" />
             <span>{verifiedLabel}</span>
-            <ArrowSquareOut weight="bold" className="size-3 shrink-0" />
+            <ArrowUpRight className="size-3 shrink-0 text-text-faint" />
         </a>
     ) : (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-400 text-[11px] font-bold shrink-0">
-            <SteamBrandIcon className="size-3 shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted shrink-0">
+            <SteamBrandIcon className="size-3.5 shrink-0 text-text-faint" />
             <span>{verifiedLabel}</span>
         </span>
     );
 
     const header = (
-        <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
-            <div className="flex flex-col gap-1 min-w-0">
-                <div className="flex items-center gap-2">
-                    <IdentificationCard
-                        weight="duotone"
-                        className="size-4.5 text-primary shrink-0"
-                    />
-                    <h2 className="text-sm font-bold text-text truncate">
-                        {t("profile.passport.title", { defaultValue: "Gamer Passport" })}
-                    </h2>
-                </div>
+        <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+            <div className="flex flex-col gap-0.5 min-w-0">
+                <h2 className="text-lg font-bold tracking-tight text-text leading-snug">
+                    {t("profile.passport.title", { defaultValue: "Gamer Passport" })}
+                </h2>
                 {steamDisplayName && (
-                    <span className="text-[11px] text-text-muted truncate pl-6.5">
-                        {steamDisplayName}
-                    </span>
+                    <span className="text-xs text-text-muted truncate">{steamDisplayName}</span>
                 )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                {verifiedPill}
+            <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                {verifiedStatus}
                 {isOwnProfile && onRefreshSteam && (
                     <button
                         type="button"
@@ -205,10 +207,10 @@ export function GamerPassportCard({
                         aria-label={t("profile.passport.refreshAria", {
                             defaultValue: "Refresh Steam data",
                         })}
-                        className="size-7 rounded-lg bg-surface-inner hover:bg-surface-hover disabled:opacity-60 text-text-muted hover:text-text flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        className="p-1.5 rounded-md text-text-faint hover:text-text hover:bg-surface-hover/70 disabled:opacity-60 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                     >
                         {isRefreshing ? (
-                            <Spinner size={12} />
+                            <Spinner size={13} />
                         ) : (
                             <ArrowClockwise weight="bold" className="size-3.5" />
                         )}
@@ -220,30 +222,20 @@ export function GamerPassportCard({
 
     if (passport.isPrivateOrEmpty || !passport.stats) {
         return (
-            <section className="bg-surface rounded-2xl p-5 flex flex-col gap-3.5">
+            <section className={outerClass}>
                 {header}
-                <div
-                    className={`p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs leading-relaxed ${
-                        isOwnProfile
-                            ? "bg-amber-500/[0.08] text-amber-300"
-                            : "bg-surface-inner text-text-muted"
-                    }`}
-                >
+                <div className="py-4 px-4 rounded-lg border border-border-subtle bg-surface-inner/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-text-muted leading-relaxed">
                     <div className="flex items-start gap-2.5 min-w-0">
-                        <LockSimple
-                            className={`size-4 shrink-0 mt-0.5 ${
-                                isOwnProfile ? "text-amber-300" : "text-text-faint"
-                            }`}
-                        />
+                        <LockSimple className="size-4 shrink-0 mt-0.5 text-text-faint" />
                         <div className="space-y-0.5 min-w-0">
                             {isOwnProfile ? (
                                 <>
-                                    <p className="font-bold">
+                                    <p className="font-semibold text-text">
                                         {t("profile.steam.privateTitle", {
                                             defaultValue: "No public Steam games found",
                                         })}
                                     </p>
-                                    <p className="text-[11px] text-amber-200/85 leading-relaxed">
+                                    <p className="text-xs text-text-muted leading-relaxed">
                                         {t("profile.steam.privateStep2", {
                                             defaultValue:
                                                 'Set "Game details" to Public in your Steam Privacy Settings, then click Retry.',
@@ -266,7 +258,7 @@ export function GamerPassportCard({
                             type="button"
                             onClick={onRefreshSteam}
                             disabled={isRefreshing}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover disabled:opacity-60 text-text text-xs font-semibold transition-colors cursor-pointer shrink-0 self-end sm:self-center"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-strong hover:bg-surface-hover/70 disabled:opacity-60 text-text text-xs font-medium transition-colors cursor-pointer shrink-0 self-end sm:self-center"
                         >
                             {isRefreshing ? (
                                 <Spinner size={12} />
@@ -315,80 +307,73 @@ export function GamerPassportCard({
     const hasTopAchievements = topAchievements.length > 0;
 
     return (
-        <section className="bg-surface rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+        <section className={outerClass}>
             {header}
 
-            {/* 4-column Steam KPI row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="bg-surface-inner rounded-xl p-3 flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
-                        <Clock className="size-3.5 text-primary shrink-0" />
-                        <span className="truncate">
-                            {t("profile.passport.hoursLabel", { defaultValue: "Total Hours" })}
-                        </span>
-                    </div>
-                    <span className="text-lg font-extrabold text-text tabular-nums leading-tight">
+            {/* Horizontal Typographic Statistics Band */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-5 py-5 border-y border-border-subtle">
+                <div className="flex flex-col min-w-0">
+                    <span className="font-[family-name:var(--font-display)] text-2xl sm:text-[26px] font-bold tracking-tight text-text tabular-nums leading-none">
                         {stats.totalHours.toLocaleString()}h
                     </span>
-                </div>
-
-                <div className="bg-surface-inner rounded-xl p-3 flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
-                        <GameController className="size-3.5 text-primary shrink-0" />
-                        <span className="truncate">
-                            {t("profile.passport.gamesLabel", { defaultValue: "Owned Games" })}
-                        </span>
-                    </div>
-                    <span className="text-lg font-extrabold text-text tabular-nums leading-tight">
-                        {stats.totalGames.toLocaleString()}
+                    <span className="text-xs text-text-muted mt-1.5 truncate">
+                        {t("profile.passport.hoursLabel", { defaultValue: "Total Hours" })}
                     </span>
                 </div>
 
-                <div className="bg-surface-inner rounded-xl p-3 flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
-                        <Trophy className="size-3.5 text-amber-400 shrink-0" />
-                        <span className="truncate">
-                            {t("profile.passport.achievementsLabel", {
-                                defaultValue: "Steam Achievements",
-                            })}
-                        </span>
-                    </div>
-                    <span className="text-lg font-extrabold text-text tabular-nums leading-tight">
+                <div className="flex flex-col min-w-0">
+                    <span className="font-[family-name:var(--font-display)] text-2xl sm:text-[26px] font-bold tracking-tight text-text tabular-nums leading-none">
+                        {stats.totalGames.toLocaleString()}
+                    </span>
+                    <span className="text-xs text-text-muted mt-1.5 truncate">
+                        {t("profile.passport.gamesLabel", { defaultValue: "Owned Games" })}
+                    </span>
+                </div>
+
+                <div className="flex flex-col min-w-0">
+                    <span className="font-[family-name:var(--font-display)] text-2xl sm:text-[26px] font-bold tracking-tight text-text tabular-nums leading-none">
                         {hasTrackedAchievements
                             ? stats.totalAchievementsUnlocked.toLocaleString()
                             : "—"}
                     </span>
+                    <span className="text-xs text-text-muted mt-1.5 truncate">
+                        {t("profile.passport.achievementsLabel", {
+                            defaultValue: "Steam Achievements",
+                        })}
+                    </span>
                     {!hasTrackedAchievements ? (
-                        <span className="text-[10px] text-text-faint tabular-nums truncate">
+                        <span className="text-[11px] text-text-faint tabular-nums mt-0.5 truncate">
                             {t("profile.passport.noAchievementsTracked", {
                                 defaultValue: "No tracked games",
                             })}
                         </span>
                     ) : achievementSubtitleParts.length > 0 ? (
-                        <span className="text-[10px] text-text-faint tabular-nums truncate">
-                            {achievementSubtitleParts.join(" · ")}
+                        <span className="text-[11px] text-text-faint tabular-nums mt-0.5 flex items-center gap-2 min-w-0">
+                            {achievementSubtitleParts.map((part) => (
+                                <span key={part} className="truncate">
+                                    {part}
+                                </span>
+                            ))}
                         </span>
                     ) : null}
                 </div>
 
-                <div className="bg-surface-inner rounded-xl p-3 flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
-                        <Pulse className="size-3.5 text-emerald-400 shrink-0" />
-                        <span className="truncate">
-                            {t("profile.passport.recent2wLabel", {
-                                defaultValue: "Last 2 Weeks",
-                            })}
-                        </span>
-                    </div>
-                    <span className="text-lg font-extrabold text-text tabular-nums leading-tight">
+                <div className="flex flex-col min-w-0">
+                    <span className="font-[family-name:var(--font-display)] text-2xl sm:text-[26px] font-bold tracking-tight text-text tabular-nums leading-none">
                         {stats.hours2Weeks}h
+                    </span>
+                    <span className="text-xs text-text-muted mt-1.5 truncate">
+                        {t("profile.passport.recent2wLabel", {
+                            defaultValue: "Last 2 Weeks",
+                        })}
                     </span>
                 </div>
             </div>
 
+            {/* Activity & Achievements */}
             {(hasRecentlyPlayed || hasTopAchievements) && (
                 <div
-                    className={`grid grid-cols-1 gap-4 ${
+                    className={`grid grid-cols-1 gap-8 ${
                         hasRecentlyPlayed && hasTopAchievements ? "md:grid-cols-2" : ""
                     }`}
                 >
@@ -396,16 +381,15 @@ export function GamerPassportCard({
                         <RecentlyPlayedStrip games={passport.recentlyPlayed} t={t} />
                     )}
 
-                    {/* Top Pure Steam Achievements */}
                     {hasTopAchievements && (
                         <div className="flex flex-col gap-2">
-                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-text-faint">
+                            <h3 className="text-xs font-semibold text-text-muted">
                                 {t("profile.passport.topAchievementsTitle", {
                                     defaultValue: "Top Steam Achievements",
                                 })}
                             </h3>
 
-                            <div className="flex flex-col gap-2">
+                            <div className="flex flex-col divide-y divide-border-subtle/50">
                                 {topAchievements.map((game) => {
                                     const unlocked = game.achievements ?? 0;
                                     const total = game.totalAchievements ?? 0;
@@ -416,13 +400,13 @@ export function GamerPassportCard({
                                             key={game.appid}
                                             to="/game/$gameSlug"
                                             params={{ gameSlug: String(game.appid) }}
-                                            className="group p-2.5 rounded-xl bg-surface-inner hover:bg-surface-hover transition-colors flex flex-col gap-1.5 min-w-0"
+                                            className="group py-2.5 px-2 -mx-2 rounded-lg hover:bg-surface-hover/70 transition-colors flex flex-col gap-2 min-w-0"
                                         >
-                                            <div className="flex items-center justify-between gap-2 min-w-0">
-                                                <span className="text-xs font-semibold text-text group-hover:text-primary transition-colors truncate">
+                                            <div className="flex items-center justify-between gap-3 min-w-0">
+                                                <span className="text-[13px] font-semibold text-text group-hover:text-primary transition-colors truncate">
                                                     {game.name}
                                                 </span>
-                                                <span className="text-[11px] font-semibold text-text-muted tabular-nums shrink-0">
+                                                <span className="text-xs text-text-muted tabular-nums shrink-0">
                                                     {unlocked}/{total}
                                                 </span>
                                             </div>
@@ -432,10 +416,10 @@ export function GamerPassportCard({
                                                 aria-valuemin={0}
                                                 aria-valuemax={100}
                                                 aria-label={`${game.name} ${unlocked}/${total}`}
-                                                className="h-1.5 w-full rounded-full bg-surface overflow-hidden"
+                                                className="h-[3px] w-full rounded-full bg-surface-active overflow-hidden"
                                             >
                                                 <div
-                                                    className="h-full rounded-full bg-amber-400 transition-all"
+                                                    className="h-full rounded-full bg-primary transition-all"
                                                     style={{ width: `${pct}%` }}
                                                 />
                                             </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { GameController, Trophy } from "@phosphor-icons/react";
+import { GameController } from "@phosphor-icons/react";
 import type { PassportGameItemDto } from "@/shared/api/types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 
@@ -28,7 +28,7 @@ function GameThumb({ src, alt }: { src?: string | null; alt: string }) {
 
     if (!isSafeHttpUrl(src) || failed) {
         return (
-            <div className="w-16 h-8 rounded-lg bg-surface flex items-center justify-center shrink-0 text-text-faint">
+            <div className="w-20 aspect-[460/215] rounded-md bg-surface-inner flex items-center justify-center shrink-0 text-text-faint">
                 <GameController className="size-4" />
             </div>
         );
@@ -40,13 +40,13 @@ function GameThumb({ src, alt }: { src?: string | null; alt: string }) {
             alt={alt}
             loading="lazy"
             onError={() => setFailed(true)}
-            className="w-16 h-8 rounded-lg object-cover shrink-0 bg-surface"
+            className="w-20 aspect-[460/215] rounded-md object-cover shrink-0 bg-surface-inner"
         />
     );
 }
 
 /**
- * Compact strip displaying up to 3 recently played Steam games inside the Gamer Passport card.
+ * Editorial list displaying up to 3 recently played Steam games inside Gamer Passport.
  */
 export function RecentlyPlayedStrip({ games, t }: RecentlyPlayedStripProps) {
     if (games.length === 0) return null;
@@ -55,11 +55,11 @@ export function RecentlyPlayedStrip({ games, t }: RecentlyPlayedStripProps) {
 
     return (
         <div className="flex flex-col gap-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-text-faint">
+            <h3 className="text-xs font-semibold text-text-muted">
                 {t("profile.passport.recentlyPlayedTitle", { defaultValue: "Recently Played" })}
             </h3>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col divide-y divide-border-subtle/50">
                 {visibleGames.map((game) => {
                     const hasAchievements =
                         typeof game.totalAchievements === "number" &&
@@ -78,7 +78,7 @@ export function RecentlyPlayedStrip({ games, t }: RecentlyPlayedStripProps) {
                             key={game.appid}
                             to="/game/$gameSlug"
                             params={{ gameSlug: String(game.appid) }}
-                            className="group flex items-center gap-2.5 p-2 rounded-xl bg-surface-inner hover:bg-surface-hover transition-colors min-w-0"
+                            className="group flex items-center gap-3 py-2 px-2 -mx-2 rounded-lg hover:bg-surface-hover/70 transition-colors min-w-0"
                         >
                             <GameThumb
                                 key={game.logoUrl ?? "none"}
@@ -87,24 +87,23 @@ export function RecentlyPlayedStrip({ games, t }: RecentlyPlayedStripProps) {
                             />
 
                             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                                <span className="text-xs font-semibold text-text group-hover:text-primary transition-colors truncate">
+                                <span className="text-[13px] font-semibold text-text group-hover:text-primary transition-colors truncate">
                                     {game.name}
                                 </span>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    {recentHoursText && (
-                                        <span className="text-[11px] text-text-muted tabular-nums">
-                                            {recentHoursText}
-                                        </span>
-                                    )}
-                                    {hasAchievements && (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-500/12 px-1.5 py-0.5 rounded-md tabular-nums">
-                                            <Trophy weight="fill" className="size-2.5 shrink-0" />
-                                            <span>
+                                {(recentHoursText || hasAchievements) && (
+                                    <div className="flex items-center gap-2.5 text-xs tabular-nums min-w-0">
+                                        {recentHoursText && (
+                                            <span className="text-text-muted shrink-0">
+                                                {recentHoursText}
+                                            </span>
+                                        )}
+                                        {hasAchievements && (
+                                            <span className="text-text-faint shrink-0">
                                                 {game.achievements}/{game.totalAchievements}
                                             </span>
-                                        </span>
-                                    )}
-                                </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </Link>
                     );
