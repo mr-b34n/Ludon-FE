@@ -19,7 +19,7 @@ test.describe('Module 11: Notification Center - Interactive Scenarios', () => {
 
   const loginUser = async (page: Page) => {
     await page.goto('/auth');
-    await page.fill('#email', 'admin@indieg.gg');
+    await page.fill('#email', 'admin@ludon.games');
     await page.fill('#password', 'Password123!');
     await page.click('button[type="submit"]');
     await page.waitForTimeout(2000);

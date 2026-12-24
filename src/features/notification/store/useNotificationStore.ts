@@ -81,7 +81,6 @@ if (typeof window !== "undefined") {
         useNotificationStore.setState({ notifications: [], isOpen: false });
     };
     window.addEventListener("ludon:auth-cleared", handleAuthCleared);
-    window.addEventListener("indieg:auth-cleared", handleAuthCleared);
 }
 
 function getTitleForType(type: string): string {

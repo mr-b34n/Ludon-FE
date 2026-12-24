@@ -75,7 +75,6 @@ export function useNotificationSocket(userId?: string) {
   useEffect(() => {
     const token =
       localStorage.getItem("ludon_access_token") ||
-      localStorage.getItem("indieg_access_token") ||
       localStorage.getItem("access_token");
 
     if (!token || !userId) {
@@ -115,7 +114,6 @@ export function useNotificationSocket(userId?: string) {
 
     const getLatestToken = () =>
       localStorage.getItem("ludon_access_token") ||
-      localStorage.getItem("indieg_access_token") ||
       localStorage.getItem("access_token") ||
       token;
 
@@ -138,7 +136,6 @@ export function useNotificationSocket(userId?: string) {
     };
 
     window.addEventListener("ludon:token-refreshed", handleTokenRefreshed);
-    window.addEventListener("indieg:token-refreshed", handleTokenRefreshed);
 
     void (async () => {
       try {
@@ -253,7 +250,6 @@ export function useNotificationSocket(userId?: string) {
     return () => {
       cancelled = true;
       window.removeEventListener("ludon:token-refreshed", handleTokenRefreshed);
-      window.removeEventListener("indieg:token-refreshed", handleTokenRefreshed);
       if (heartbeatTimer !== null) {
         window.clearInterval(heartbeatTimer);
       }

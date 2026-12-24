@@ -40,8 +40,6 @@ export * from "../types";
 
 const ACCESS_TOKEN_KEY = "ludon_access_token";
 const REFRESH_TOKEN_KEY = "ludon_refresh_token";
-const LEGACY_ACCESS_TOKEN_KEY = "indieg_access_token";
-const LEGACY_REFRESH_TOKEN_KEY = "indieg_refresh_token";
 
 let hasSetupAuthListeners = false;
 let initAuthPromise: Promise<void> | null = null;
@@ -148,7 +146,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 }
             };
             window.addEventListener("ludon:token-refreshed", handleTokenRefreshed);
-            window.addEventListener("indieg:token-refreshed", handleTokenRefreshed);
 
             const handleSessionExpired = () => {
                 clearTokenRefreshTimer();
@@ -159,10 +156,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 }
                 set({ user: null, accessToken: null, refreshToken: null, customAvatar: null, loading: false });
                 window.dispatchEvent(new CustomEvent("ludon:auth-cleared"));
-                window.dispatchEvent(new CustomEvent("indieg:auth-cleared"));
             };
             window.addEventListener("ludon:session-expired", handleSessionExpired);
-            window.addEventListener("indieg:session-expired", handleSessionExpired);
 
             // Automatically check and refresh token when user switches back to this browser tab
             document.addEventListener("visibilitychange", () => {
@@ -179,14 +174,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             try {
                 let savedToken = localStorage.getItem(ACCESS_TOKEN_KEY);
                 if (!savedToken) {
-                    savedToken = localStorage.getItem(LEGACY_ACCESS_TOKEN_KEY) || localStorage.getItem("access_token");
+                    savedToken = localStorage.getItem("access_token");
                     if (savedToken) {
                         localStorage.setItem(ACCESS_TOKEN_KEY, savedToken);
                     }
                 }
                 let savedRefreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
                 if (!savedRefreshToken) {
-                    savedRefreshToken = localStorage.getItem(LEGACY_REFRESH_TOKEN_KEY) || localStorage.getItem("refresh_token");
+                    savedRefreshToken = localStorage.getItem("refresh_token");
                     if (savedRefreshToken) {
                         localStorage.setItem(REFRESH_TOKEN_KEY, savedRefreshToken);
                     }
@@ -194,7 +189,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
                 // Clean up any legacy user data stored in localStorage
                 try {
-                    localStorage.removeItem("indieg_auth_user");
                     localStorage.removeItem("ludon_auth_user");
                     localStorage.removeItem("user_custom_avatar");
                 } catch {
@@ -335,13 +329,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             }
             // Ensure no user account information is stored in localStorage
             localStorage.removeItem("ludon_auth_user");
-            localStorage.removeItem("indieg_auth_user");
             localStorage.removeItem("user_custom_avatar");
             localStorage.removeItem("profile_hidden_sections_me");
 
             // Dispatch global event for other stores to reset prior state
             window.dispatchEvent(new CustomEvent("ludon:auth-cleared"));
-            window.dispatchEvent(new CustomEvent("indieg:auth-cleared"));
         }
 
         isInitialized = true;
@@ -373,16 +365,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (typeof window !== "undefined") {
             try {
                 localStorage.removeItem(ACCESS_TOKEN_KEY);
-                localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
                 localStorage.removeItem("access_token");
                 localStorage.removeItem(REFRESH_TOKEN_KEY);
-                localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
                 localStorage.removeItem("refresh_token");
                 localStorage.removeItem("ludon_auth_user");
-                localStorage.removeItem("indieg_auth_user");
                 localStorage.removeItem("user_custom_avatar");
                 localStorage.removeItem("ludon_recent_communities");
-                localStorage.removeItem("indieg_recent_communities");
                 localStorage.removeItem("gamerhub_recent_searches");
 
                 // Remove all user-scoped keys (prefixed session/profile/draft data)
@@ -394,8 +382,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                         k.startsWith("profile_equipped_badge_") ||
                         k.startsWith("ludon-") ||
                         k.startsWith("ludon_") ||
-                        k.startsWith("indieg-") ||
-                        k.startsWith("indieg_") ||
                         k.startsWith("draft_") ||
                         k.startsWith("user_") ||
                         k === "gamerhub_recent_searches" ||
@@ -412,14 +398,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
             try {
                 sessionStorage.removeItem("ludon_session_expired");
-                sessionStorage.removeItem("indieg_session_expired");
             } catch {
                 // Ignore storage errors
             }
 
             // 3. Dispatch global event for other stores to clean up in-memory data
             window.dispatchEvent(new CustomEvent("ludon:auth-cleared"));
-            window.dispatchEvent(new CustomEvent("indieg:auth-cleared"));
         }
 
         isInitialized = false;

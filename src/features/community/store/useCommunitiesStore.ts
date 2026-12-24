@@ -313,5 +313,4 @@ if (typeof window !== "undefined") {
         });
     };
     window.addEventListener("ludon:auth-cleared", handleAuthCleared);
-    window.addEventListener("indieg:auth-cleared", handleAuthCleared);
 }

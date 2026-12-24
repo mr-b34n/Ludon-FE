@@ -95,5 +95,4 @@ if (typeof window !== "undefined") {
         usePostsStore.setState({ posts: [], overrides: {} });
     };
     window.addEventListener("ludon:auth-cleared", handleAuthCleared);
-    window.addEventListener("indieg:auth-cleared", handleAuthCleared);
 }

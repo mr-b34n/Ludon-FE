@@ -25,7 +25,6 @@ function getStoredRefreshToken(): string | null {
     if (typeof window === "undefined") return null;
     return (
         localStorage.getItem("ludon_refresh_token") ||
-        localStorage.getItem("indieg_refresh_token") ||
         localStorage.getItem("refresh_token")
     );
 }
@@ -55,14 +54,12 @@ export const authApi = {
             explicitRefreshToken ||
             (typeof window !== "undefined"
                 ? localStorage.getItem("ludon_refresh_token") ||
-                  localStorage.getItem("indieg_refresh_token") ||
                   localStorage.getItem("refresh_token")
                 : null);
         const savedAccessToken =
             explicitAccessToken ||
             (typeof window !== "undefined"
                 ? localStorage.getItem("ludon_access_token") ||
-                  localStorage.getItem("indieg_access_token") ||
                   localStorage.getItem("access_token")
                 : null);
 

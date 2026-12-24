@@ -135,5 +135,4 @@ if (typeof window !== "undefined") {
         useFeedNavigationStore.setState({ focusedPostId: null, postIds: [] });
     };
     window.addEventListener("ludon:auth-cleared", handleAuthCleared);
-    window.addEventListener("indieg:auth-cleared", handleAuthCleared);
 }

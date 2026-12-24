@@ -6,7 +6,7 @@ import { test, expect, type Browser, type BrowserContext, type Page } from '@pla
  * ============================================================================
  * Kiểm thử đa luồng (Multi-threading / High-Concurrency) mô phỏng nhiều nhân cách người dùng:
  * 
- * 1. Alex "Vanguard" Chen (Creator / Admin)      - admin@indieg.gg
+ * 1. Alex "Vanguard" Chen (Creator / Admin)      - admin@ludon.games
  * 2. Walter White (Analytical Min-Maxer)        - heisenberg@albuquerque.net
  * 3. Peter Griffin (Casual Gamer & Memer)       - peter.griffin@quahog.gg
  * 4. Geralt of Rivia (RPG Veteran & Tactician)  - geralt@kaermorhen.org
@@ -36,7 +36,7 @@ const PERSONAS: Record<string, PersonaConfig> = {
     id: 'alex',
     name: 'Alex "Vanguard" Chen',
     role: 'Tech Reviewer & Creator',
-    email: 'admin@indieg.gg',
+    email: 'admin@ludon.games',
     icon: '⚡',
     color: '\x1b[36m', // Cyan
   },
