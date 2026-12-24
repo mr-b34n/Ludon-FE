@@ -4,6 +4,7 @@ export const QUERY_KEYS = {
     // Auth & Users
     myProfile: ["profiles", "me"] as const,
     profileByUsername: (username: string) => ["profiles", "username", username] as const,
+    profilePassport: (id: string) => ["profiles", "passport", id] as const,
     profilesList: (params?: Record<string, unknown>) => ["profiles", "list", params || {}] as const,
     checkUsername: (username: string) => ["profiles", "check-username", username] as const,
     userSessions: ["users", "sessions"] as const,

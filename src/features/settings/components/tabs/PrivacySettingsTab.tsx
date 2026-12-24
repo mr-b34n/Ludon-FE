@@ -5,6 +5,7 @@ import {
     UserCheck,
     Chat as MessageSquare,
     At as AtSign,
+    LinkSimple,
 } from '@phosphor-icons/react';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 import {
@@ -25,6 +26,7 @@ interface PrivacySettings {
     onlineStatus: boolean;
     allowMessages?: boolean;
     allowMentions?: boolean;
+    showSteamProfileLink?: boolean;
 }
 
 interface PrivacySettingsTabProps {
@@ -160,6 +162,23 @@ export function PrivacySettingsTab({
                                 onUpdatePrivacy({ ...privacy, allowMentions: checked })
                             }
                             aria-label={t('settings.privacy.allowMentions', { defaultValue: 'Cho phép nhắc tên (@Mentions)' })}
+                        />
+                    }
+                />
+
+                <SettingRow
+                    title={t('settings.privacy.showSteamProfileLink', { defaultValue: 'Hiển thị liên kết hồ sơ Steam công khai' })}
+                    description={t('settings.privacy.showSteamProfileLinkDesc', { defaultValue: 'Cho phép người xem hồ sơ mở trang Steam của bạn từ thẻ Gamer Passport' })}
+                    icon={<LinkSimple weight="bold" className="size-4.5" />}
+                    iconClassName="bg-primary/15 text-primary shadow-xs"
+                    className="bg-surface-inner shadow-sm"
+                    control={
+                        <Switch
+                            checked={privacy.showSteamProfileLink ?? false}
+                            onCheckedChange={(checked) =>
+                                onUpdatePrivacy({ ...privacy, showSteamProfileLink: checked })
+                            }
+                            aria-label={t('settings.privacy.showSteamProfileLink', { defaultValue: 'Hiển thị liên kết hồ sơ Steam công khai' })}
                         />
                     }
                 />

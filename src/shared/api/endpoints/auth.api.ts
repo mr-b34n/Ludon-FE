@@ -11,6 +11,7 @@ import type {
     ChangeEmailDto,
     ChangePasswordDto,
     CheckUsernameResponseDto,
+    ProfilePassportDto,
     SteamInitLinkDto,
     SteamInitLinkResponseDto,
     SteamStatusResponseDto,
@@ -270,6 +271,14 @@ export const profilesApi = {
             method: "GET",
             params: { username },
         }),
+
+    getPassport: (userIdOrUsername: string): Promise<ProfilePassportDto> => {
+        const clean = userIdOrUsername.trim();
+        const path = clean.startsWith("@")
+            ? `/profiles/@${encodeURIComponent(clean.slice(1))}/passport`
+            : `/profiles/${encodeURIComponent(clean)}/passport`;
+        return apiRequest<ProfilePassportDto>(path, { method: "GET" });
+    },
 };
 
 // =========================================================================

@@ -112,6 +112,8 @@ export const en_settings = {
             allowMessagesDesc: "Allow other members to send you private direct messages",
             allowMentions: "Allow mentions (@Mentions)",
             allowMentionsDesc: "Allow others to tag your account in posts and discussions",
+            showSteamProfileLink: "Show public Steam profile link",
+            showSteamProfileLinkDesc: "Allow visitors to open your Steam profile from your Gamer Passport card",
             gameLibraryVisibility: "Show Game Library & Achievements",
             gameLibraryVisibilityDesc: "Permission to view your badges and selected games"
         },

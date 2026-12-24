@@ -37,6 +37,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
     useMyProfileQuery,
     useUserProfileQuery,
+    useProfilePassportQuery,
     useUpdateProfileMutation,
     usePostsQuery,
     useCommunitiesQuery,
@@ -782,6 +783,11 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const effectiveSteamStatus = isOwnProfile ? mySteamStatus : otherSteamStatus;
     const isSteamStatusLoading = isOwnProfile ? isMySteamStatusLoading : isOtherSteamStatusLoading;
 
+    const { data: profilePassport, isLoading: isPassportLoading } = useProfilePassportQuery(
+        rawTargetUserId,
+        Boolean(rawTargetUserId && isUuid(rawTargetUserId))
+    );
+
     const { isLinking: isSteamLinking, startSteamLink } = useSteamLinkAction();
     const refreshSteamMutation = useRefreshSteamStatusMutation();
 
@@ -931,6 +937,12 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     onGearChange={handleGearChange}
                     onGearRemove={handleGearRemove}
                     onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
+                    passport={profilePassport}
+                    isPassportLoading={isPassportLoading}
+                    isSteamLinking={isSteamLinking}
+                    isSteamRefreshing={isOwnProfile ? refreshSteamMutation.isPending : false}
+                    onLinkSteam={isOwnProfile ? handleLinkSteamFromProfile : undefined}
+                    onRefreshSteam={isOwnProfile ? handleRefreshSteam : undefined}
                     t={t}
                 />
 

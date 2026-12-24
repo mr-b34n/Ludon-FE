@@ -1,10 +1,12 @@
 import { AppIcon } from "@/shared/components/ui/Icon";
 import { User, Eye, EyeSlash } from "@phosphor-icons/react";
 import type { ProfileIdentity } from "../types";
+import type { ProfilePassportDto } from "@/shared/api/types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 import { BioEditor, BioRenderer, isBioEmpty, parseBio } from "../bio";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
 import { BattlestationLoadoutCard } from "./BattlestationLoadoutCard";
+import { GamerPassportCard } from "./passport/GamerPassportCard";
 
 function extractPlainBioText(rawBio?: string | null): string {
     if (!rawBio || typeof rawBio !== "string") return "";
@@ -27,6 +29,12 @@ interface ProfileIdentityRailProps {
     onGearChange: (key: string, value: string) => void;
     onGearRemove: (key: string) => void;
     onIdentityChange: (next: Partial<ProfileIdentity>) => void;
+    passport?: ProfilePassportDto | null;
+    isPassportLoading?: boolean;
+    isSteamLinking?: boolean;
+    isSteamRefreshing?: boolean;
+    onLinkSteam?: () => void;
+    onRefreshSteam?: () => void;
     t: TranslateFn;
 }
 
@@ -42,6 +50,12 @@ export const ProfileIdentityRail = ({
     onGearChange,
     onGearRemove,
     onIdentityChange,
+    passport,
+    isPassportLoading,
+    isSteamLinking,
+    isSteamRefreshing,
+    onLinkSteam,
+    onRefreshSteam,
     t,
 }: ProfileIdentityRailProps) => {
     const hasFilledGear = Object.values(gearData).some((val) => typeof val === "string" && val.trim().length > 0);
@@ -88,6 +102,17 @@ export const ProfileIdentityRail = ({
 
     return (
         <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-3">
+            <GamerPassportCard
+                passport={passport}
+                isLoading={isPassportLoading}
+                isOwnProfile={isOwnProfile}
+                isLinking={isSteamLinking}
+                isRefreshing={isSteamRefreshing}
+                onLinkSteam={onLinkSteam}
+                onRefreshSteam={onRefreshSteam}
+                t={t}
+            />
+
             {/* Bio Card */}
             {showBio && (
                 <div className={`bg-surface rounded-2xl p-5 flex flex-col gap-3 transition-all ${cardHiddenClass("playerIdentity")}`}>

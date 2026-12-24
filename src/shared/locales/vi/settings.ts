@@ -112,6 +112,8 @@ export const vi_settings = {
             allowMessagesDesc: "Cho phép các thành viên khác gửi tin nhắn riêng cho bạn",
             allowMentions: "Cho phép nhắc tên (@Mentions)",
             allowMentionsDesc: "Cho phép người khác gắn thẻ tài khoản của bạn trong bài viết và thảo luận",
+            showSteamProfileLink: "Hiển thị liên kết hồ sơ Steam công khai",
+            showSteamProfileLinkDesc: "Cho phép người xem hồ sơ mở trang Steam của bạn từ thẻ Gamer Passport",
             gameLibraryVisibility: "Hiển thị Tủ game & Thành tích",
             gameLibraryVisibilityDesc: "Quyền xem huy hiệu và tựa game đã chọn"
         },

@@ -382,5 +382,24 @@ export const en_profile = {
             privateStep2: "Set \"Game details\" to Public in your Steam Privacy Settings, then click Retry.",
             retryLoadBtn: "Retry"
         },
+        passport: {
+            title: "Gamer Passport",
+            verifiedSteam: "Verified Steam",
+            openSteamProfile: "Open Steam profile",
+            linkCtaTitle: "Activate your Gamer Passport",
+            linkCtaDesc: "Link your Steam account to showcase playtime, owned games, and Steam achievements.",
+            linkCtaButton: "Link Steam",
+            privateNotice: "This Steam library is private, empty, or temporarily unavailable.",
+            refreshAria: "Refresh Steam data",
+            hoursLabel: "Total Hours",
+            gamesLabel: "Owned Games",
+            achievementsLabel: "Steam Achievements",
+            recent2wLabel: "Last 2 Weeks",
+            perfectCount: "{count} 100%",
+            recentlyPlayedTitle: "Recently Played",
+            topAchievementsTitle: "Top Steam Achievements",
+            hoursShort2w: "{hours}h / 2w",
+            noAchievementsTracked: "No tracked games"
+        },
     },
 };

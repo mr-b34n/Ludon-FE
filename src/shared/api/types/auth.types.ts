@@ -153,6 +153,7 @@ export interface UserSettingsPrivacyDto {
     onlineStatus?: boolean;
     allowMessages?: boolean;
     allowMentions?: boolean;
+    showSteamProfileLink?: boolean;
 }
 
 export interface UserSettingsContentDto {
@@ -233,3 +234,42 @@ export type SteamStatusResponseDto =
           isPrivateOrEmpty: boolean;
           games: SteamOwnedGameDto[];
       };
+
+export interface PassportStatsDto {
+    totalGames: number;
+    totalHours: number;
+    hours2Weeks: number;
+    totalAchievementsUnlocked: number;
+    totalAchievementsTracked: number;
+    achievementCompletionPct: number | null;
+    perfectGamesCount: number;
+}
+
+export interface PassportGameItemDto {
+    appid: number;
+    name: string;
+    playtimeHours: number;
+    playtime2WeeksHours: number | null;
+    logoUrl: string;
+    iconUrl: string | null;
+    achievements: number | null;
+    totalAchievements: number | null;
+}
+
+export interface PassportSteamIdentityDto {
+    displayName: string | null;
+    avatarUrl: string | null;
+    profileUrl: string | null;
+    linkedAt: string;
+}
+
+export interface ProfilePassportDto {
+    userId: string;
+    linked: boolean;
+    isPrivateOrEmpty: boolean;
+    steam: PassportSteamIdentityDto | null;
+    stats: PassportStatsDto | null;
+    recentlyPlayed: PassportGameItemDto[];
+    topGames: PassportGameItemDto[];
+    topAchievementGames: PassportGameItemDto[];
+}

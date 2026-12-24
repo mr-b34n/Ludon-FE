@@ -382,5 +382,24 @@ export const vi_profile = {
             privateStep2: "Hãy chuyển mục \"Chi tiết trò chơi\" (Game details) trong Cài đặt quyền riêng tư Steam sang Công khai rồi nhấn Thử tải lại.",
             retryLoadBtn: "Thử tải lại"
         },
+        passport: {
+            title: "Gamer Passport",
+            verifiedSteam: "Steam đã xác minh",
+            openSteamProfile: "Mở hồ sơ Steam",
+            linkCtaTitle: "Kích hoạt Gamer Passport",
+            linkCtaDesc: "Liên kết tài khoản Steam để hiển thị giờ chơi, số game sở hữu và thành tựu Steam.",
+            linkCtaButton: "Liên kết Steam",
+            privateNotice: "Thư viện Steam này đang ở chế độ riêng tư, trống hoặc tạm thời không khả dụng.",
+            refreshAria: "Làm mới dữ liệu Steam",
+            hoursLabel: "Tổng giờ chơi",
+            gamesLabel: "Game sở hữu",
+            achievementsLabel: "Thành tựu Steam",
+            recent2wLabel: "2 tuần qua",
+            perfectCount: "{count} game 100%",
+            recentlyPlayedTitle: "Chơi gần đây",
+            topAchievementsTitle: "Thành tựu Steam nổi bật",
+            hoursShort2w: "{hours}h / 2 tuần",
+            noAchievementsTracked: "Chưa có dữ liệu"
+        },
     },
 };
