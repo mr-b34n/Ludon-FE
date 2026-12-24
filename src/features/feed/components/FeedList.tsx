@@ -12,7 +12,7 @@ import { useCommunitiesStore } from "@/features/community";
 import { CreatePostBox, type CreatePostPayload } from "./CreatePostBox";
 import { type PostDataWithSettings } from "../types";
 import { useInfinitePostsQuery, useCreatePostMutation } from "@/shared/api/useQueries";
-import { mapPostDtoToPostData, extractPostList, postsApi } from "@/shared/api";
+import { mapPostDtoToPostData, extractPostList } from "@/shared/api";
 import { toast } from "@/shared/store/useToastStore";
 
 function getPostScoreWeight(post: PostData): number {
@@ -67,7 +67,6 @@ export const FeedList = () => {
     const deletePost = usePostsStore((state) => state.deletePost);
 
     const communities = useCommunitiesStore((state) => state.communities);
-    const getCommunityById = useCommunitiesStore((state) => state.getCommunityById);
 
     const { joinedCommunities } = useMemo(() => {
         const joined = communities.filter((c) => c.joined || c.isJoined);
@@ -87,12 +86,13 @@ export const FeedList = () => {
         setDeletedIds((prev) => new Set(prev).add(String(id)));
     }, [deletePost]);
 
-    const handleCreatePost = useCallback(async ({ type = "standard", title, content, linkUrl, poll, attachments, privacy, tags, allowComments, pinned, isSpoiler, isNsfw, communityId }: CreatePostPayload) => {
+    const handleCreatePost = useCallback(async ({ type = "standard", title, content, linkUrl, poll, attachments, tags, allowComments, pinned, isSpoiler, isNsfw, communityId }: CreatePostPayload) => {
         setSubmitError(null);
         try {
+            if (!communityId) {
+                throw new Error(t('feed.postSubmitError'));
+            }
             const { images } = await prepareAttachmentsForSave(attachments);
-            const community = communityId ? getCommunityById(communityId) : undefined;
-            const currentUser = useAuthStore.getState().user;
 
             const baseTags = Array.isArray(tags) ? [...tags] : [];
             const hasSpoilerTag = baseTags.some((tag) => tag.toLowerCase() === "spoiler");
@@ -103,95 +103,32 @@ export const FeedList = () => {
                 ...(isNsfw && !hasNsfwTag ? ["nsfw"] : []),
             ];
 
-            const newPost: PostDataWithSettings = {
-                id: Date.now(),
+            const created = await createPostMutation.mutateAsync({
+                communityId: String(communityId),
                 type,
-                author: currentAuthor,
-                authorAvatar: currentUser?.avatarUrl || currentUser?.avatar_url || "",
-                community: community ? {
-                    id: community.id,
-                    name: community.name,
-                    logo: community.logo,
-                    backdrop: community.backdrop,
-                } : undefined,
-                communityId,
-                communityName: community?.name,
-                gameTag: community?.name ?? "General",
-                timeAgo: t('feed.justNow'),
-                title: title || content.slice(0, 80) + (content.length > 80 ? "..." : ""),
+                title: title || undefined,
                 content,
-                linkUrl: type === "link" ? linkUrl : null,
-                poll:
-                    type === "poll" && poll
-                        ? {
-                              allowMultiple: Boolean(poll.allowMultiple),
-                              expiresAt:
-                                  typeof poll.durationHours === "number"
-                                      ? new Date(Date.now() + poll.durationHours * 3600_000).toISOString()
-                                      : null,
-                              isExpired: false,
-                              totalVoters: 0,
-                              userVotedOptionIds: [],
-                              options: poll.options.map((label, idx) => ({
-                                  id: `tmp-${idx}`,
-                                  label,
-                                  position: idx,
-                                  votesCount: 0,
-                              })),
-                          }
-                        : null,
+                ...(type === "link" && linkUrl ? { linkUrl } : {}),
+                ...(type === "poll" && poll ? { poll } : {}),
                 images: images.length > 0 ? images : undefined,
                 tags: finalTags,
-                likes: 0,
-                upvotes: 0,
-                downvotes: 0,
-                score: 0,
-                comments: 0,
-                privacy,
                 allowComments,
-                pinned,
-                isSpoiler,
-                isNsfw,
-            };
-
-            // Post via TanStack Mutation to backend if communityId is available
-            if (communityId) {
-                const created = await createPostMutation.mutateAsync({
-                    communityId: String(communityId),
-                    type,
-                    title: title || undefined,
-                    content,
-                    ...(type === "link" && linkUrl ? { linkUrl } : {}),
-                    ...(type === "poll" && poll ? { poll } : {}),
-                    images: images.length > 0 ? images : undefined,
-                    tags: finalTags,
-                    allowComments,
-                });
-                if (created) {
-                    if (pinned) {
-                        try {
-                            await postsApi.pinPost(created.id);
-                        } catch {
-                            // Ignore pin failure if user lacks permission
-                        }
-                    }
-                    addPost({
-                        ...mapPostDtoToPostData(created),
-                        pinned: pinned ? true : created.pinned,
-                        communityId: created.communityId ?? communityId,
-                    } as PostDataWithSettings);
-                    return;
-                }
+                ...(pinned ? { pinned: true } : {}),
+            });
+            if (!created) {
+                throw new Error(t('feed.postSubmitError'));
             }
-
-            addPost(newPost);
+            addPost({
+                ...mapPostDtoToPostData(created),
+                communityId: created.communityId ?? communityId,
+            } as PostDataWithSettings);
         } catch (err) {
             const msg = err instanceof Error && err.message ? err.message : t('feed.postSubmitError');
             setSubmitError(msg);
             toast.error(msg);
             throw err;
         }
-    }, [addPost, createPostMutation, currentAuthor, getCommunityById, t]);
+    }, [addPost, createPostMutation, t]);
 
     const handleEditPost = useCallback((id: string | number, data: Partial<PostData>) => {
         updatePost(id, {

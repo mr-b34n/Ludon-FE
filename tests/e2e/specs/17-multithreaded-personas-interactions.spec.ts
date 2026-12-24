@@ -168,7 +168,7 @@ test.describe('⚡ MULTI-THREADED TESTING: POST / COMMENT / VOTE ĐA NHÂN CÁCH
       await page.waitForTimeout(200);
 
       // Điền tiêu đề & nội dung
-      const titleInput = modal.locator('input[placeholder*="tiêu đề"], input[placeholder*="title"], input[placeholder*="Tiêu đề"]').first();
+      const titleInput = modal.locator('textarea[placeholder*="tiêu đề"], textarea[placeholder*="title"], textarea[placeholder*="Tiêu đề"], input[placeholder*="tiêu đề"], input[placeholder*="title"], input[placeholder*="Tiêu đề"]').first();
       await titleInput.fill(title);
 
       const editor = modal.locator('.rich-text-editor-canvas').first();

@@ -98,5 +98,10 @@ describe("CreatePostModal unified composer rendering", () => {
         expect(tabCount).toBe(2);
         expect(html).not.toContain('type="url"');
         expect(html).toContain("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+        expect(html).toContain('role="dialog"');
+        expect(html).toContain('aria-modal="true"');
+        expect(html).toContain("aria-labelledby=");
+        expect(html).toContain('aria-haspopup="listbox"');
+        expect(html).toContain('aria-expanded="false"');
     });
 });

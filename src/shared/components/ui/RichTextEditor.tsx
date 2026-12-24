@@ -8,6 +8,161 @@ import { RichTextToolbar } from "./RichTextToolbar";
 import { escapeHtml, sanitizeUrl } from "@/shared/utils/sanitizeHtml";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 
+const BLOCK_CHILD_TAGS = new Set(["P", "DIV", "H1", "H2", "H3", "UL", "OL"]);
+
+function findClosestAncestor(
+    editor: HTMLElement,
+    node: Node | null,
+    tags: readonly string[]
+): HTMLElement | null {
+    let cur = node;
+    while (cur && cur !== editor) {
+        if (cur.nodeType === Node.ELEMENT_NODE && tags.includes((cur as HTMLElement).tagName.toLowerCase())) {
+            return cur as HTMLElement;
+        }
+        cur = cur.parentNode;
+    }
+    return null;
+}
+
+function directChildContaining(parent: Node, target: Node | null): Node | null {
+    let cur = target;
+    while (cur && cur.parentNode !== parent) {
+        cur = cur.parentNode;
+    }
+    return cur?.parentNode === parent ? cur : null;
+}
+
+/**
+ * Unwraps the selected line(s) out of a blockquote because execCommand("formatBlock", "<p>")
+ * nests <p> inside <blockquote> in Chromium/Firefox instead of exiting it.
+ */
+function unwrapSelectionFromBlockquote(editor: HTMLElement, selection: Selection): boolean {
+    if (selection.rangeCount === 0) return false;
+    const range = selection.getRangeAt(0);
+    const bq = findClosestAncestor(editor, range.commonAncestorContainer, ["blockquote"]);
+    if (!bq) return false;
+
+    const savedStart = { node: range.startContainer, offset: range.startOffset };
+    const savedEnd = { node: range.endContainer, offset: range.endOffset };
+    const children: Node[] = Array.from(bq.childNodes);
+    const hasBlockChildren = children.some(
+        (n) => n.nodeType === Node.ELEMENT_NODE && BLOCK_CHILD_TAGS.has((n as HTMLElement).tagName)
+    );
+
+    if (!hasBlockChildren) {
+        const p = document.createElement("p");
+        children.forEach((child) => p.appendChild(child));
+        if (p.childNodes.length === 0) p.appendChild(document.createElement("br"));
+        bq.replaceWith(p);
+        try {
+            const nextRange = document.createRange();
+            nextRange.setStart(savedStart.node, savedStart.offset);
+            nextRange.setEnd(savedEnd.node, savedEnd.offset);
+            selection.removeAllRanges();
+            selection.addRange(nextRange);
+        } catch {
+            const nextRange = document.createRange();
+            nextRange.setStart(p, 0);
+            nextRange.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(nextRange);
+        }
+        return true;
+    }
+
+    const startChild = directChildContaining(bq, range.startContainer);
+    const endChild = directChildContaining(bq, range.endContainer);
+    const startIdx = startChild ? children.indexOf(startChild) : 0;
+    const endIdx = endChild ? children.indexOf(endChild) : startIdx;
+    const lo = Math.max(0, Math.min(startIdx, endIdx));
+    const hi = Math.max(lo, Math.max(startIdx, endIdx));
+
+    const beforeNodes = children.slice(0, lo);
+    const targetNodes = children.slice(lo, hi + 1);
+    const afterNodes = children.slice(hi + 1);
+
+    const frag = document.createDocumentFragment();
+    const appendQuoteChunk = (nodes: Node[]) => {
+        const meaningful = nodes.filter(
+            (n) => !(n.nodeType === Node.TEXT_NODE && (n.textContent ?? "") === "")
+        );
+        if (meaningful.length === 0) return;
+        const chunkBq = document.createElement("blockquote");
+        meaningful.forEach((n) => chunkBq.appendChild(n));
+        frag.appendChild(chunkBq);
+    };
+
+    appendQuoteChunk(beforeNodes);
+
+    const insertedTargets: Node[] = [];
+    for (const node of targetNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE && BLOCK_CHILD_TAGS.has((node as HTMLElement).tagName)) {
+            frag.appendChild(node);
+            insertedTargets.push(node);
+        } else {
+            const p = document.createElement("p");
+            p.appendChild(node);
+            frag.appendChild(p);
+            insertedTargets.push(p);
+        }
+    }
+
+    appendQuoteChunk(afterNodes);
+    bq.replaceWith(frag);
+
+    try {
+        const nextRange = document.createRange();
+        nextRange.setStart(savedStart.node, savedStart.offset);
+        nextRange.setEnd(savedEnd.node, savedEnd.offset);
+        selection.removeAllRanges();
+        selection.addRange(nextRange);
+    } catch {
+        const fallback = insertedTargets[0];
+        if (fallback) {
+            const nextRange = document.createRange();
+            nextRange.setStart(fallback, 0);
+            nextRange.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(nextRange);
+        }
+    }
+    return true;
+}
+
+function unwrapInlineCode(editor: HTMLElement, selection: Selection): boolean {
+    if (selection.rangeCount === 0) return false;
+    const codeEl = findClosestAncestor(editor, selection.anchorNode, ["code"]);
+    if (!codeEl) return false;
+
+    const range = document.createRange();
+    const parent = codeEl.parentNode;
+    if (!parent) return false;
+
+    const lastChild = codeEl.lastChild;
+    while (codeEl.firstChild) {
+        parent.insertBefore(codeEl.firstChild, codeEl);
+    }
+    parent.removeChild(codeEl);
+
+    if (lastChild) {
+        range.setStartAfter(lastChild);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+    return true;
+}
+
+function isCurrentBlockEmpty(bq: HTMLElement, selection: Selection): boolean {
+    const child = directChildContaining(bq, selection.anchorNode);
+    if (!child) return (bq.textContent ?? "").trim() === "";
+    if (child.nodeType === Node.ELEMENT_NODE && BLOCK_CHILD_TAGS.has((child as HTMLElement).tagName)) {
+        return (child.textContent ?? "").trim() === "";
+    }
+    return (child.textContent ?? "").trim() === "";
+}
+
 export interface RichTextEditorProps {
     value: string;
     onChange: (value: string) => void;
@@ -17,6 +172,7 @@ export interface RichTextEditorProps {
     minHeight?: string;
     className?: string;
     variant?: "default" | "seamless";
+    showToolbar?: boolean;
 }
 
 export const RichTextEditor = ({
@@ -28,6 +184,7 @@ export const RichTextEditor = ({
     minHeight = "200px",
     className = "",
     variant = "default",
+    showToolbar = true,
 }: RichTextEditorProps) => {
     const { t } = useTranslation();
     const effectivePlaceholder = placeholder ?? t("editor.placeholder");
@@ -42,7 +199,7 @@ export const RichTextEditor = ({
     const [isUl, setIsUl] = useState(false);
     const [isOl, setIsOl] = useState(false);
     const [currentBlock, setCurrentBlock] = useState<string>("p");
-    const [showHeadingMenu, setShowHeadingMenu] = useState(false);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
 
     // @mention autocomplete state
     const [mentionQuery, setMentionQuery] = useState<string | null>(null);
@@ -59,8 +216,8 @@ export const RichTextEditor = ({
 
     useRegisterOverlay({
         id: "rich-text-heading-menu",
-        isOpen: showHeadingMenu,
-        onClose: () => setShowHeadingMenu(false),
+        isOpen: showMoreMenu,
+        onClose: () => setShowMoreMenu(false),
         priority: 120,
     });
 
@@ -224,6 +381,22 @@ export const RichTextEditor = ({
                 return;
             }
         }
+
+        // Exit blockquote on Enter when the current quote line is empty
+        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && editorRef.current) {
+            const selection = window.getSelection();
+            if (selection && selection.isCollapsed && selection.rangeCount > 0) {
+                const bq = findClosestAncestor(editorRef.current, selection.anchorNode, ["blockquote"]);
+                if (bq && isCurrentBlockEmpty(bq, selection)) {
+                    e.preventDefault();
+                    unwrapSelectionFromBlockquote(editorRef.current, selection);
+                    setCurrentBlock("p");
+                    handleInput();
+                    return;
+                }
+            }
+        }
+
         onKeyDown?.(e);
     };
 
@@ -234,19 +407,68 @@ export const RichTextEditor = ({
         handleInput();
     };
 
-    const formatBlock = (tag: "p" | "h1" | "h2" | "h3" | "blockquote") => {
+    const formatBlock = (tag: "p" | "h2" | "h3" | "blockquote") => {
         if (!editorRef.current) return;
         editorRef.current.focus();
+
+        if (tag === "p") {
+            const selection = window.getSelection();
+            const unwrappedBq = selection ? unwrapSelectionFromBlockquote(editorRef.current, selection) : false;
+            if (!unwrappedBq) {
+                document.execCommand("formatBlock", false, "<p>");
+                // Fallback if browser kept the heading element after formatBlock
+                const curSelection = window.getSelection();
+                const heading = curSelection
+                    ? findClosestAncestor(editorRef.current, curSelection.anchorNode, ["h1", "h2", "h3"])
+                    : null;
+                if (heading) {
+                    const p = document.createElement("p");
+                    while (heading.firstChild) p.appendChild(heading.firstChild);
+                    if (p.childNodes.length === 0) p.appendChild(document.createElement("br"));
+                    heading.replaceWith(p);
+                    const nextRange = document.createRange();
+                    nextRange.setStart(p, 0);
+                    nextRange.collapse(true);
+                    curSelection?.removeAllRanges();
+                    curSelection?.addRange(nextRange);
+                }
+            }
+            setCurrentBlock("p");
+            setShowMoreMenu(false);
+            handleInput();
+            return;
+        }
+
         document.execCommand("formatBlock", false, `<${tag}>`);
         setCurrentBlock(tag);
-        setShowHeadingMenu(false);
+        setShowMoreMenu(false);
         handleInput();
     };
 
-    const handleInsertLink = () => {
-        const url = window.prompt(t("editor.enterUrlPrompt"), "https://");
-        const safeUrl = sanitizeUrl(url, false);
+    const handleClearFormatting = () => {
+        if (!editorRef.current) return;
+        editorRef.current.focus();
+        document.execCommand("removeFormat", false);
+        const selection = window.getSelection();
+        if (selection) {
+            unwrapInlineCode(editorRef.current, selection);
+        }
+        formatBlock("p");
+    };
+
+    // Smart paste: pasting a single URL over selected text turns it into a link without a prompt dialog
+    const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+        const selection = window.getSelection();
+        if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+
+        const text = e.clipboardData.getData("text/plain").trim();
+        if (!text || /\s/.test(text) || !/^(https?:\/\/|www\.)/i.test(text)) return;
+
+        const candidate = /^www\./i.test(text) ? `https://${text}` : text;
+        const safeUrl = sanitizeUrl(candidate, false);
         if (!safeUrl) return;
+
+        e.preventDefault();
         execCommand("createLink", safeUrl);
     };
 
@@ -267,29 +489,31 @@ export const RichTextEditor = ({
 
     return (
         <div
-            className={`rich-text-editor-container flex flex-col w-full ${
+            className={`group/editor rich-text-editor-container flex flex-col w-full ${
                 isSeamless
                     ? "bg-transparent"
-                    : "rounded-xl border border-border/70 bg-[#121622]/40 focus-within:border-primary/50 overflow-hidden"
+                    : "rounded-xl border border-border/70 bg-surface-hover/30 focus-within:border-primary/50 overflow-hidden"
             } transition-colors ${className}`}
         >
-            <RichTextToolbar
-                isSeamless={isSeamless}
-                currentBlock={currentBlock}
-                showHeadingMenu={showHeadingMenu}
-                isBold={isBold}
-                isItalic={isItalic}
-                isStrike={isStrike}
-                isUl={isUl}
-                isOl={isOl}
-                onToggleHeadingMenu={() => setShowHeadingMenu((prev) => !prev)}
-                onCloseHeadingMenu={() => setShowHeadingMenu(false)}
-                onFormatBlock={formatBlock}
-                onExecCommand={execCommand}
-                onInsertCode={handleInsertCode}
-                onInsertLink={handleInsertLink}
-                onAddImage={onAddImage}
-            />
+            {showToolbar && (
+                <RichTextToolbar
+                    isSeamless={isSeamless}
+                    currentBlock={currentBlock}
+                    showMoreMenu={showMoreMenu}
+                    isBold={isBold}
+                    isItalic={isItalic}
+                    isStrike={isStrike}
+                    isUl={isUl}
+                    isOl={isOl}
+                    onToggleMoreMenu={() => setShowMoreMenu((prev) => !prev)}
+                    onCloseMoreMenu={() => setShowMoreMenu(false)}
+                    onFormatBlock={formatBlock}
+                    onExecCommand={execCommand}
+                    onInsertCode={handleInsertCode}
+                    onClearFormatting={handleClearFormatting}
+                    onAddImage={onAddImage}
+                />
+            )}
 
             {/* ================= 2. DIRECT IN-PLACE WYSIWYG CANVAS ================= */}
             <div className="relative flex-1 flex flex-col">
@@ -310,6 +534,7 @@ export const RichTextEditor = ({
                     autoCorrect="off"
                     autoCapitalize="off"
                     onInput={handleInput}
+                    onPaste={handlePaste}
                     onKeyUp={() => {
                         updateActiveFormats();
                         detectMentionAtCaret();
@@ -331,7 +556,7 @@ export const RichTextEditor = ({
                         bg-transparent
                         focus:outline-none
                         text-text leading-relaxed select-text
-                        empty:before:content-[attr(data-placeholder)] empty:before:text-text-faint/40 empty:before:pointer-events-none empty:before:italic
+                        empty:before:content-[attr(data-placeholder)] empty:before:text-text-faint/65 empty:before:pointer-events-none
                         [&_h1]:text-2xl [&_h1]:font-black [&_h1]:text-text [&_h1]:my-2
                         [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-text [&_h2]:my-1.5
                         [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-text [&_h3]:my-1
@@ -339,7 +564,7 @@ export const RichTextEditor = ({
                         [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2 [&_ul]:space-y-1
                         [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2 [&_ol]:space-y-1
                         [&_li]:pl-1
-                        [&_code]:font-mono [&_code]:bg-white/[0.06] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-primary [&_code]:text-xs
+                        [&_code]:font-mono [&_code]:bg-surface-hover [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-primary [&_code]:text-xs
                         [&_a]:text-primary [&_a]:underline [&_a]:hover:text-primary-hover
                         [&_p]:my-1.5
                     `}

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
+import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import {
     TextB as faBold,
@@ -9,272 +9,231 @@ import {
     ListBullets as faListUl,
     ListNumbers as faListOl,
     Quotes as faQuoteLeft,
-    Link as faLink,
     Image as faImage,
     Code as faCode,
     Eraser as faEraser,
-    CaretDown as faChevronDown,
+    DotsThree as faMore,
+    TextHTwo as faH2,
+    TextHThree as faH3,
 } from "@phosphor-icons/react";
 
 interface RichTextToolbarProps {
     isSeamless: boolean;
     currentBlock: string;
-    showHeadingMenu: boolean;
+    showMoreMenu: boolean;
     isBold: boolean;
     isItalic: boolean;
     isStrike: boolean;
     isUl: boolean;
     isOl: boolean;
-    onToggleHeadingMenu: () => void;
-    onCloseHeadingMenu: () => void;
-    onFormatBlock: (tag: "h1" | "h2" | "h3" | "blockquote" | "p") => void;
+    onToggleMoreMenu: () => void;
+    onCloseMoreMenu: () => void;
+    onFormatBlock: (tag: "h2" | "h3" | "blockquote" | "p") => void;
     onExecCommand: (command: string, value?: string) => void;
     onInsertCode: () => void;
-    onInsertLink: () => void;
+    onClearFormatting: () => void;
     onAddImage?: () => void;
 }
 
-function getBlockLabel(block: string, t: TranslateFn) {
-    switch (block) {
-        case "h1":
-            return t("editor.heading1");
-        case "h2":
-            return t("editor.heading2");
-        case "h3":
-            return t("editor.heading3");
-        case "blockquote":
-            return t("editor.quote");
-        default:
-            return t("editor.normalText");
-    }
-}
+const iconBtnBase =
+    "w-8 h-8 rounded-md flex items-center justify-center transition-colors text-[15px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70";
+const iconBtnInactive = "text-text-muted hover:bg-surface-hover hover:text-text";
+const iconBtnActive = "bg-primary/15 text-primary ring-1 ring-primary/30";
+const menuItemBase =
+    "w-full px-3 py-2 text-left flex items-center gap-2.5 text-xs transition-colors cursor-pointer hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface-hover";
 
 export function RichTextToolbar({
     isSeamless,
     currentBlock,
-    showHeadingMenu,
+    showMoreMenu,
     isBold,
     isItalic,
     isStrike,
     isUl,
     isOl,
-    onToggleHeadingMenu,
-    onCloseHeadingMenu,
+    onToggleMoreMenu,
+    onCloseMoreMenu,
     onFormatBlock,
     onExecCommand,
     onInsertCode,
-    onInsertLink,
+    onClearFormatting,
     onAddImage,
 }: RichTextToolbarProps) {
     const { t } = useTranslation();
-    const headingMenuRef = useRef<HTMLDivElement>(null);
+    const moreMenuRef = useRef<HTMLDivElement>(null);
 
-    useClickOutside(headingMenuRef, onCloseHeadingMenu, showHeadingMenu);
+    useClickOutside(moreMenuRef, onCloseMoreMenu, showMoreMenu);
+
+    const hasSecondaryActive = isStrike || isOl || currentBlock === "h2" || currentBlock === "h3" || currentBlock === "blockquote";
 
     return (
         <div
-            className={`flex items-center justify-between gap-1.5 py-1.5 ${
-                isSeamless ? "px-0 bg-transparent border-b border-white/[0.08]" : "px-2.5 bg-[#141824]/90 border-b border-border/60"
+            className={`flex items-center justify-between gap-2 py-1.5 transition-colors ${
+                isSeamless
+                    ? "px-0 bg-transparent border-b border-border/60 group-focus-within/editor:border-primary/40"
+                    : "px-2.5 bg-surface-hover/40 border-b border-border/60"
             } text-text-muted select-none`}
         >
-            <div className="flex items-center gap-1 flex-wrap">
-                <div className="relative" ref={headingMenuRef}>
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={onToggleHeadingMenu}
-                        className="h-7 px-2.5 rounded-md flex items-center gap-1.5 hover:bg-surface-hover/80 hover:text-text text-xs font-semibold border border-transparent hover:border-border/40 transition-colors cursor-pointer"
-                        title={t("editor.textStyle")}
-                    >
-                        <span>{getBlockLabel(currentBlock, t)}</span>
-                        <FontAwesomeIcon weight="bold" icon={faChevronDown} className="text-[10px] text-text-faint" />
-                    </button>
-
-                    {showHeadingMenu && (
-                        <div className="absolute left-0 top-full mt-1 z-50 min-w-[150px] bg-surface border border-border rounded-lg shadow-xl py-1 animate-fade-in flex flex-col text-xs font-medium">
-                                <button
-                                    type="button"
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => onFormatBlock("p")}
-                                    className={`px-3 py-1.5 text-left hover:bg-surface-hover transition-colors ${currentBlock === "p" ? "text-primary font-bold bg-primary/10" : "text-text"}`}
-                                >
-                                    {t("editor.normalText")}
-                                </button>
-                                <button
-                                    type="button"
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => onFormatBlock("h1")}
-                                    className={`px-3 py-1.5 text-left hover:bg-surface-hover font-black text-sm transition-colors ${currentBlock === "h1" ? "text-primary font-bold bg-primary/10" : "text-text"}`}
-                                >
-                                    {t("editor.heading1Option")}
-                                </button>
-                                <button
-                                    type="button"
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => onFormatBlock("h2")}
-                                    className={`px-3 py-1.5 text-left hover:bg-surface-hover font-bold transition-colors ${currentBlock === "h2" ? "text-primary font-bold bg-primary/10" : "text-text"}`}
-                                >
-                                    {t("editor.heading2Option")}
-                                </button>
-                                <button
-                                    type="button"
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => onFormatBlock("h3")}
-                                    className={`px-3 py-1.5 text-left hover:bg-surface-hover font-semibold transition-colors ${currentBlock === "h3" ? "text-primary font-bold bg-primary/10" : "text-text"}`}
-                                >
-                                    {t("editor.heading3Option")}
-                                </button>
-                                <button
-                                    type="button"
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => onFormatBlock("blockquote")}
-                                    className={`px-3 py-1.5 text-left hover:bg-surface-hover italic transition-colors ${currentBlock === "blockquote" ? "text-primary font-bold bg-primary/10" : "text-text"}`}
-                                >
-                                    {t("editor.quoteOption")}
-                                </button>
-                            </div>
-                    )}
-                </div>
-
-                <span className="w-[1px] h-3.5 bg-border/50 mx-0.5" />
-
-                <div className="flex items-center gap-0.5">
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onExecCommand("bold")}
-                        title={t("editor.bold")}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors text-xs font-bold cursor-pointer ${
-                            isBold
-                                ? "bg-primary/20 text-primary border border-primary/30"
-                                : "text-text-muted hover:bg-surface-hover hover:text-text border border-transparent"
-                        }`}
-                    >
-                        <FontAwesomeIcon icon={faBold} />
-                    </button>
-
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onExecCommand("italic")}
-                        title={t("editor.italic")}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors text-xs italic cursor-pointer ${
-                            isItalic
-                                ? "bg-primary/20 text-primary border border-primary/30"
-                                : "text-text-muted hover:bg-surface-hover hover:text-text border border-transparent"
-                        }`}
-                    >
-                        <FontAwesomeIcon icon={faItalic} />
-                    </button>
-
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onExecCommand("strikeThrough")}
-                        title={t("editor.strikethrough")}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors text-xs cursor-pointer ${
-                            isStrike
-                                ? "bg-primary/20 text-primary border border-primary/30"
-                                : "text-text-muted hover:bg-surface-hover hover:text-text border border-transparent"
-                        }`}
-                    >
-                        <FontAwesomeIcon icon={faStrikethrough} />
-                    </button>
-
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={onInsertCode}
-                        title={t("editor.code")}
-                        className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-xs cursor-pointer border border-transparent"
-                    >
-                        <FontAwesomeIcon icon={faCode} />
-                    </button>
-                </div>
-
-                <span className="w-[1px] h-3.5 bg-border/50 mx-0.5" />
-
-                <div className="flex items-center gap-0.5">
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onExecCommand("insertUnorderedList")}
-                        title={t("editor.bulletList")}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors text-xs cursor-pointer ${
-                            isUl
-                                ? "bg-primary/20 text-primary border border-primary/30"
-                                : "text-text-muted hover:bg-surface-hover hover:text-text border border-transparent"
-                        }`}
-                    >
-                        <FontAwesomeIcon icon={faListUl} />
-                    </button>
-
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onExecCommand("insertOrderedList")}
-                        title={t("editor.numberedList")}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors text-xs cursor-pointer ${
-                            isOl
-                                ? "bg-primary/20 text-primary border border-primary/30"
-                                : "text-text-muted hover:bg-surface-hover hover:text-text border border-transparent"
-                        }`}
-                    >
-                        <FontAwesomeIcon icon={faListOl} />
-                    </button>
-
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => onFormatBlock(currentBlock === "blockquote" ? "p" : "blockquote")}
-                        title={t("editor.quoteOption")}
-                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors text-xs cursor-pointer ${
-                            currentBlock === "blockquote"
-                                ? "bg-primary/20 text-primary border border-primary/30"
-                                : "text-text-muted hover:bg-surface-hover hover:text-text border border-transparent"
-                        }`}
-                    >
-                        <FontAwesomeIcon icon={faQuoteLeft} />
-                    </button>
-
-                    <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={onInsertLink}
-                        title={t("editor.insertLink")}
-                        className="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:bg-surface-hover hover:text-text transition-colors text-xs cursor-pointer border border-transparent"
-                    >
-                        <FontAwesomeIcon icon={faLink} />
-                    </button>
-
-                    {onAddImage && (
-                        <button
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={onAddImage}
-                            title={t("editor.addImage")}
-                            className="w-7 h-7 rounded-md flex items-center justify-center text-primary/80 hover:text-primary hover:bg-primary/10 transition-colors text-xs cursor-pointer border border-transparent"
-                        >
-                            <FontAwesomeIcon icon={faImage} />
-                        </button>
-                    )}
-                </div>
-            </div>
-
             <div className="flex items-center gap-1">
                 <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                        onExecCommand("removeFormat");
-                        onFormatBlock("p");
-                    }}
-                    title={t("editor.clearFormatting")}
-                    className="w-7 h-7 rounded-md flex items-center justify-center text-text-faint hover:text-amber-400 hover:bg-surface-hover transition-colors text-xs cursor-pointer border border-transparent"
+                    onClick={() => onExecCommand("bold")}
+                    title={t("editor.bold")}
+                    aria-label={t("editor.bold")}
+                    aria-pressed={isBold}
+                    className={`${iconBtnBase} font-bold ${isBold ? iconBtnActive : iconBtnInactive}`}
                 >
-                    <FontAwesomeIcon icon={faEraser} />
+                    <FontAwesomeIcon icon={faBold} />
                 </button>
+
+                <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => onExecCommand("italic")}
+                    title={t("editor.italic")}
+                    aria-label={t("editor.italic")}
+                    aria-pressed={isItalic}
+                    className={`${iconBtnBase} italic ${isItalic ? iconBtnActive : iconBtnInactive}`}
+                >
+                    <FontAwesomeIcon icon={faItalic} />
+                </button>
+
+                <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => onExecCommand("insertUnorderedList")}
+                    title={t("editor.bulletList")}
+                    aria-label={t("editor.bulletList")}
+                    aria-pressed={isUl}
+                    className={`${iconBtnBase} ${isUl ? iconBtnActive : iconBtnInactive}`}
+                >
+                    <FontAwesomeIcon icon={faListUl} />
+                </button>
+
+                <div className="relative" ref={moreMenuRef}>
+                    <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={onToggleMoreMenu}
+                        title={t("editor.moreFormatting", { defaultValue: "More formatting" })}
+                        aria-label={t("editor.moreFormatting", { defaultValue: "More formatting" })}
+                        aria-haspopup="menu"
+                        aria-expanded={showMoreMenu}
+                        className={`${iconBtnBase} ${showMoreMenu || hasSecondaryActive ? iconBtnActive : iconBtnInactive}`}
+                    >
+                        <FontAwesomeIcon weight="bold" icon={faMore} className="text-[15px]" />
+                    </button>
+
+                    {showMoreMenu && (
+                        <div
+                            role="menu"
+                            aria-label={t("editor.moreFormatting", { defaultValue: "More formatting" })}
+                            className="absolute left-0 top-full mt-1 z-50 min-w-[176px] bg-surface border border-border rounded-lg shadow-xl py-1 animate-fade-in flex flex-col"
+                        >
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => onFormatBlock(currentBlock === "h2" ? "p" : "h2")}
+                                className={`${menuItemBase} font-bold ${currentBlock === "h2" ? "text-primary bg-primary/10" : "text-text"}`}
+                            >
+                                <FontAwesomeIcon icon={faH2} className="text-sm text-text-muted" />
+                                <span>{t("editor.heading2Option")}</span>
+                            </button>
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => onFormatBlock(currentBlock === "h3" ? "p" : "h3")}
+                                className={`${menuItemBase} font-semibold ${currentBlock === "h3" ? "text-primary bg-primary/10" : "text-text"}`}
+                            >
+                                <FontAwesomeIcon icon={faH3} className="text-sm text-text-muted" />
+                                <span>{t("editor.heading3Option")}</span>
+                            </button>
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => onFormatBlock(currentBlock === "blockquote" ? "p" : "blockquote")}
+                                className={`${menuItemBase} ${currentBlock === "blockquote" ? "text-primary bg-primary/10 font-semibold" : "text-text"}`}
+                            >
+                                <FontAwesomeIcon icon={faQuoteLeft} className="text-xs text-text-muted" />
+                                <span>{t("editor.quoteOption")}</span>
+                            </button>
+
+                            <div className="my-1 border-t border-border/60" />
+
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                    onExecCommand("strikeThrough");
+                                    onCloseMoreMenu();
+                                }}
+                                className={`${menuItemBase} ${isStrike ? "text-primary bg-primary/10 font-semibold" : "text-text"}`}
+                            >
+                                <FontAwesomeIcon icon={faStrikethrough} className="text-xs text-text-muted" />
+                                <span>{t("editor.strikethrough")}</span>
+                            </button>
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                    onExecCommand("insertOrderedList");
+                                    onCloseMoreMenu();
+                                }}
+                                className={`${menuItemBase} ${isOl ? "text-primary bg-primary/10 font-semibold" : "text-text"}`}
+                            >
+                                <FontAwesomeIcon icon={faListOl} className="text-xs text-text-muted" />
+                                <span>{t("editor.numberedList")}</span>
+                            </button>
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                    onInsertCode();
+                                    onCloseMoreMenu();
+                                }}
+                                className={`${menuItemBase} text-text`}
+                            >
+                                <FontAwesomeIcon icon={faCode} className="text-xs text-text-muted" />
+                                <span>{t("editor.code")}</span>
+                            </button>
+
+                            <div className="my-1 border-t border-border/60" />
+
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={onClearFormatting}
+                                className={`${menuItemBase} text-text-muted hover:text-amber-600 dark:hover:text-amber-400`}
+                            >
+                                <FontAwesomeIcon icon={faEraser} className="text-xs" />
+                                <span>{t("editor.clearFormatting")}</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
             </div>
+
+            {onAddImage && (
+                <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={onAddImage}
+                    title={t("editor.addImage")}
+                    aria-label={t("editor.addImage")}
+                    className="h-8 px-2.5 rounded-md flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                >
+                    <FontAwesomeIcon icon={faImage} className="text-[15px] text-primary" />
+                    <span className="hidden sm:inline">{t("editor.addImage")}</span>
+                </button>
+            )}
         </div>
     );
 }

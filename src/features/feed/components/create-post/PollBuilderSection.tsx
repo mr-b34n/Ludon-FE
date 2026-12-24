@@ -60,36 +60,47 @@ export const PollBuilderSection: React.FC<PollBuilderSectionProps> = ({
             </div>
 
             <div className="flex flex-col gap-2">
-                {options.map((opt, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                        <input
-                            type="text"
-                            value={opt}
-                            maxLength={100}
-                            onChange={(e) => handleOptionChange(idx, e.target.value)}
-                            placeholder={t("feed.poll.optionPlaceholder", {
-                                index: idx + 1,
-                                defaultValue: `Option ${idx + 1}`,
-                            })}
-                            className="flex-1 h-9 px-3 rounded-lg bg-surface border border-border/80 text-xs sm:text-sm text-text placeholder:text-text-faint/60 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-colors"
-                        />
-                        {options.length > 2 && (
-                            <button
-                                type="button"
-                                onClick={() => handleRemoveOption(idx)}
-                                className="w-8 h-8 rounded-lg flex items-center justify-center text-text-faint hover:text-rose-400 hover:bg-surface-hover transition-colors cursor-pointer shrink-0"
-                                title={t("feed.poll.removeOption", { defaultValue: "Remove option" })}
-                                aria-label={t("feed.poll.removeOption", { defaultValue: "Remove option" })}
-                            >
-                                <FontAwesomeIcon icon={faTrash} className="text-xs" />
-                            </button>
-                        )}
-                    </div>
-                ))}
+                {options.map((opt, idx) => {
+                    const placeholder = t("feed.poll.optionPlaceholder", {
+                        index: idx + 1,
+                        defaultValue: `Option ${idx + 1}`,
+                    });
+                    return (
+                        <div key={idx} className="flex items-center gap-2">
+                            <div className="relative flex-1">
+                                <input
+                                    type="text"
+                                    value={opt}
+                                    maxLength={100}
+                                    aria-label={placeholder}
+                                    onChange={(e) => handleOptionChange(idx, e.target.value)}
+                                    placeholder={placeholder}
+                                    className={`w-full h-9 pl-3 ${opt.length >= 80 ? "pr-14" : "pr-3"} rounded-lg bg-surface border border-border/80 text-xs sm:text-sm text-text placeholder:text-text-faint/60 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-colors`}
+                                />
+                                {opt.length >= 80 && (
+                                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-text-faint tabular-nums pointer-events-none">
+                                        {opt.length}/100
+                                    </span>
+                                )}
+                            </div>
+                            {options.length > 2 && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleRemoveOption(idx)}
+                                    className="w-9 h-9 rounded-lg flex items-center justify-center text-text-faint hover:text-rose-600 dark:hover:text-rose-400 hover:bg-surface-hover transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    title={t("feed.poll.removeOption", { defaultValue: "Remove option" })}
+                                    aria-label={t("feed.poll.removeOption", { defaultValue: "Remove option" })}
+                                >
+                                    <FontAwesomeIcon icon={faTrash} className="text-xs" />
+                                </button>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
 
             {error && (
-                <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1.5">
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5">
                     <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                     <span>{error}</span>
                 </p>
@@ -100,7 +111,7 @@ export const PollBuilderSection: React.FC<PollBuilderSectionProps> = ({
                     type="button"
                     onClick={handleAddOption}
                     disabled={options.length >= 6}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors rounded px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 >
                     <FontAwesomeIcon icon={faPlus} className="text-xs" />
                     <span>{t("feed.poll.addOption", { defaultValue: "Add option" })}</span>

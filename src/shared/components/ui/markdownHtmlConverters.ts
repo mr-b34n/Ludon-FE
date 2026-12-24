@@ -42,8 +42,16 @@ export function htmlToMarkdown(html: string): string {
                 return `\n\n## ${children.trim()}\n\n`;
             case "h3":
                 return `\n\n### ${children.trim()}\n\n`;
-            case "blockquote":
-                return `\n\n> ${children.trim()}\n\n`;
+            case "blockquote": {
+                const lines = children
+                    .trim()
+                    .split(/\n+/)
+                    .map((line) => line.trim())
+                    .filter(Boolean);
+                return lines.length > 0
+                    ? `\n\n${lines.map((line) => `> ${line}`).join("\n")}\n\n`
+                    : "";
+            }
             case "ul": {
                 const items: string[] = [];
                 el.childNodes.forEach((child) => {
