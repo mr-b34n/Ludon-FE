@@ -104,7 +104,7 @@ export const GamesHubPage: React.FC = () => {
                             {hub.filteredLibraryGames.length === 0 ? (
                                 renderEmptySearch()
                             ) : (
-                                <div className="flex flex-col gap-2.5">
+                                <div className="flex flex-col gap-2">
                                     {hub.filteredLibraryGames.map((entry) => (
                                         <LibraryGameCard
                                             key={entry.id}

@@ -155,7 +155,7 @@ test.describe('🎭 Multi-Agent Human-like Behavior Simulation', () => {
     const postContent = `Sau 25 giờ trải nghiệm, game chạy cực kỳ mượt mà ở thiết lập 4K max settings. Đồ họa Unreal Engine 5 rất mãn nhãn. Anh em cho mình xin cảm nhận về màn đánh Hổ Tiên Phong nhé!`;
 
     logAgent('Alex Chen (Creator)', '⌨️', `Đang gõ tiêu đề: "${postTitle}"`);
-    const titleInput = modal.locator('input[placeholder*="tiêu đề"], input[placeholder*="title"], input[placeholder*="Tiêu đề"]').first();
+    const titleInput = modal.locator('textarea[placeholder*="tiêu đề"], textarea[placeholder*="title"], textarea[placeholder*="Tiêu đề"], input[placeholder*="tiêu đề"], input[placeholder*="title"], input[placeholder*="Tiêu đề"]').first();
     await humanType(alexPage, titleInput, postTitle);
 
     logAgent('Alex Chen (Creator)', '⌨️', 'Đang nhập nội dung bài viết...');

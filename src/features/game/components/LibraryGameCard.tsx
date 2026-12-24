@@ -22,11 +22,13 @@ import {
 export interface LibraryGameCardProps {
     entry: LibraryGameDto;
     catalogGames: readonly GameData[];
+    isSelected?: boolean;
 }
 
 export const LibraryGameCard: React.FC<LibraryGameCardProps> = ({
     entry,
     catalogGames,
+    isSelected = false,
 }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -73,12 +75,6 @@ export const LibraryGameCard: React.FC<LibraryGameCardProps> = ({
     const completionPct = Math.round(getAchievementCompletionRatio(entry) * 100);
     const isCompleted = isLibraryEntryCompleted(entry);
 
-    const statusLabel = entry.lastPlayed
-        ? t("game.myGames.lastPlayedAt", { date: entry.lastPlayed })
-        : hours > 0
-          ? t("game.myGames.inRotation")
-          : t("game.myGames.backlogStatus");
-
     const handleRowClick = () => {
         if (!hasRealDetailPage) return;
         navigate({ to: "/game/$gameSlug", params: { gameSlug: targetSlug } });
@@ -87,13 +83,24 @@ export const LibraryGameCard: React.FC<LibraryGameCardProps> = ({
     return (
         <div
             onClick={handleRowClick}
+            data-selected={isSelected ? "true" : undefined}
             className={cn(
-                "group relative w-full flex items-center gap-3 sm:gap-4 rounded-xl bg-surface-inner/60 hover:bg-surface-inner p-2.5 sm:p-3 transition-colors select-none",
+                "group relative w-full min-h-[84px] overflow-hidden flex items-center gap-3.5 sm:gap-4 rounded-xl px-3.5 sm:px-4 py-2 transition-colors duration-150 select-none",
+                isSelected
+                    ? "bg-surface-inner"
+                    : "bg-surface-inner/65 hover:bg-surface-inner",
                 hasRealDetailPage ? "cursor-pointer" : "cursor-default"
             )}
         >
-            {/* 1. Compact Banner (460:215) */}
-            <div className="relative w-24 sm:w-32 aspect-[460/215] shrink-0 overflow-hidden rounded-lg bg-black/40">
+            {isSelected && (
+                <span
+                    aria-hidden="true"
+                    className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-primary"
+                />
+            )}
+
+            {/* A. Game Identity (Cover) */}
+            <div className="relative w-[120px] sm:w-[140px] aspect-[460/215] shrink-0 overflow-hidden rounded bg-black/40">
                 {artworkUrl ? (
                     <img
                         src={artworkUrl}
@@ -112,59 +119,67 @@ export const LibraryGameCard: React.FC<LibraryGameCardProps> = ({
                 )}
             </div>
 
-            {/* 2. Concise Info */}
-            <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
-                <div className="flex items-center gap-2 min-w-0">
+            {/* A. Title | B. Activity | C. Achievement Progress */}
+            <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-6">
+                <div className="min-w-0 flex items-center gap-2">
                     <h3
-                        className="text-sm sm:text-base font-semibold text-text truncate leading-snug"
+                        className="text-[14px] sm:text-[15px] font-semibold text-text truncate leading-snug"
                         title={entry.name}
                     >
                         {entry.name}
                     </h3>
-
-                    {isCompleted && (
-                        <span
-                            title={t("game.myGames.completedBadge")}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-[10px] font-bold shrink-0"
-                        >
-                            <Trophy className="w-3 h-3" weight="fill" />
-                            <span>100%</span>
-                        </span>
-                    )}
-
                     {entry.rank && (
-                        <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-surface text-text-muted text-[10px] font-semibold max-w-[140px] truncate shrink-0">
+                        <span className="text-[11px] font-medium text-text-muted/80 max-w-[140px] truncate shrink-0">
                             {entry.rank}
                         </span>
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] sm:text-xs text-text-muted tabular-nums">
-                    <span className="inline-flex items-center gap-1 font-semibold text-text/90">
-                        <Clock className="w-3.5 h-3.5 text-primary shrink-0" weight="bold" />
+                <div className="flex items-center gap-4 sm:gap-6 shrink-0 tabular-nums">
+                    {/* B. Activity */}
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-text/95 sm:w-20 sm:justify-end shrink-0">
+                        <Clock className="w-3.5 h-3.5 text-text-muted shrink-0" weight="regular" />
                         <span>{t("game.myGames.hoursUnit", { hours })}</span>
                     </span>
 
-                    <span className="truncate max-w-[180px] sm:max-w-none">{statusLabel}</span>
-
-                    {entry.rank && (
-                        <span className="sm:hidden px-1.5 py-0.5 rounded bg-surface text-text-muted text-[10px] font-semibold max-w-[120px] truncate">
-                            {entry.rank}
-                        </span>
-                    )}
-
-                    {total > 0 && (
-                        <span
-                            className={cn(
-                                "inline-flex items-center gap-1 font-medium",
-                                isCompleted ? "text-amber-400 font-semibold" : "text-text-muted"
-                            )}
-                        >
-                            <Trophy className="w-3 h-3 shrink-0 opacity-80" />
-                            <span>
-                                {unlocked}/{total} ({completionPct}%)
-                            </span>
-                        </span>
+                    {/* C. Achievement Progress */}
+                    {total > 0 ? (
+                        <div className="flex flex-col gap-1.5 w-[120px] sm:w-[136px] shrink-0">
+                            <div
+                                className={cn(
+                                    "flex items-center justify-between text-[12px] leading-none font-medium",
+                                    isCompleted ? "text-amber-400" : "text-text-muted"
+                                )}
+                            >
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Trophy
+                                        className="w-3.5 h-3.5 shrink-0"
+                                        weight={isCompleted ? "fill" : "regular"}
+                                    />
+                                    <span>{unlocked}/{total}</span>
+                                </span>
+                            </div>
+                            <div
+                                role="progressbar"
+                                aria-valuenow={unlocked}
+                                aria-valuemin={0}
+                                aria-valuemax={total}
+                                aria-label={t("game.myGames.achievementsProgress", {
+                                    defaultValue: "Achievements progress",
+                                })}
+                                className="w-full h-1 rounded-full bg-surface-hover/80 overflow-hidden"
+                            >
+                                <div
+                                    className={cn(
+                                        "h-full rounded-full transition-all",
+                                        isCompleted ? "bg-amber-400" : "bg-primary"
+                                    )}
+                                    style={{ width: `${completionPct}%` }}
+                                />
+                            </div>
+                        </div>
+                    ) : (
+                        <div aria-hidden="true" className="hidden sm:block sm:w-[136px] shrink-0" />
                     )}
                 </div>
             </div>

@@ -3,11 +3,46 @@ import { Link } from "@tanstack/react-router";
 import { sanitizeUrl } from "@/shared/utils/sanitizeHtml";
 
 interface InlineMatch {
-    type: "bold" | "italic" | "strike" | "code" | "link" | "mention" | "hashtag";
+    type: "bold" | "italic" | "strike" | "code" | "link" | "autolink" | "mention" | "hashtag";
     index: number;
     length: number;
     text: string;
     extra?: string;
+}
+
+const TRAILING_URL_PUNCT_REGEX = /[.,!?;:'"\]]$/;
+
+function trimAutolinkUrl(raw: string): string {
+    let url = raw;
+    while (url.length > 0) {
+        if (TRAILING_URL_PUNCT_REGEX.test(url)) {
+            url = url.slice(0, -1);
+            continue;
+        }
+        if (url.endsWith(")")) {
+            const openParens = (url.match(/\(/g) ?? []).length;
+            const closeParens = (url.match(/\)/g) ?? []).length;
+            if (closeParens > openParens) {
+                url = url.slice(0, -1);
+                continue;
+            }
+        }
+        break;
+    }
+    return url;
+}
+
+function isValidAutolinkHref(rawUrl: string): string | null {
+    const href = /^www\./i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
+    const safeHref = sanitizeUrl(href, true);
+    if (!safeHref) return null;
+    try {
+        const parsed = new URL(safeHref);
+        if (parsed.hostname !== "localhost" && !parsed.hostname.includes(".")) return null;
+        return safeHref;
+    } catch {
+        return null;
+    }
 }
 
 /**
@@ -44,6 +79,25 @@ function findNextInlineToken(str: string): InlineMatch | null {
             text: linkMatch[1],
             extra: linkMatch[2],
         });
+    }
+
+    // 2b. Bare autolinks: https://..., http://..., www....
+    const autoLinkMatch = str.match(/(?:^|[\s(])((?:https?:\/\/|www\.)[^\s<>"'`]+)/i);
+    if (autoLinkMatch && autoLinkMatch.index !== undefined) {
+        const full = autoLinkMatch[0];
+        const rawUrl = autoLinkMatch[1];
+        const trimmedUrl = trimAutolinkUrl(rawUrl);
+        const safeHref = isValidAutolinkHref(trimmedUrl);
+        if (safeHref) {
+            const offset = full.indexOf(rawUrl);
+            consider({
+                type: "autolink",
+                index: autoLinkMatch.index + offset,
+                length: trimmedUrl.length,
+                text: trimmedUrl,
+                extra: safeHref,
+            });
+        }
     }
 
     // 3. Bold: **text** or __text__
@@ -189,6 +243,22 @@ export function parseInlineMarkdown(text: string, keyPrefix = "inline"): React.R
                         className="text-primary hover:underline font-semibold transition-colors break-all"
                     >
                         {parseInlineMarkdown(match.text, `${key}-a`)}
+                    </a>
+                );
+                break;
+            }
+            case "autolink": {
+                const url = match.extra ?? "#";
+                nodes.push(
+                    <a
+                        key={key}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-primary hover:underline font-semibold transition-colors break-all"
+                    >
+                        {match.text}
                     </a>
                 );
                 break;

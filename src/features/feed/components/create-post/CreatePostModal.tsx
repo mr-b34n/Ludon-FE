@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo, useEffect, useId } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { X as faXmark, Warning as faTriangleExclamation } from "@phosphor-icons/react";
 import { Spinner, TabBar, TagsInput, type TabBarItem } from "@/shared/components/ui";
@@ -8,8 +8,8 @@ import { useCommunitiesStore } from "@/features/community";
 import { type CommunityData } from "@/features/community/types";
 import { useCreatePostModalStore } from "@/features/feed/store/useCreatePostModalStore";
 import { usePostsStore } from "@/features/post/store/usePostsStore";
-import { useRegisterOverlay } from "@/shared/utils/overlayManager";
-import { useHotkeys } from "@/shared/hooks/useHotkeys";
+import { overlayManager, useRegisterOverlay } from "@/shared/utils/overlayManager";
+import { formatKeyCap, useHotkeys } from "@/shared/hooks/useHotkeys";
 import { RichTextEditor } from "@/shared/components/ui/RichTextEditor";
 import {
     AttachmentPicker,
@@ -17,7 +17,6 @@ import {
     createAttachmentFromFile,
     prepareAttachmentsForSave,
     revokeAttachmentUrls,
-    getCurrentAuthor,
     savePostDraft,
     loadPostDraft,
     clearPostDraft,
@@ -103,12 +102,19 @@ export const CreatePostModal = ({
     const [isSpoiler, setIsSpoiler] = useState(false);
     const [isNsfw, setIsNsfw] = useState(false);
     const [attachments, setAttachments] = useState<EditableAttachment[]>([]);
-    const [isPosting, setIsPosting] = useState(false);
+    const [submitStage, setSubmitStage] = useState<"idle" | "uploading" | "publishing">("idle");
     const [submitAttempted, setSubmitAttempted] = useState(false);
+    const [titleTouched, setTitleTouched] = useState(false);
+    const isPosting = submitStage !== "idle";
 
+    const titleId = useId();
+    const titleInputRef = useRef<HTMLTextAreaElement>(null);
+    const modalRef = useRef<HTMLDivElement>(null);
+    const previousFocusRef = useRef<HTMLElement | null>(null);
     const isPostingRef = useRef(false);
     const imageInputRef = useRef<HTMLInputElement>(null);
     const userId = user?.id ? String(user.id) : undefined;
+    const modKeyLabel = useMemo(() => formatKeyCap("Mod"), []);
 
     // Sync effective community ID when default prop/store changes
     const [prevDefaultCommunityId, setPrevDefaultCommunityId] = useState(effectiveDefaultCommunityId);
@@ -226,6 +232,7 @@ export const CreatePostModal = ({
         setIsSpoiler(false);
         setIsNsfw(false);
         setSubmitAttempted(false);
+        setTitleTouched(false);
         clearPostDraft(userId);
     };
 
@@ -256,6 +263,62 @@ export const CreatePostModal = ({
         onClose: handleCloseWithDraftFlush,
         priority: 100,
     });
+
+    // Save/restore focus and trap Tab inside the dialog when it is the active top overlay
+    useEffect(() => {
+        if (!isVisible) return;
+        previousFocusRef.current = document.activeElement as HTMLElement | null;
+        const focusTimer = window.setTimeout(() => {
+            modalRef.current?.querySelector<HTMLElement>("textarea, input[type='text'], [contenteditable='true']")?.focus();
+        }, 0);
+
+        const handleTrapKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== "Tab" || !modalRef.current) return;
+            if (overlayManager.getTopOverlay()?.id !== "create-post-modal") return;
+            const focusable = Array.from(
+                modalRef.current.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+                )
+            ).filter((el) => el.offsetParent !== null);
+            if (focusable.length === 0) return;
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            const active = document.activeElement as HTMLElement | null;
+            if (e.shiftKey) {
+                if (active === first || !modalRef.current.contains(active)) {
+                    e.preventDefault();
+                    last.focus();
+                }
+            } else if (active === last || !modalRef.current.contains(active)) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+
+        window.addEventListener("keydown", handleTrapKeyDown);
+        return () => {
+            window.clearTimeout(focusTimer);
+            window.removeEventListener("keydown", handleTrapKeyDown);
+            previousFocusRef.current?.focus?.();
+        };
+    }, [isVisible]);
+
+    // Auto-resize title textarea so long titles wrap naturally without scrollbars
+    useEffect(() => {
+        if (!isVisible) return;
+        const el = titleInputRef.current;
+        if (!el) return;
+        el.style.height = "auto";
+        el.style.height = `${el.scrollHeight}px`;
+    }, [title, isVisible]);
+
+    const canPin = useMemo(() => {
+        if (user?.role === "admin") return true;
+        const c = communityId ? getCommunityById(communityId) : undefined;
+        const role = (c as { myRole?: string | null } | undefined)?.myRole?.toUpperCase();
+        return role === "OWNER" || role === "MODERATOR";
+    }, [user?.role, communityId, getCommunityById]);
 
     const targetCommunity = useMemo(() => {
         const targetId = communityId || effectiveDefaultCommunityId;
@@ -377,7 +440,7 @@ export const CreatePostModal = ({
         if (!communityId || !hasValidContent) return;
 
         isPostingRef.current = true;
-        setIsPosting(true);
+        setSubmitStage(attachments.length > 0 ? "uploading" : "publishing");
 
         const contentHashtags = extractHashtags(content);
         const baseTags = Array.from(new Set([...contentHashtags, ...tags]));
@@ -420,85 +483,27 @@ export const CreatePostModal = ({
             if (onPostCreated) {
                 await onPostCreated(payload);
             } else {
-                // Direct fallback submission
                 const { images } = await prepareAttachmentsForSave(attachments);
-                const comm = getCommunityById(communityId);
-                const currentAuthor = getCurrentAuthor();
-
-                const newPost: PostDataWithSettings = {
-                    id: Date.now(),
+                setSubmitStage("publishing");
+                const created = await createPostMutation.mutateAsync({
+                    communityId: String(communityId),
                     type: effectivePostType,
-                    author: currentAuthor,
-                    authorAvatar: user?.avatarUrl || user?.avatar_url || "",
-                    community: comm ? {
-                        id: comm.id,
-                        name: comm.name,
-                        logo: comm.logo,
-                        backdrop: comm.backdrop,
-                    } : undefined,
-                    communityId,
-                    communityName: comm?.name,
-                    gameTag: comm?.name ?? "General",
-                    gameBadge: comm?.tag ?? undefined,
-                    timeAgo: t('feed.justNow'),
-                    title: title.trim() || content.slice(0, 80) + (content.length > 80 ? "..." : ""),
+                    title: title.trim() || undefined,
                     content: content.trim(),
-                    linkUrl: normalizedLinkUrl ?? null,
-                    poll: pollPayload
-                        ? {
-                              allowMultiple: Boolean(pollPayload.allowMultiple),
-                              expiresAt:
-                                  typeof pollPayload.durationHours === "number"
-                                      ? new Date(Date.now() + pollPayload.durationHours * 3600_000).toISOString()
-                                      : null,
-                              isExpired: false,
-                              totalVoters: 0,
-                              userVotedOptionIds: [],
-                              options: pollPayload.options.map((label, idx) => ({
-                                  id: `tmp-${idx}`,
-                                  label,
-                                  position: idx,
-                                  votesCount: 0,
-                              })),
-                          }
-                        : null,
+                    linkUrl: normalizedLinkUrl,
+                    poll: pollPayload,
                     images: images.length > 0 ? images : undefined,
                     tags: combinedTags,
-                    likes: 0,
-                    upvotes: 0,
-                    downvotes: 0,
-                    score: 0,
-                    comments: 0,
-                    privacy: "public",
                     allowComments,
-                    pinned,
-                    isSpoiler,
-                    isNsfw,
-                };
-
-                if (communityId) {
-                    const created = await createPostMutation.mutateAsync({
-                        communityId: String(communityId),
-                        type: effectivePostType,
-                        title: title.trim() || undefined,
-                        content: content.trim(),
-                        linkUrl: normalizedLinkUrl,
-                        poll: pollPayload,
-                        images: images.length > 0 ? images : undefined,
-                        tags: combinedTags,
-                        allowComments,
-                    });
-                    if (created) {
-                        addPost({
-                            ...mapPostDtoToPostData(created),
-                            communityId: created.communityId ?? communityId,
-                        } as PostDataWithSettings);
-                    } else {
-                        addPost(newPost);
-                    }
-                } else {
-                    addPost(newPost);
+                    ...(pinned ? { pinned: true } : {}),
+                });
+                if (!created) {
+                    throw new Error(t("feed.postSubmitError"));
                 }
+                addPost({
+                    ...mapPostDtoToPostData(created),
+                    communityId: created.communityId ?? communityId,
+                } as PostDataWithSettings);
             }
 
             // Reset and close
@@ -512,7 +517,7 @@ export const CreatePostModal = ({
             );
         } finally {
             isPostingRef.current = false;
-            setIsPosting(false);
+            setSubmitStage("idle");
         }
     };
 
@@ -543,15 +548,20 @@ export const CreatePostModal = ({
 
             {/* Modal Dialog Card (Centered 760-840px, themed surface canvas, responsive full-screen on mobile) */}
             <div
-                className="relative w-full max-w-[800px] h-full sm:h-auto sm:max-h-[88vh] sm:rounded-2xl bg-surface text-text border-0 sm:border sm:border-border shadow-2xl shadow-black/25 dark:shadow-black/90 flex flex-col overflow-hidden z-10 select-text animate-modal"
+                ref={modalRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                tabIndex={-1}
+                className="relative w-full max-w-[800px] h-full sm:h-auto sm:max-h-[88vh] sm:rounded-2xl bg-surface text-text border-0 sm:border sm:border-border shadow-2xl shadow-black/25 dark:shadow-black/90 flex flex-col overflow-hidden z-10 select-text animate-modal outline-none"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* ================= MINIMAL TOP HEADER ================= */}
-                <div className="sticky top-0 z-20 shrink-0 flex items-center justify-between px-6 py-3.5 bg-surface border-b border-border">
+                <div className="sticky top-0 z-20 shrink-0 flex items-center justify-between px-6 py-3 bg-surface border-b border-border">
                     <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-text-faint">
+                        <h2 id={titleId} className="text-xs font-semibold uppercase tracking-[0.12em] text-text/85">
                             {t('feed.createPost')}
-                        </span>
+                        </h2>
                         {userId && hasDraftContent && (
                             <span className="text-[11px] text-text-faint flex items-center gap-1.5 ml-1 animate-fade-in">
                                 <span>•</span>
@@ -559,7 +569,7 @@ export const CreatePostModal = ({
                                 <button
                                     type="button"
                                     onClick={resetForm}
-                                    className="text-text-muted hover:text-rose-400 underline transition-colors cursor-pointer"
+                                    className="text-text-muted hover:text-rose-600 dark:hover:text-rose-400 underline transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 px-1"
                                     title={t('feed.discardDraft')}
                                 >
                                     {t('feed.discardDraft')}
@@ -570,11 +580,11 @@ export const CreatePostModal = ({
                     <button
                         type="button"
                         onClick={handleCloseWithDraftFlush}
-                        className="text-text-faint hover:text-text transition-colors p-1 cursor-pointer"
+                        className="w-9 h-9 -mr-1.5 rounded-lg flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         title={t('common.close')}
                         aria-label={t('common.close')}
                     >
-                        <FontAwesomeIcon icon={faXmark} className="text-sm" />
+                        <FontAwesomeIcon icon={faXmark} className="text-base" />
                     </button>
                 </div>
 
@@ -602,29 +612,42 @@ export const CreatePostModal = ({
                             layout="fit"
                             size="sm"
                             ariaLabel={t("feed.postType.ariaLabel", { defaultValue: "Post type" })}
+                            className="h-8 p-0.5 rounded-lg bg-surface-hover/80 border border-border/60"
+                            tabClassName="h-7 px-3 rounded-md text-xs font-semibold aria-selected:bg-surface dark:aria-selected:bg-surface-active aria-selected:ring-1 aria-selected:ring-border/70 dark:aria-selected:ring-border-strong/80"
                         />
                     </div>
 
-                    {/* 2. Prominent Title Input (Continuous editorial typography) */}
+                    {/* 2. Prominent Title Input (Continuous editorial typography, natural wrapping) */}
                     <div className="w-full pt-1">
-                        <input
-                            type="text"
+                        <textarea
+                            ref={titleInputRef}
+                            rows={1}
                             value={title}
-                            spellCheck={false}
-                            autoCorrect="off"
                             maxLength={200}
-                            onChange={(e) => setTitle(e.target.value)}
+                            aria-label={t('feed.postTitlePlaceholder')}
+                            onChange={(e) => setTitle(e.target.value.replace(/\r?\n/g, " "))}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+                                    e.preventDefault();
+                                }
+                            }}
+                            onBlur={() => setTitleTouched(true)}
                             placeholder={t('feed.postTitlePlaceholder')}
-                            className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-2xl sm:text-3xl font-bold tracking-tight text-text placeholder:text-text-faint/35 p-0 leading-tight"
+                            className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 resize-none overflow-hidden text-xl sm:text-2xl font-bold tracking-tight text-text leading-snug placeholder:text-text-faint/65 placeholder:font-semibold p-0"
                         />
+                        {title.length >= 160 && (
+                            <p className="text-[11px] text-text-faint tabular-nums text-right mt-1">
+                                {title.length}/200
+                            </p>
+                        )}
                         {submitAttempted && isPollPost && titleLen === 0 && (
-                            <p className="text-[11px] text-rose-400 font-medium flex items-center gap-1.5 mt-1 animate-fade-in">
+                            <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1.5 mt-1 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                                 <span>{t("feed.titleRequiredError", { defaultValue: "Title is required for this post type." })}</span>
                             </p>
                         )}
-                        {!isPollPost && !hasDetectedLink && title.trim().length > 0 && title.trim().length < 6 && (
-                            <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1.5 mt-1 animate-fade-in">
+                        {!isPollPost && !hasDetectedLink && (titleTouched || submitAttempted) && title.trim().length > 0 && title.trim().length < 6 && (
+                            <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5 mt-1 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                                 <span>{t('feed.titleMinLenError', { min: 6, current: title.trim().length })}</span>
                             </p>
@@ -655,24 +678,30 @@ export const CreatePostModal = ({
                             placeholder={dynamicPlaceholder}
                             onAddImage={handleQuickImageClick}
                             variant="seamless"
-                            minHeight={isPollPost ? "120px" : "200px"}
+                            showToolbar={!isPollPost}
+                            minHeight={isPollPost ? "120px" : "220px"}
                         />
                         {!isPollPost && !hasDetectedLink && submitAttempted && contentLen === 0 && (
-                            <p className="text-[11px] text-rose-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
+                            <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                                 <span>{t('feed.contentMinLenError', { min: 10, current: 0 })}</span>
                             </p>
                         )}
-                        {!isPollPost && !hasDetectedLink && content.trim().length > 0 && content.trim().length < 10 && (
-                            <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
+                        {!isPollPost && !hasDetectedLink && submitAttempted && content.trim().length > 0 && content.trim().length < 10 && (
+                            <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
                                 <span>{t('feed.contentMinLenError', { min: 10, current: content.trim().length })}</span>
                             </p>
                         )}
+                        {contentLen >= 9000 && contentLen <= 10000 && (
+                            <p className="text-[11px] text-text-faint tabular-nums text-right mt-1 shrink-0">
+                                {contentLen}/10000
+                            </p>
+                        )}
                         {content.trim().length > 10000 && (
-                            <p className="text-[11px] text-amber-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
+                            <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5 mt-1 shrink-0 animate-fade-in">
                                 <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
-                                <span>{t('feed.contentMaxLenError', { max: 10000 })}</span>
+                                <span>{t('feed.contentMaxLenError', { max: 10000 })} ({contentLen}/10000)</span>
                             </p>
                         )}
                     </div>
@@ -693,7 +722,7 @@ export const CreatePostModal = ({
                                             prev.includes(detectedLink.url) ? prev : [...prev, detectedLink.url]
                                         )
                                     }
-                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted hover:text-rose-400 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-text-muted hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer rounded px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                     aria-label={t("feed.link.removePreview", {
                                         defaultValue: "Remove link preview",
                                     })}
@@ -734,32 +763,33 @@ export const CreatePostModal = ({
                         onSpoilerChange={setIsSpoiler}
                         isNsfw={isNsfw}
                         onNsfwChange={setIsNsfw}
-                        canPin={
-                            user?.role === "admin" ||
-                            (() => {
-                                const c = communityId ? getCommunityById(communityId) : undefined;
-                                const role = (c as { myRole?: string | null } | undefined)?.myRole?.toUpperCase();
-                                return role === "OWNER" || role === "MODERATOR";
-                            })()
-                        }
+                        canPin={canPin}
                     />
                 </div>
 
                 {/* ================= MINIMAL FOOTER ================= */}
-                <div className="sticky bottom-0 z-20 shrink-0 px-6 py-3 bg-surface border-t border-border flex items-center justify-between">
-                    {/* Left: Quiet shortcut hint */}
-                    <div className="flex items-center">
-                        <span className="hidden sm:inline text-[11px] text-text-faint/60 select-none">
-                            <kbd className="font-mono text-text-faint">⌘</kbd> + <kbd className="font-mono text-text-faint">Enter</kbd> {t('feed.shortcutToPublish')}
-                        </span>
+                <div className="sticky bottom-0 z-20 shrink-0 px-6 py-3 bg-surface border-t border-border flex items-center justify-between gap-3">
+                    {/* Left: Inline community error when scrolled down, or quiet shortcut hint */}
+                    <div className="flex items-center min-w-0">
+                        {submitAttempted && !communityId ? (
+                            <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1.5 truncate">
+                                <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px] shrink-0" />
+                                <span className="truncate">{t('feed.selectCommunityRequired')}</span>
+                            </span>
+                        ) : (
+                            <span className="hidden sm:inline text-[11px] text-text-faint select-none">
+                                <kbd className="font-mono text-text-muted">{modKeyLabel}</kbd> + <kbd className="font-mono text-text-muted">Enter</kbd> {t('feed.shortcutToPublish')}
+                            </span>
+                        )}
                     </div>
 
                     {/* Right: Cancel as quiet text, Publish Post as only prominent button */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 shrink-0">
                         <button
                             type="button"
                             onClick={handleCloseWithDraftFlush}
-                            className="px-3 py-1.5 text-xs font-medium text-text-muted hover:text-text transition-colors cursor-pointer"
+                            disabled={isPosting}
+                            className="px-3 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {t('common.cancel')}
                         </button>
@@ -769,16 +799,23 @@ export const CreatePostModal = ({
                             onClick={() => void handlePost()}
                             disabled={isPosting}
                             aria-disabled={!canPost}
-                            className={`px-5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 ${
+                            className={`px-5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
                                 canPost
-                                    ? "bg-primary hover:bg-primary-hover text-white shadow-sm cursor-pointer"
-                                    : "bg-primary/30 text-white/40 cursor-pointer shadow-none"
+                                    ? "bg-primary hover:bg-primary-hover text-white shadow-xs cursor-pointer"
+                                    : isPosting
+                                      ? "bg-primary/80 text-white cursor-wait shadow-none"
+                                      : "bg-primary/45 text-white/75 hover:bg-primary/55 cursor-pointer shadow-none"
                             }`}
                         >
-                            {isPosting ? (
+                            {submitStage === "uploading" ? (
                                 <>
                                     <Spinner size="xs" />
-                                    <span>{t('common.loading')}</span>
+                                    <span>{t("feed.uploadingImages", { defaultValue: "Uploading..." })}</span>
+                                </>
+                            ) : submitStage === "publishing" ? (
+                                <>
+                                    <Spinner size="xs" />
+                                    <span>{t("feed.publishingPost", { defaultValue: "Publishing..." })}</span>
                                 </>
                             ) : (
                                 <span>{t('feed.publishPost')}</span>

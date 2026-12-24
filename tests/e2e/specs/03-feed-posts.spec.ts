@@ -59,7 +59,7 @@ test.describe('Module 3: Feed & Post Creation', () => {
       await expect(modal.first()).toBeVisible();
 
       // Check title input
-      const titleInput = page.locator('input[placeholder*="Tiêu đề"]').or(page.locator('input[name="title"]')).first();
+      const titleInput = page.locator('textarea[placeholder*="Tiêu đề"], input[placeholder*="Tiêu đề"]').or(page.locator('input[name="title"], textarea[name="title"]')).first();
       await titleInput.fill('CS'); // Under 6 characters
       
       // Close modal with Esc

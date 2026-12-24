@@ -60,19 +60,23 @@ export const GameGridSkeleton: React.FC<{ count?: number }> = ({ count = 6 }) =>
 
 export const LibraryListSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => {
     return (
-        <div className="w-full pb-16 flex flex-col gap-2.5 animate-fade-in">
+        <div className="w-full pb-16 flex flex-col gap-2 animate-fade-in">
             {Array.from({ length: count }).map((_, idx) => (
                 <div
                     key={`lib-skel-${idx}`}
-                    className="w-full flex items-center gap-3 sm:gap-4 rounded-xl bg-surface-inner/60 p-2.5 sm:p-3"
+                    className="w-full min-h-[84px] flex items-center gap-3.5 sm:gap-4 rounded-xl bg-surface-inner/65 px-3.5 sm:px-4 py-2"
                 >
-                    <Skeleton step={0} className="w-24 sm:w-32 aspect-[460/215] shrink-0 rounded-lg" />
-                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                    <Skeleton step={0} className="w-[120px] sm:w-[140px] aspect-[460/215] shrink-0 rounded" />
+                    <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-6">
                         <Skeleton step={1} className="h-4 w-48 max-w-full rounded-md" />
-                        <div className="flex items-center gap-3">
-                            <Skeleton step={2} className="h-3 w-14 rounded" />
-                            <Skeleton step={3} className="h-3 w-24 rounded" />
-                            <Skeleton step={4} className="hidden sm:block h-3 w-16 rounded" />
+                        <div className="flex items-center gap-4 sm:gap-6 shrink-0">
+                            <div className="inline-flex sm:w-20 sm:justify-end shrink-0">
+                                <Skeleton step={2} className="h-3.5 w-14 rounded" />
+                            </div>
+                            <div className="flex flex-col gap-1.5 w-[120px] sm:w-[136px] shrink-0">
+                                <Skeleton step={3} className="h-3 w-12 rounded" />
+                                <Skeleton step={4} className="h-1 w-full rounded-full" />
+                            </div>
                         </div>
                     </div>
                 </div>

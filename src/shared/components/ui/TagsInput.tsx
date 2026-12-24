@@ -90,7 +90,7 @@ export const TagsInput: React.FC<TagsInputProps> = ({
             {tags.map((tag) => (
                 <span
                     key={tag}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium text-text-muted hover:text-text bg-surface-hover/70 hover:bg-surface-hover transition-colors group select-none animate-fade-in"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium text-text-muted hover:text-text bg-surface-hover/80 hover:bg-surface-hover border border-border/50 transition-colors group select-none animate-fade-in"
                 >
                     <span className="text-primary/70 font-semibold">#</span>
                     <span>{tag}</span>
@@ -128,7 +128,7 @@ export const TagsInput: React.FC<TagsInputProps> = ({
                           ? `${maxTags}/${maxTags}`
                           : (addMorePlaceholder ?? t("feed.addMoreTags"))
                 }
-                className="bg-transparent border-none outline-none text-xs text-text placeholder:text-text-faint/35 min-w-[90px] flex-1 py-0.5 focus:ring-0 disabled:opacity-50"
+                className="bg-transparent border-none outline-none text-xs text-text placeholder:text-text-faint/70 min-w-[90px] flex-1 py-0.5 focus:ring-0 disabled:opacity-50"
             />
             {tags.length >= Math.max(1, maxTags - 2) && (
                 <span

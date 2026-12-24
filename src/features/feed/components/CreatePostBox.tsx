@@ -10,11 +10,10 @@ import {
     type CreatePostModalProps,
     type CreatePostPayload,
     CommunitySelector,
-    FormattingToolbar,
 } from "./create-post";
 
 export type { CreatePostPayload, CreatePostModalProps };
-export { CommunitySelector, FormattingToolbar };
+export { CommunitySelector };
 
 /* =========================================================================
    CREATE POST BOX (FEED BANNER TRIGGER)

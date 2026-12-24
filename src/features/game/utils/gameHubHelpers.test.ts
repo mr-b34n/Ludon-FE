@@ -477,6 +477,32 @@ describe("gameHubHelpers", () => {
             logo: "https://cdn.example.com/1245620/header.jpg",
         });
 
+        const withSteamAch = mergeSteamLibraryGames(
+            [
+                {
+                    ...steamGames[0],
+                    achievements: 15,
+                    totalAchievements: 20,
+                },
+                {
+                    ...steamGames[1],
+                    achievements: 42,
+                    totalAchievements: 42,
+                },
+            ],
+            local
+        );
+        expect(withSteamAch[0]).toMatchObject({
+            id: "lib-cs2",
+            achievements: 15,
+            totalAchievements: 20,
+        });
+        expect(withSteamAch[1]).toMatchObject({
+            id: "steam-1245620",
+            achievements: 42,
+            totalAchievements: 42,
+        });
+
         expect(mergeSteamLibraryGames([], local)).toEqual([]);
     });
 
