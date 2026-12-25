@@ -1,7 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AdminCredibilityPanel } from "./AdminCredibilityPanel";
+import { AdminDashboardPage } from "./AdminDashboardPage";
 import { VIOLATION_SEVERITY_OPTIONS } from "./adminModerationConstants";
+
+let mockAuthUser: { id: string; role: string } | null = { id: "u-admin", role: "admin" };
+
+vi.mock("@tanstack/react-router", () => ({
+    useNavigate: () => vi.fn(),
+    useSearch: () => ({}),
+}));
+
+vi.mock("@/features/auth", () => ({
+    useAuthStore: (selector: (s: { user: typeof mockAuthUser; loading: boolean }) => unknown) =>
+        selector({ user: mockAuthUser, loading: false }),
+}));
 
 vi.mock("@/shared/api/useQueries", () => ({
     useBrigadeIncidentsQuery: () => ({
@@ -54,8 +67,8 @@ describe("AdminCredibilityPanel & ViolationSeverity", () => {
         ]);
     });
 
-    it("renders Brigade Shield queue incidents and manual institutional badge grant/revoke controls", () => {
-        const html = renderToStaticMarkup(<AdminCredibilityPanel />);
+    it("renders both Brigade Shield queue and manual institutional badge grant/revoke controls when isAdmin is true", () => {
+        const html = renderToStaticMarkup(<AdminCredibilityPanel isAdmin />);
 
         expect(html).toContain("Brigade Shield Queue");
         expect(html).toContain("post-99");
@@ -69,5 +82,40 @@ describe("AdminCredibilityPanel & ViolationSeverity", () => {
         expect(html).toContain("community_moderator");
         expect(html).toContain("game_developer");
         expect(html).toContain("ludon_ambassador");
+    });
+
+    it("renders Brigade Shield queue but hides manual badge controls when isAdmin is false or omitted (moderator/fail-closed)", () => {
+        const modHtml = renderToStaticMarkup(<AdminCredibilityPanel isAdmin={false} />);
+        const defaultHtml = renderToStaticMarkup(<AdminCredibilityPanel />);
+
+        for (const html of [modHtml, defaultHtml]) {
+            expect(html).toContain("Brigade Shield Queue");
+            expect(html).toContain("post-99");
+            expect(html).toContain("Confirm Brigade Attack");
+            expect(html).toContain("Confirm Organic Downvotes");
+
+            expect(html).not.toContain("Grant Institutional Badge");
+            expect(html).not.toContain("Revoke Institutional Badge");
+            expect(html).not.toContain("verified_creator");
+        }
+    });
+
+    it("allows platform MODERATOR into AdminDashboardPage Brigade Shield tab while hiding admin-only tabs and badge controls", () => {
+        mockAuthUser = { id: "u-mod", role: "moderator" };
+        const modPageHtml = renderToStaticMarkup(<AdminDashboardPage />);
+        expect(modPageHtml).toContain("Brigade Shield Queue");
+        expect(modPageHtml).toContain("post-99");
+        expect(modPageHtml).not.toContain("Grant Institutional Badge");
+        expect(modPageHtml).not.toContain("System Announcements");
+        expect(modPageHtml).not.toContain("Feedback &amp; Bugs");
+
+        mockAuthUser = { id: "u-admin", role: "ADMIN" };
+        const adminPageHtml = renderToStaticMarkup(<AdminDashboardPage />);
+        expect(adminPageHtml).toContain("System Announcements");
+        expect(adminPageHtml).toContain("Credibility &amp; Badges");
+
+        mockAuthUser = { id: "u-user", role: "user" };
+        const userPageHtml = renderToStaticMarkup(<AdminDashboardPage />);
+        expect(userPageHtml).toContain("Access Denied (403)");
     });
 });

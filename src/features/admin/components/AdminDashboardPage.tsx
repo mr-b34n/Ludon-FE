@@ -67,9 +67,12 @@ export function AdminDashboardPage() {
     const user = useAuthStore((s) => s.user);
     const authLoading = useAuthStore((s) => s.loading);
 
-    const isAdmin = Boolean(user?.role === "admin");
+    const normalizedRole = user?.role?.toLowerCase();
+    const isAdmin = normalizedRole === "admin";
+    const isModerator = normalizedRole === "moderator";
+    const canAccessStaffModeration = isAdmin || isModerator;
 
-    const initialTab: AdminTab =
+    const requestedTab: AdminTab =
         searchParams?.tab === "credibility" ||
         searchParams?.tab === "feedback" ||
         searchParams?.tab === "users" ||
@@ -77,6 +80,7 @@ export function AdminDashboardPage() {
         searchParams?.tab === "announcements"
             ? searchParams.tab
             : "reports";
+    const initialTab: AdminTab = isAdmin ? requestedTab : "credibility";
 
     const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
     const [prevInitialTab, setPrevInitialTab] = useState<AdminTab>(initialTab);
@@ -84,6 +88,7 @@ export function AdminDashboardPage() {
         setPrevInitialTab(initialTab);
         setActiveTab(initialTab);
     }
+    const effectiveTab: AdminTab = isAdmin ? activeTab : "credibility";
     const [globalMsg, setGlobalMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
     // 1. Reports
@@ -190,16 +195,16 @@ export function AdminDashboardPage() {
         let cancelled = false;
         void Promise.resolve().then(() => {
             if (cancelled) return;
-            if (activeTab === "reports") void loadReports();
-            if (activeTab === "credibility" && !hasLoadedUsersRef.current) void loadUsers();
-            if (activeTab === "feedback") void loadFeedbacks();
-            if (activeTab === "users") void loadUsers();
-            if (activeTab === "communities") void loadCommunities();
+            if (effectiveTab === "reports") void loadReports();
+            if (effectiveTab === "credibility" && !hasLoadedUsersRef.current) void loadUsers();
+            if (effectiveTab === "feedback") void loadFeedbacks();
+            if (effectiveTab === "users") void loadUsers();
+            if (effectiveTab === "communities") void loadCommunities();
         });
         return () => {
             cancelled = true;
         };
-    }, [isAdmin, activeTab, loadReports, loadFeedbacks, loadUsers, loadCommunities]);
+    }, [isAdmin, effectiveTab, loadReports, loadFeedbacks, loadUsers, loadCommunities]);
 
     const handleResolveReport = async (
         id: string,
@@ -297,7 +302,7 @@ export function AdminDashboardPage() {
         );
     }
 
-    if (!isAdmin) {
+    if (!canAccessStaffModeration) {
         return (
             <ErrorState
                 variant="rose"
@@ -310,7 +315,7 @@ export function AdminDashboardPage() {
         );
     }
 
-    const tabs: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    const allTabs: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
         { id: "reports", label: t("admin.tabs.reports"), icon: Flag },
         { id: "credibility", label: t("admin.tabs.credibility", { defaultValue: "Credibility & Badges" }), icon: Medal },
         { id: "feedback", label: t("admin.tabs.feedback"), icon: Bug },
@@ -318,6 +323,7 @@ export function AdminDashboardPage() {
         { id: "communities", label: t("admin.tabs.communities"), icon: Buildings },
         { id: "announcements", label: t("admin.tabs.announcements"), icon: Megaphone },
     ];
+    const tabs = isAdmin ? allTabs : allTabs.filter((tab) => tab.id === "credibility");
 
     return (
         <div className="w-full max-w-6xl mx-auto py-4 space-y-6 text-text">
@@ -344,8 +350,9 @@ export function AdminDashboardPage() {
                         icon: <Icon className="size-4" />,
                     };
                 })}
-                value={activeTab}
+                value={effectiveTab}
                 onChange={(nextTab) => {
+                    if (!isAdmin && nextTab !== "credibility") return;
                     setGlobalMsg(null);
                     setActiveTab(nextTab);
                 }}
@@ -375,7 +382,7 @@ export function AdminDashboardPage() {
             {/* Tab Content Surface */}
             <div className="p-5 sm:p-6 rounded-2xl bg-surface border border-border/80 shadow-lg min-h-[420px]">
                 {/* TAB 1: REPORTS */}
-                {activeTab === "reports" && (
+                {isAdmin && effectiveTab === "reports" && (
                     <div className="space-y-4">
                         <SectionHeader
                             title={t("admin.reports.heading", { count: reports.length })}
@@ -511,12 +518,12 @@ export function AdminDashboardPage() {
                 )}
 
                 {/* TAB 1.5: CREDIBILITY & BADGES */}
-                {activeTab === "credibility" && (
-                    <AdminCredibilityPanel users={users} />
+                {effectiveTab === "credibility" && (
+                    <AdminCredibilityPanel users={isAdmin ? users : []} isAdmin={isAdmin} />
                 )}
 
                 {/* TAB 2: FEEDBACK */}
-                {activeTab === "feedback" && (
+                {isAdmin && effectiveTab === "feedback" && (
                     <div className="space-y-4">
                         <SectionHeader
                             title={t("admin.feedback.heading", { count: feedbacks.length })}
@@ -617,7 +624,7 @@ export function AdminDashboardPage() {
                 )}
 
                 {/* TAB 3: USERS */}
-                {activeTab === "users" && (
+                {isAdmin && effectiveTab === "users" && (
                     <div className="space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <SectionHeader
@@ -689,7 +696,7 @@ export function AdminDashboardPage() {
                 )}
 
                 {/* TAB 4: COMMUNITIES */}
-                {activeTab === "communities" && (
+                {isAdmin && effectiveTab === "communities" && (
                     <div className="space-y-4">
                         <SectionHeader
                             title={t("admin.communities.heading", { count: communities.length })}
@@ -785,7 +792,7 @@ export function AdminDashboardPage() {
                 />
 
                 {/* TAB 5: SYSTEM ANNOUNCEMENTS */}
-                {activeTab === "announcements" && (
+                {isAdmin && effectiveTab === "announcements" && (
                     <form onSubmit={handleSendAnnouncement} className="space-y-4 max-w-2xl">
                         <SectionHeader
                             title={t("admin.announcements.heading")}

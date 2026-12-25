@@ -37,11 +37,16 @@ import { toast } from "@/shared/store/useToastStore";
 
 export interface AdminCredibilityPanelProps {
     users?: Array<{ id: string; email: string; role: string }>;
+    /** Fail-closed: manual institutional badge grant/revoke is ADMIN-only on backend. */
+    isAdmin?: boolean;
 }
 
 type IncidentStatusFilter = "all" | BrigadeShieldStatus;
 
-export function AdminCredibilityPanel({ users = [] }: AdminCredibilityPanelProps) {
+export function AdminCredibilityPanel({
+    users = [],
+    isAdmin = false,
+}: AdminCredibilityPanelProps) {
     const { t, language } = useTranslation();
     const userListId = useId();
 
@@ -383,146 +388,150 @@ export function AdminCredibilityPanel({ users = [] }: AdminCredibilityPanelProps
                 )}
             </section>
 
-            <div className="h-px bg-border/60" />
+            {isAdmin && (
+                <>
+                    <div className="h-px bg-border/60" />
 
-            {/* 2. Manual Institutional Badge Grant / Revoke */}
-            <section className="space-y-4 max-w-2xl">
-                <SectionHeader
-                    title={t("profile.credibility.moderation.grantBadgeTitle", {
-                        defaultValue: "Grant Institutional Badge",
-                    })}
-                    subtitle={t("admin.credibility.badgePanelSubtitle", {
-                        defaultValue:
-                            "Assign or revoke official institutional verification badges (Slot 1 locked).",
-                    })}
-                />
-
-                <form
-                    onSubmit={(e) => void handleGrantBadge(e)}
-                    className="p-4 rounded-xl bg-surface-inner border border-border/60 space-y-3"
-                >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                            <label className="text-xs font-bold block text-text">
-                                {t("admin.credibility.targetUserIdLabel", {
-                                    defaultValue: "Target User UUID *",
-                                })}
-                            </label>
-                            <input
-                                type="text"
-                                required
-                                list={users.length > 0 ? userListId : undefined}
-                                value={badgeUserId}
-                                onChange={(e) => setBadgeUserId(e.target.value)}
-                                placeholder={t("admin.credibility.targetUserIdPlaceholder", {
-                                    defaultValue: "Paste user UUID...",
-                                })}
-                                className="w-full bg-surface border border-border/70 rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-primary"
-                            />
-                            {users.length > 0 && (
-                                <datalist id={userListId}>
-                                    {users.map((u) => (
-                                        <option key={u.id} value={u.id}>
-                                            {u.email} ({u.role})
-                                        </option>
-                                    ))}
-                                </datalist>
-                            )}
-                        </div>
-
-                        <div className="space-y-1">
-                            <label className="text-xs font-bold block text-text">
-                                {t("admin.credibility.badgeTypeLabel", {
-                                    defaultValue: "Institutional Badge",
-                                })}
-                            </label>
-                            <select
-                                value={selectedBadgeId}
-                                onChange={(e) => setSelectedBadgeId(e.target.value as ManualBadgeId)}
-                                className="w-full bg-surface border border-border/70 rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-primary"
-                            >
-                                {MANUAL_BADGE_IDS.map((id) => {
-                                    const token = getBadgeToken(id);
-                                    const fallbackName =
-                                        language === "vi" ? token?.nameVi : token?.nameEn;
-                                    const label = t(`profile.credibility.badges.catalog.${id}.name`, {
-                                        defaultValue: fallbackName || id,
-                                    });
-                                    return (
-                                        <option key={id} value={id}>
-                                            {label} ({id})
-                                        </option>
-                                    );
-                                })}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="space-y-1">
-                        <label className="text-xs font-bold block text-text">
-                            {t("admin.credibility.badgeNoteLabel", {
-                                defaultValue: "Grant Note (optional)",
+                    {/* 2. Manual Institutional Badge Grant / Revoke (ADMIN only) */}
+                    <section className="space-y-4 max-w-2xl">
+                        <SectionHeader
+                            title={t("profile.credibility.moderation.grantBadgeTitle", {
+                                defaultValue: "Grant Institutional Badge",
                             })}
-                        </label>
-                        <input
-                            type="text"
-                            value={badgeNote}
-                            onChange={(e) => setBadgeNote(e.target.value)}
-                            placeholder={t("admin.credibility.badgeNotePlaceholder", {
-                                defaultValue: "Verification reference or reason...",
+                            subtitle={t("admin.credibility.badgePanelSubtitle", {
+                                defaultValue:
+                                    "Assign or revoke official institutional verification badges (Slot 1 locked).",
                             })}
-                            className="w-full bg-surface border border-border/70 rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-primary"
                         />
-                    </div>
 
-                    <div className="flex items-center gap-2 pt-1 flex-wrap">
-                        <button
-                            type="submit"
-                            disabled={isBadgePending || !badgeUserId.trim()}
-                            className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        <form
+                            onSubmit={(e) => void handleGrantBadge(e)}
+                            className="p-4 rounded-xl bg-surface-inner border border-border/60 space-y-3"
                         >
-                            {grantBadgeMutation.isPending ? (
-                                <Spinner size="xs" />
-                            ) : (
-                                <AppIcon icon={Medal} className="size-3.5" />
-                            )}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold block text-text">
+                                        {t("admin.credibility.targetUserIdLabel", {
+                                            defaultValue: "Target User UUID *",
+                                        })}
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required
+                                        list={users.length > 0 ? userListId : undefined}
+                                        value={badgeUserId}
+                                        onChange={(e) => setBadgeUserId(e.target.value)}
+                                        placeholder={t("admin.credibility.targetUserIdPlaceholder", {
+                                            defaultValue: "Paste user UUID...",
+                                        })}
+                                        className="w-full bg-surface border border-border/70 rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-primary"
+                                    />
+                                    {users.length > 0 && (
+                                        <datalist id={userListId}>
+                                            {users.map((u) => (
+                                                <option key={u.id} value={u.id}>
+                                                    {u.email} ({u.role})
+                                                </option>
+                                            ))}
+                                        </datalist>
+                                    )}
+                                </div>
+
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold block text-text">
+                                        {t("admin.credibility.badgeTypeLabel", {
+                                            defaultValue: "Institutional Badge",
+                                        })}
+                                    </label>
+                                    <select
+                                        value={selectedBadgeId}
+                                        onChange={(e) => setSelectedBadgeId(e.target.value as ManualBadgeId)}
+                                        className="w-full bg-surface border border-border/70 rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-primary"
+                                    >
+                                        {MANUAL_BADGE_IDS.map((id) => {
+                                            const token = getBadgeToken(id);
+                                            const fallbackName =
+                                                language === "vi" ? token?.nameVi : token?.nameEn;
+                                            const label = t(`profile.credibility.badges.catalog.${id}.name`, {
+                                                defaultValue: fallbackName || id,
+                                            });
+                                            return (
+                                                <option key={id} value={id}>
+                                                    {label} ({id})
+                                                </option>
+                                            );
+                                        })}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="space-y-1">
+                                <label className="text-xs font-bold block text-text">
+                                    {t("admin.credibility.badgeNoteLabel", {
+                                        defaultValue: "Grant Note (optional)",
+                                    })}
+                                </label>
+                                <input
+                                    type="text"
+                                    value={badgeNote}
+                                    onChange={(e) => setBadgeNote(e.target.value)}
+                                    placeholder={t("admin.credibility.badgeNotePlaceholder", {
+                                        defaultValue: "Verification reference or reason...",
+                                    })}
+                                    className="w-full bg-surface border border-border/70 rounded-lg px-3 py-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-primary"
+                                />
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1 flex-wrap">
+                                <button
+                                    type="submit"
+                                    disabled={isBadgePending || !badgeUserId.trim()}
+                                    className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                    {grantBadgeMutation.isPending ? (
+                                        <Spinner size="xs" />
+                                    ) : (
+                                        <AppIcon icon={Medal} className="size-3.5" />
+                                    )}
+                                    <span>
+                                        {t("profile.credibility.moderation.grantBadgeTitle", {
+                                            defaultValue: "Grant Institutional Badge",
+                                        })}
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={isBadgePending || !badgeUserId.trim()}
+                                    onClick={() => void handleRevokeBadge()}
+                                    className="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-50 text-rose-600 dark:text-rose-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                    {revokeBadgeMutation.isPending ? (
+                                        <Spinner size="xs" />
+                                    ) : (
+                                        <AppIcon icon={Trash} className="size-3.5" />
+                                    )}
+                                    <span>
+                                        {t("profile.credibility.moderation.revokeBadgeTitle", {
+                                            defaultValue: "Revoke Institutional Badge",
+                                        })}
+                                    </span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                            <AppIcon icon={ShieldCheck} className="size-3.5 text-primary shrink-0" />
                             <span>
-                                {t("profile.credibility.moderation.grantBadgeTitle", {
-                                    defaultValue: "Grant Institutional Badge",
+                                {t("profile.credibility.badges.institutionalSlot1Hint", {
+                                    defaultValue:
+                                        "Institutional badges are automatically locked to Slot 1 for verification prominence.",
                                 })}
                             </span>
-                        </button>
-
-                        <button
-                            type="button"
-                            disabled={isBadgePending || !badgeUserId.trim()}
-                            onClick={() => void handleRevokeBadge()}
-                            className="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-50 text-rose-600 dark:text-rose-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                            {revokeBadgeMutation.isPending ? (
-                                <Spinner size="xs" />
-                            ) : (
-                                <AppIcon icon={Trash} className="size-3.5" />
-                            )}
-                            <span>
-                                {t("profile.credibility.moderation.revokeBadgeTitle", {
-                                    defaultValue: "Revoke Institutional Badge",
-                                })}
-                            </span>
-                        </button>
-                    </div>
-                </form>
-
-                <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
-                    <AppIcon icon={ShieldCheck} className="size-3.5 text-primary shrink-0" />
-                    <span>
-                        {t("profile.credibility.badges.institutionalSlot1Hint", {
-                            defaultValue:
-                                "Institutional badges are automatically locked to Slot 1 for verification prominence.",
-                        })}
-                    </span>
-                </div>
-            </section>
+                        </div>
+                    </section>
+                </>
+            )}
         </div>
     );
 }
