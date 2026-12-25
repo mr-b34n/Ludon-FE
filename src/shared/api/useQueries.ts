@@ -9,6 +9,7 @@ export * from "./queries/game.queries";
 export * from "./queries/social.queries";
 export * from "./queries/platform.queries";
 export * from "./queries/steam.queries";
+export * from "./queries/credibility.queries";
 
 // Re-export API modules for existing consumers importing them from useQueries
 export {
@@ -41,3 +42,11 @@ export {
     searchApi,
     notificationsApi,
 } from "./endpoints/platform.api";
+export {
+    credibilityApi,
+    badgesApi,
+    getBrigadeIncidents,
+    resolveBrigadeIncident,
+    grantBadgeAdmin,
+    revokeBadgeAdmin,
+} from "./endpoints/credibility.api";

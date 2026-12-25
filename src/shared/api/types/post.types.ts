@@ -47,7 +47,12 @@ export interface PostDto {
         displayName?: string;
         avatar?: string;
         avatarUrl?: string;
+        rank?: string;
+        currentRank?: number;
+        dttBalance?: number;
+        isShielded?: boolean;
     };
+    isShielded?: boolean;
     title?: string;
     content: string;
     linkUrl?: string | null;
@@ -106,6 +111,8 @@ export interface CommentAuthor {
     coverUrl?: string;
     bio?: string;
     rank?: string;
+    currentRank?: number;
+    dttBalance?: number;
     status?: string;
     archived?: boolean;
     platformStatus?: number;
@@ -129,6 +136,7 @@ export interface CommentEntity {
     score?: number;
     upvotes?: number;
     downvotes?: number;
+    isShielded?: boolean;
     deletedAt?: string | null;
     createdAt: string;
     updatedAt: string;

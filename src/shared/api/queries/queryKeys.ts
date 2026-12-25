@@ -90,4 +90,14 @@ export const QUERY_KEYS = {
 
     // Search
     search: (params: SearchParams) => ["search", params] as const,
+
+    // Credibility & Badges
+    credibilityRanks: ["credibility", "ranks"] as const,
+    myCredibility: ["credibility", "me"] as const,
+    userCredibility: (userId: string) => ["credibility", "users", userId] as const,
+    myDttLedger: (params?: Record<string, unknown>) => ["credibility", "me", "ledger", params || {}] as const,
+    badgeCatalog: ["badges", "catalog"] as const,
+    userBadges: (userId: string) => ["badges", "users", userId] as const,
+    brigadeIncidents: (params?: Record<string, unknown>) =>
+        ["credibility", "moderation", "brigade-incidents", params || {}] as const,
 };

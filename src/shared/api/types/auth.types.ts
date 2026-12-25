@@ -1,3 +1,5 @@
+import type { UserBadgeDto } from "./credibility.types";
+
 export interface AuthRegisterDto {
     email: string;
     password: string;
@@ -46,6 +48,10 @@ export interface UserProfileDto {
     bio?: string | Record<string, unknown> | unknown[];
     gear?: Record<string, string>;
     rank?: string;
+    dttBalance?: number;
+    currentRank?: number;
+    lifetimeDttEarned?: number | string;
+    pinnedBadges?: UserBadgeDto[];
     status?: string;
     archived?: boolean;
     platformStatus?: number;
