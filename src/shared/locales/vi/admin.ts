@@ -47,6 +47,7 @@ export const vi_admin = {
             severityModerate: "Trung bình",
             severitySevere: "Nghiêm trọng",
             severityCritical: "Đặc biệt nghiêm trọng",
+            penaltyResetLabel: "Đặt lại 0 DTT",
             statusUpdated: 'Đã cập nhật báo cáo thành "{status}".',
             status: {
                 pending: "Chờ xử lý",

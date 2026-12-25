@@ -47,6 +47,7 @@ export const en_admin = {
             severityModerate: "Moderate",
             severitySevere: "Severe",
             severityCritical: "Critical",
+            penaltyResetLabel: "Reset 0 DTT",
             statusUpdated: 'Report updated to "{status}".',
             status: {
                 pending: "Pending",

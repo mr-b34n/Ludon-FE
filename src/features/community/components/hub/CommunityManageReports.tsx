@@ -8,8 +8,13 @@ import { useReportsQuery, useProfilesListQuery } from "@/shared/api/useQueries";
 import { extractReportList, reportsApi, communityMembersApi } from "@/shared/api";
 import { toast } from "@/shared/store/useToastStore";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/features/auth";
 import type { ViolationSeverity } from "@/shared/api/types";
-import { VIOLATION_SEVERITY_OPTIONS } from "@/features/admin/components/adminModerationConstants";
+import {
+    formatViolationSeverityOptionLabel,
+    getAllowedViolationSeverityOptions,
+    resolveViolationSeverityPayload,
+} from "@/features/admin/components/adminModerationConstants";
 
 interface ReportItem {
     id: string;
@@ -39,6 +44,8 @@ export const CommunityManageReports = ({
     const { t, language } = useTranslation();
     const isVi = language === "vi";
     const queryClient = useQueryClient();
+    const authUser = useAuthStore((s) => s.user);
+    const allowedSeverityOptions = getAllowedViolationSeverityOptions(authUser?.role);
     const [reportFilter, setReportFilter] = useState<"all" | "pending" | "resolved" | "dismissed">("all");
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
     const [reportSeverities, setReportSeverities] = useState<Record<string, ViolationSeverity | "">>({});
@@ -56,8 +63,11 @@ export const CommunityManageReports = ({
                 await communityMembersApi.muteMember(communityId, muteAuthorId, { muteMinutes: 1440 });
                 await queryClient.invalidateQueries({ queryKey: ["communities", communityId, "members"] });
             }
-            const violationSeverity =
-                status === "resolved" ? reportSeverities[reportId] || undefined : undefined;
+            const violationSeverity = resolveViolationSeverityPayload({
+                status,
+                selectedSeverity: reportSeverities[reportId],
+                platformRole: authUser?.role,
+            });
             await reportsApi.resolve(reportId, {
                 status,
                 moderatorNote: note,
@@ -309,27 +319,29 @@ export const CommunityManageReports = ({
 
                                 {report.status === "pending" && (
                                     <div className="flex items-center gap-2 pt-3 flex-wrap">
-                                        <select
-                                            aria-label={t("admin.reports.severityAria", { defaultValue: "Violation severity" })}
-                                            value={reportSeverities[report.id] ?? ""}
-                                            onChange={(e) =>
-                                                setReportSeverities((prev) => ({
-                                                    ...prev,
-                                                    [report.id]: e.target.value as ViolationSeverity | "",
-                                                }))
-                                            }
-                                            disabled={actionLoadingId === report.id}
-                                            className="px-2.5 py-1.5 rounded-lg bg-surface border border-border/70 text-xs font-medium text-text focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
-                                        >
-                                            <option value="">
-                                                {t("admin.reports.severityNone", { defaultValue: "No DTT penalty" })}
-                                            </option>
-                                            {VIOLATION_SEVERITY_OPTIONS.map((opt) => (
-                                                <option key={opt.value} value={opt.value}>
-                                                    {t(opt.labelKey, { defaultValue: opt.defaultLabel })} ({opt.penaltyLabel})
+                                        {allowedSeverityOptions.length > 0 && (
+                                            <select
+                                                aria-label={t("admin.reports.severityAria", { defaultValue: "Violation severity" })}
+                                                value={reportSeverities[report.id] ?? ""}
+                                                onChange={(e) =>
+                                                    setReportSeverities((prev) => ({
+                                                        ...prev,
+                                                        [report.id]: e.target.value as ViolationSeverity | "",
+                                                    }))
+                                                }
+                                                disabled={actionLoadingId === report.id}
+                                                className="px-2.5 py-1.5 rounded-lg bg-surface border border-border/70 text-xs font-medium text-text focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                                            >
+                                                <option value="">
+                                                    {t("admin.reports.severityNone", { defaultValue: "No DTT penalty" })}
                                                 </option>
-                                            ))}
-                                        </select>
+                                                {allowedSeverityOptions.map((opt) => (
+                                                    <option key={opt.value} value={opt.value}>
+                                                        {formatViolationSeverityOptionLabel(opt, t)}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
                                         <button
                                             type="button"
                                             disabled={actionLoadingId === report.id}

@@ -17,11 +17,31 @@ import { CredibilityLedgerContent } from "./CredibilityLedgerModal";
 import { BadgeSelectorModal } from "./BadgeSelectorModal";
 import { AchievementsTab } from "./tabs/AchievementsTab";
 import {
+    canSavePinnedBadges,
     mapCredibilityBadgesToDisplay,
     normalizePinnedSelection,
     toggleBadgeInSelection,
 } from "../utils/credibilityBadgeHelpers";
 import { ProfileHero } from "./ProfileHero";
+
+const { mockUseUserBadgesQuery, mockPinMutateAsync, mockRefetch } = vi.hoisted(() => ({
+    mockRefetch: vi.fn(),
+    mockPinMutateAsync: vi.fn(),
+    mockUseUserBadgesQuery: vi.fn(() => ({
+        data: undefined as UserBadgesResponseDto | undefined,
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn(),
+    })),
+}));
+
+vi.mock("@/shared/api/queries/credibility.queries", () => ({
+    useUserBadgesQuery: mockUseUserBadgesQuery,
+    usePinBadgesMutation: () => ({
+        mutateAsync: mockPinMutateAsync,
+        isPending: false,
+    }),
+}));
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => vi.fn(),
@@ -311,7 +331,7 @@ describe("BadgeSelectorModal & 3-slot institutional lock logic", () => {
         expect(overMax).not.toContain("civic_pillar");
     });
 
-    it("renders active owned badges only, excludes revoked badges, and shows institutional slot-1 lock hint", () => {
+    it("renders active owned badges only, excludes revoked badges, locks slot-1 button accessibility & cursor, and guards save on fetch error", () => {
         const html = renderToStaticMarkup(
             withQueryClient(
                 <BadgeSelectorModal
@@ -331,6 +351,78 @@ describe("BadgeSelectorModal & 3-slot institutional lock logic", () => {
         expect(html).toContain(
             "Institutional badges are automatically locked to Slot 1 for verification prominence."
         );
+
+        // Locked Slot-1 button must expose aria-disabled="true" and omit cursor-pointer
+        const lockedButtonMatch = html.match(/<button[^>]*aria-disabled="true"[^>]*>/);
+        expect(lockedButtonMatch).not.toBeNull();
+        expect(lockedButtonMatch![0]).not.toContain("cursor-pointer");
+        expect(lockedButtonMatch![0]).toContain("cursor-default");
+
+        // Error state: renders ErrorState with Retry button and disables Save button
+        mockPinMutateAsync.mockClear();
+        mockUseUserBadgesQuery.mockReturnValueOnce({
+            data: undefined,
+            isLoading: false,
+            isError: true,
+            refetch: mockRefetch,
+        });
+
+        const errorHtml = renderToStaticMarkup(
+            withQueryClient(
+                <BadgeSelectorModal
+                    userId="u1"
+                    onClose={vi.fn()}
+                    t={resolveEn}
+                />
+            )
+        );
+
+        expect(errorHtml).toContain('role="alert"');
+        expect(errorHtml).toContain("Retry");
+        expect(errorHtml).toMatch(/<button[^>]*disabled=""[^>]*>.*?Save Showcase/s);
+        expect(mockPinMutateAsync).not.toHaveBeenCalled();
+
+        // Pure guard check: never allows saving on error, loading, pending, or empty owned badges
+        expect(
+            canSavePinnedBadges({
+                isError: true,
+                isLoading: false,
+                isPending: false,
+                activeOwnedCount: 2,
+            })
+        ).toBe(false);
+        expect(
+            canSavePinnedBadges({
+                isError: false,
+                isLoading: true,
+                isPending: false,
+                activeOwnedCount: 2,
+            })
+        ).toBe(false);
+        expect(
+            canSavePinnedBadges({
+                isError: false,
+                isLoading: false,
+                isPending: false,
+                activeOwnedCount: 0,
+            })
+        ).toBe(false);
+        expect(
+            canSavePinnedBadges({
+                isError: false,
+                isLoading: false,
+                isPending: true,
+                activeOwnedCount: 2,
+            })
+        ).toBe(false);
+        expect(
+            canSavePinnedBadges({
+                isError: false,
+                isLoading: false,
+                isPending: false,
+                activeOwnedCount: 2,
+            })
+        ).toBe(true);
     });
 });
 

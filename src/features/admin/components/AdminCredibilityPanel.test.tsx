@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AdminCredibilityPanel } from "./AdminCredibilityPanel";
 import { AdminDashboardPage } from "./AdminDashboardPage";
 import { VIOLATION_SEVERITY_OPTIONS } from "./adminModerationConstants";
+import { en_admin } from "@/shared/locales/en/admin";
+import { vi_admin } from "@/shared/locales/vi/admin";
 
 let mockAuthUser: { id: string; role: string } | null = { id: "u-admin", role: "admin" };
 
@@ -65,6 +67,11 @@ describe("AdminCredibilityPanel & ViolationSeverity", () => {
             "-1,000 DTT",
             "Reset 0 DTT",
         ]);
+        const critical = VIOLATION_SEVERITY_OPTIONS.find((o) => o.value === "critical");
+        expect(critical?.penaltyLabelKey).toBe("admin.reports.penaltyResetLabel");
+        expect(en_admin.admin.reports.penaltyResetLabel).toBe("Reset 0 DTT");
+        expect(vi_admin.admin.reports.penaltyResetLabel).toBe("Đặt lại 0 DTT");
+        expect(JSON.stringify(vi_admin)).not.toContain("Reset 0 DTT");
     });
 
     it("renders both Brigade Shield queue and manual institutional badge grant/revoke controls when isAdmin is true", () => {

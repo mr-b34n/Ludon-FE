@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Check, CheckCircle, Lock, Medal } from "@phosphor-icons/react";
 import { AppIcon } from "@/shared/components/ui/Icon";
 import { AppModal } from "@/shared/components/ui/AppModal";
-import { EmptyState, Spinner } from "@/shared/components/ui";
+import { EmptyState, ErrorState, Spinner } from "@/shared/components/ui";
 import {
     usePinBadgesMutation,
     useUserBadgesQuery,
@@ -16,6 +16,7 @@ import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
 import { toast } from "@/shared/store/useToastStore";
 import { cn } from "@/shared/utils/cn";
 import {
+    canSavePinnedBadges,
     getActiveOwnedBadges,
     getCredibilityBadgeMeta,
     normalizePinnedSelection,
@@ -39,7 +40,12 @@ export function BadgeSelectorModal({
     const { t: hookT, language } = useTranslation();
     const t = propT || hookT;
 
-    const { data: queryData, isLoading } = useUserBadgesQuery(userId, {
+    const {
+        data: queryData,
+        isLoading,
+        isError,
+        refetch,
+    } = useUserBadgesQuery(userId, {
         enabled: Boolean(userId) && !initialBadgesData,
     });
     const pinBadgesMutation = usePinBadgesMutation();
@@ -100,7 +106,17 @@ export function BadgeSelectorModal({
         setSelectedIds((prev) => toggleBadgeInSelection(badgeId, prev, activeOwned));
     };
 
+    const canSave = canSavePinnedBadges({
+        isError,
+        isLoading,
+        isPending: pinBadgesMutation.isPending,
+        activeOwnedCount: activeOwned.length,
+    });
+
     const handleSave = async () => {
+        if (!canSave) {
+            return;
+        }
         try {
             await pinBadgesMutation.mutateAsync({ badgeIds: selectedIds });
             toast.success(t("profile.credibility.badges.savePinsSuccess"));
@@ -148,8 +164,8 @@ export function BadgeSelectorModal({
                         <button
                             type="button"
                             onClick={handleSave}
-                            disabled={pinBadgesMutation.isPending || isLoading}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-white font-bold text-xs transition-colors cursor-pointer"
+                            disabled={!canSave}
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs transition-colors cursor-pointer"
                         >
                             {pinBadgesMutation.isPending ? (
                                 <Spinner size={14} />
@@ -166,6 +182,15 @@ export function BadgeSelectorModal({
                 <div className="py-12 flex items-center justify-center">
                     <Spinner size={24} className="text-primary" />
                 </div>
+            ) : isError && !badgesData ? (
+                <ErrorState
+                    variant="rose"
+                    message={t("profile.credibility.badges.loadError", {
+                        defaultValue: "Unable to load badges right now.",
+                    })}
+                    onRetry={() => void refetch()}
+                    retryLabel={t("common.retry", { defaultValue: "Retry" })}
+                />
             ) : activeOwned.length === 0 ? (
                 <EmptyState
                     variant="inner"
@@ -260,8 +285,10 @@ export function BadgeSelectorModal({
                                     type="button"
                                     onClick={() => handleToggleBadge(badge.badgeId)}
                                     aria-pressed={isSelected}
+                                    aria-disabled={isLockedSlot1}
                                     className={cn(
-                                        "p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 relative text-left",
+                                        "p-3.5 rounded-xl border transition-all flex items-start gap-3 relative text-left",
+                                        isLockedSlot1 ? "cursor-default" : "cursor-pointer",
                                         isSelected
                                             ? "bg-primary/12 border-primary/50 text-text shadow-sm"
                                             : "bg-surface-inner border-transparent hover:bg-surface-hover text-text-muted"

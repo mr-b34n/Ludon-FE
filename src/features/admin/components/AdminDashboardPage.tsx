@@ -17,7 +17,11 @@ import {
     Medal,
 } from "@phosphor-icons/react";
 import { AdminCredibilityPanel } from "./AdminCredibilityPanel";
-import { VIOLATION_SEVERITY_OPTIONS } from "./adminModerationConstants";
+import {
+    formatViolationSeverityOptionLabel,
+    getAllowedViolationSeverityOptions,
+    resolveViolationSeverityPayload,
+} from "./adminModerationConstants";
 import {
     reportsApi,
     feedbackApi,
@@ -71,6 +75,7 @@ export function AdminDashboardPage() {
     const isAdmin = normalizedRole === "admin";
     const isModerator = normalizedRole === "moderator";
     const canAccessStaffModeration = isAdmin || isModerator;
+    const allowedSeverityOptions = getAllowedViolationSeverityOptions(user?.role);
 
     const requestedTab: AdminTab =
         searchParams?.tab === "credibility" ||
@@ -213,7 +218,11 @@ export function AdminDashboardPage() {
     ) => {
         setResolvingId(id);
         setGlobalMsg(null);
-        const violationSeverity = status === "resolved" ? reportSeverities[id] || undefined : undefined;
+        const violationSeverity = resolveViolationSeverityPayload({
+            status,
+            selectedSeverity: reportSeverities[id],
+            platformRole: user?.role,
+        });
         try {
             await reportsApi.resolve(id, {
                 status,
@@ -459,27 +468,29 @@ export function AdminDashboardPage() {
 
                                         {(r.status === "pending" || r.status === "in_review") && (
                                             <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                                                <select
-                                                    aria-label={t("admin.reports.severityAria", { defaultValue: "Violation severity" })}
-                                                    value={reportSeverities[r.id] ?? ""}
-                                                    onChange={(e) =>
-                                                        setReportSeverities((prev) => ({
-                                                            ...prev,
-                                                            [r.id]: e.target.value as ViolationSeverity | "",
-                                                        }))
-                                                    }
-                                                    disabled={resolvingId === r.id}
-                                                    className="px-2.5 py-1.5 rounded-lg bg-surface border border-border/70 text-xs font-medium text-text focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
-                                                >
-                                                    <option value="">
-                                                        {t("admin.reports.severityNone", { defaultValue: "No DTT penalty" })}
-                                                    </option>
-                                                    {VIOLATION_SEVERITY_OPTIONS.map((opt) => (
-                                                        <option key={opt.value} value={opt.value}>
-                                                            {t(opt.labelKey, { defaultValue: opt.defaultLabel })} ({opt.penaltyLabel})
+                                                {allowedSeverityOptions.length > 0 && (
+                                                    <select
+                                                        aria-label={t("admin.reports.severityAria", { defaultValue: "Violation severity" })}
+                                                        value={reportSeverities[r.id] ?? ""}
+                                                        onChange={(e) =>
+                                                            setReportSeverities((prev) => ({
+                                                                ...prev,
+                                                                [r.id]: e.target.value as ViolationSeverity | "",
+                                                            }))
+                                                        }
+                                                        disabled={resolvingId === r.id}
+                                                        className="px-2.5 py-1.5 rounded-lg bg-surface border border-border/70 text-xs font-medium text-text focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                                                    >
+                                                        <option value="">
+                                                            {t("admin.reports.severityNone", { defaultValue: "No DTT penalty" })}
                                                         </option>
-                                                    ))}
-                                                </select>
+                                                        {allowedSeverityOptions.map((opt) => (
+                                                            <option key={opt.value} value={opt.value}>
+                                                                {formatViolationSeverityOptionLabel(opt, t)}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                )}
                                                 {(r.targetType === "post" || r.targetType === "comment") && (
                                                     <button
                                                         type="button"

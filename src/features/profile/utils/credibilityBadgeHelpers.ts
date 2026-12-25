@@ -238,3 +238,23 @@ export function mapCredibilityBadgesToDisplay({
         };
     });
 }
+
+export interface CanSavePinnedBadgesParams {
+    isError: boolean;
+    isLoading: boolean;
+    isPending: boolean;
+    activeOwnedCount: number;
+}
+
+/**
+ * Prevents submitting an empty or stale badge pin payload when badge loading failed,
+ * is still in flight, or the user has no active owned badges.
+ */
+export function canSavePinnedBadges({
+    isError,
+    isLoading,
+    isPending,
+    activeOwnedCount,
+}: CanSavePinnedBadgesParams): boolean {
+    return !isError && !isLoading && !isPending && activeOwnedCount > 0;
+}

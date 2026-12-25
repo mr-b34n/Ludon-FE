@@ -496,6 +496,7 @@ export const vi_profile = {
                 savePinsError: "Không thể cập nhật huy hiệu trưng bày",
                 maxPinsReached: "Chỉ được ghim tối đa 3 huy hiệu.",
                 emptyEarned: "Chưa mở khóa huy hiệu uy tín nào.",
+                loadError: "Không thể tải danh sách huy hiệu lúc này.",
                 editShowcase: "Tùy chỉnh huy hiệu",
                 slotLocked: "Cố định",
                 catalog: {

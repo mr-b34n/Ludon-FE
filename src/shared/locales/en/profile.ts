@@ -496,6 +496,7 @@ export const en_profile = {
                 savePinsError: "Failed to update pinned badges",
                 maxPinsReached: "You can pin at most 3 badges.",
                 emptyEarned: "No credibility badges earned yet.",
+                loadError: "Unable to load badges right now.",
                 editShowcase: "Customize Badges",
                 slotLocked: "Locked",
                 catalog: {
