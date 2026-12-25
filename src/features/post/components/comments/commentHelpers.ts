@@ -148,6 +148,8 @@ export function mapCommentEntityToCommentData(c: CommentEntity, parentDepth?: nu
         avatar_url?: string;
         bio?: string;
         status?: string;
+        currentRank?: number;
+        dttBalance?: number;
     } | null;
 
     const memberFallback = translate("comment.memberFallback");
@@ -199,6 +201,9 @@ export function mapCommentEntityToCommentData(c: CommentEntity, parentDepth?: nu
         authorAvatar,
         authorBio: authorObj?.bio,
         authorStatus: authorObj?.status,
+        authorRankLevel: typeof authorObj?.currentRank === "number" ? authorObj.currentRank : undefined,
+        authorDttBalance: typeof authorObj?.dttBalance === "number" ? authorObj.dttBalance : undefined,
+        isShielded: Boolean(c.isShielded),
         parentId: c.parentId ?? (typeof c.parent === "string" ? c.parent : (c.parent?.id ?? null)),
         depth: currentDepth,
         content: c.content || "",

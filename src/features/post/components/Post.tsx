@@ -15,6 +15,8 @@ import { useFeedNavigationStore } from "../store/useFeedNavigationStore";
 import { usePostsStore } from "../store/usePostsStore";
 import { usePostVote } from "../hooks/usePostVote";
 import { usePostOperations } from "../hooks/usePostOperations";
+import { useMyCredibilityQuery } from "@/shared/api/useQueries";
+import { isDownvoteFrictionExempt } from "../helpers/voteFeedback";
 import { toast } from "@/shared/store/useToastStore";
 import {
     PostHeader,
@@ -122,6 +124,10 @@ const PostComponent = ({
         || (post.gameTag ? { id: post.communityId || "", name: post.gameTag } : null);
 
     const { score, isLiked, isDownvoted, handleLike, handleDownvote } = usePostVote({ post });
+    const { data: myCredibility } = useMyCredibilityQuery({ enabled: isLoggedIn });
+    const showDownvoteFrictionWarning = Boolean(
+        isLoggedIn && myCredibility && !isDownvoteFrictionExempt(myCredibility)
+    );
 
     const {
         handleDelete,
@@ -351,6 +357,9 @@ const PostComponent = ({
                     authorName={authorName}
                     authorUsername={authorUsername}
                     authorAvatar={authorAvatar}
+                    authorRankLevel={authorObj?.currentRank}
+                    authorDttBalance={authorObj?.dttBalance}
+                    isShielded={Boolean(post.isShielded)}
                     postCommunity={hideCommunity ? undefined : postCommunity}
                     gameTag={post.gameTag}
                     timeAgo={post.timeAgo || ""}
@@ -509,6 +518,7 @@ const PostComponent = ({
                     linkCopied={linkCopied}
                     bookmarked={bookmarked}
                     onToggleBookmark={handleToggleBookmark}
+                    showDownvoteFrictionWarning={showDownvoteFrictionWarning}
                     isDetailView={isDetailView}
                     t={t}
                 />

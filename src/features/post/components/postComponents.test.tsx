@@ -14,6 +14,11 @@ import { COMMENT_MIN_LENGTH, CommentComposer } from "./comments/CommentComposer"
 import { CommentItem } from "./comments/CommentItem";
 import { CommentSection } from "./CommentSection";
 import { usePostsStore } from "../store/usePostsStore";
+import {
+    getVoteErrorMessage,
+    isDownvoteFrictionExempt,
+} from "../helpers/voteFeedback";
+import { ApiError } from "@/shared/api/client";
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => vi.fn(),
@@ -66,6 +71,7 @@ vi.mock("@/shared/api/useQueries", async (importOriginal) => {
         useCreateCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
         useDeleteCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
         useUpdateCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+        useMyCredibilityQuery: () => ({ data: undefined, isLoading: false }),
     };
 });
 
@@ -449,5 +455,176 @@ describe("Post & Comment UI Components", () => {
             />
         );
         expect(pollHtml).toContain("disabled");
+    });
+
+    it("renders compact author RankPill and Brigade Shield banner on PostHeader when provided", () => {
+        const baseProps = {
+            authorName: "VeteranPlayer",
+            authorUsername: "veteran",
+            authorRankLevel: 7,
+            authorDttBalance: 64200,
+            isShielded: true,
+            timeAgo: "1h",
+            onAuthorClick: vi.fn(),
+            isOwner: false,
+            showActionMenu: false,
+            setShowActionMenu: vi.fn(),
+            setShowShareMenu: vi.fn(),
+            handleEdit: vi.fn(),
+            handleDelete: vi.fn(),
+            handleReport: vi.fn(),
+            t: mockT,
+        };
+
+        const html = renderToStaticMarkup(<PostHeader {...baseProps} />);
+        expect(html).toContain("Authority");
+        expect(html).toContain("Rank 7: Authority");
+        expect(html).toContain("profile.credibility.shield.shieldedNoticeTitle");
+        expect(html).toContain("profile.credibility.shield.shieldedPostNotice");
+
+        const unshieldedHtml = renderToStaticMarkup(
+            <PostHeader {...baseProps} isShielded={false} authorRankLevel={undefined} authorDttBalance={undefined} />
+        );
+        expect(unshieldedHtml).not.toContain("profile.credibility.shield.shieldedNoticeTitle");
+        expect(unshieldedHtml).not.toContain("Rank 7: Authority");
+    });
+
+    it("renders compact author RankPill and shielded notice on CommentItem when provided", () => {
+        const html = renderToStaticMarkup(
+            <CommentItem
+                postId="post-1"
+                depth={0}
+                isLoggedIn
+                comment={{
+                    id: "c-rank-1",
+                    postId: "post-1",
+                    author: "AnalystUser",
+                    authorAvatar: "",
+                    authorRankLevel: 6,
+                    authorDttBalance: 33500,
+                    isShielded: true,
+                    content: "Well reasoned analysis.",
+                    timeAgo: "10m",
+                    upvotes: 5,
+                    downvotes: 0,
+                    likes: 5,
+                    userVote: 0,
+                    replyCount: 0,
+                }}
+                onAddReply={vi.fn()}
+            />
+        );
+
+        expect(html).toContain("Analyst");
+        expect(html).toContain('role="status"');
+        expect(html).toContain("Brigade Shield");
+    });
+
+    it("shows -1 DTT downvote friction warning hint on PostActions when showDownvoteFrictionWarning is true", () => {
+        const warnedHtml = renderToStaticMarkup(
+            <PostActions
+                score={5}
+                isLiked={false}
+                isDownvoted={false}
+                onLike={vi.fn()}
+                onDownvote={vi.fn()}
+                commentsCount={2}
+                onCommentClick={vi.fn()}
+                showShareMenu={false}
+                setShowShareMenu={vi.fn()}
+                handleCopyLink={vi.fn()}
+                handleShareX={vi.fn()}
+                handleShareFacebook={vi.fn()}
+                linkCopied={false}
+                bookmarked={false}
+                onToggleBookmark={vi.fn()}
+                showDownvoteFrictionWarning
+                isDetailView
+                t={mockT}
+            />
+        );
+        expect(warnedHtml).toContain("profile.credibility.voting.downvoteFrictionWarning");
+        expect(warnedHtml).toContain("profile.credibility.voting.downvoteFrictionConfirm");
+
+        const exemptHtml = renderToStaticMarkup(
+            <PostActions
+                score={5}
+                isLiked={false}
+                isDownvoted={false}
+                onLike={vi.fn()}
+                onDownvote={vi.fn()}
+                commentsCount={2}
+                onCommentClick={vi.fn()}
+                showShareMenu={false}
+                setShowShareMenu={vi.fn()}
+                handleCopyLink={vi.fn()}
+                handleShareX={vi.fn()}
+                handleShareFacebook={vi.fn()}
+                linkCopied={false}
+                bookmarked={false}
+                onToggleBookmark={vi.fn()}
+                showDownvoteFrictionWarning={false}
+                isDetailView
+                t={mockT}
+            />
+        );
+        expect(exemptHtml).not.toContain("profile.credibility.voting.downvoteFrictionWarning");
+    });
+
+    it("maps 403/429 downvote gating error codes and checks Rank 7 / moderator friction exemption", () => {
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Need 500 DTT", 403, { errorCode: "DOWNVOTE_RANK_REQUIRED" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DOWNVOTE_RANK_REQUIRED");
+
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Too new", 403, { errorCode: "DOWNVOTE_ACCOUNT_TOO_NEW" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DOWNVOTE_ACCOUNT_TOO_NEW");
+
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Verify email", 403, { errorCode: "DOWNVOTE_EMAIL_UNVERIFIED" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DOWNVOTE_EMAIL_UNVERIFIED");
+
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Daily limit", 429, { errorCode: "DAILY_DOWNVOTE_LIMIT_REACHED" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DAILY_DOWNVOTE_LIMIT_REACHED");
+
+        expect(
+            getVoteErrorMessage(new ApiError("Too many requests", 429), mockT)
+        ).toBe("profile.credibility.voting.errors.RATE_LIMIT_429");
+
+        expect(
+            isDownvoteFrictionExempt({
+                currentRank: { rank: 6, slug: "analyst", nameEn: "Analyst", nameVi: "Nhà Phân Tích", minDtt: 32000, color: "#818CF8", bgColor: "", borderColor: "" },
+                downvoteEligibility: {
+                    hasMinDtt: true,
+                    hasMinAccountAge: true,
+                    hasVerifiedEmail: true,
+                    eligible: true,
+                    isFrictionExempt: false,
+                    minDttRequired: 500,
+                    minAccountAgeDays: 7,
+                },
+            })
+        ).toBe(false);
+
+        expect(
+            isDownvoteFrictionExempt({
+                currentRank: { rank: 7, slug: "authority", nameEn: "Authority", nameVi: "Thẩm Quyền", minDtt: 60000, color: "#A855F7", bgColor: "", borderColor: "" },
+            })
+        ).toBe(true);
+
+        expect(isDownvoteFrictionExempt(null, true)).toBe(true);
     });
 });

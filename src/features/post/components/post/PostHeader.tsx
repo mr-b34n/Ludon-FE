@@ -1,8 +1,8 @@
 import React, { memo, useCallback, useId, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon, type AppIconComponent as IconDefinition } from "@/shared/components/ui/Icon";
-import { Chat as faComment, EyeSlash as faEyeSlash, Flag as faFlag, Lock as faLock, LockOpen as faLockOpen, Trash as faTrash, Pen as faPen, ChatSlash as faCommentSlash, PushPin as faThumbtack, Warning as faTriangleExclamation } from "@phosphor-icons/react";
+import { Chat as faComment, EyeSlash as faEyeSlash, Flag as faFlag, Lock as faLock, LockOpen as faLockOpen, Trash as faTrash, Pen as faPen, ChatSlash as faCommentSlash, PushPin as faThumbtack, Warning as faTriangleExclamation, ShieldWarning } from "@phosphor-icons/react";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
-import { Badge, DropdownMenu, type DropdownMenuItem, UserAvatar } from "@/shared/components/ui";
+import { Badge, DropdownMenu, type DropdownMenuItem, RankPill, UserAvatar } from "@/shared/components/ui";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 
 const NOOP_MOUSE_EVENT = {
@@ -14,6 +14,9 @@ export interface PostHeaderProps {
     authorName: string;
     authorUsername?: string;
     authorAvatar?: string;
+    authorRankLevel?: number;
+    authorDttBalance?: number;
+    isShielded?: boolean;
     badge?: {
         label: string;
         classes: string;
@@ -60,6 +63,9 @@ export const PostHeader = memo(({
     authorName,
     authorUsername,
     authorAvatar,
+    authorRankLevel,
+    authorDttBalance,
+    isShielded = false,
     postCommunity,
     timeAgo,
     timestamp,
@@ -299,8 +305,12 @@ export const PostHeader = memo(({
         t,
     ]);
 
+    const hasRankInfo =
+        typeof authorRankLevel === "number" || typeof authorDttBalance === "number";
+
     return (
-        <div className="flex flex-row items-center justify-between gap-3 mb-3">
+        <div className="flex flex-col gap-2 mb-3">
+        <div className="flex flex-row items-center justify-between gap-3">
             <div className="flex flex-row items-center gap-3 min-w-0">
                 {/* Avatar: 40x40 */}
                 <button
@@ -328,6 +338,15 @@ export const PostHeader = memo(({
                         >
                             {authorName}
                         </button>
+
+                        {hasRankInfo && (
+                            <RankPill
+                                size="sm"
+                                rankLevel={authorRankLevel}
+                                dttBalance={authorDttBalance}
+                                t={t}
+                            />
+                        )}
 
                         {postCommunity && (
                             <>
@@ -406,6 +425,27 @@ export const PostHeader = memo(({
                 triggerClassName="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 menuClassName="w-52 sm:w-56"
             />
+        </div>
+
+        {isShielded && (
+            <div
+                role="status"
+                className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+            >
+                <FontAwesomeIcon
+                    icon={ShieldWarning}
+                    className="mt-0.5 shrink-0 text-sm text-amber-600 dark:text-amber-400"
+                />
+                <div className="min-w-0 leading-snug">
+                    <span className="font-bold text-amber-800 dark:text-amber-200 mr-1.5">
+                        {t("profile.credibility.shield.shieldedNoticeTitle")}
+                    </span>
+                    <span className="opacity-90">
+                        {t("profile.credibility.shield.shieldedPostNotice")}
+                    </span>
+                </div>
+            </div>
+        )}
         </div>
     );
 });

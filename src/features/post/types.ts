@@ -9,6 +9,8 @@ export interface PostAuthorInfo {
     avatar?: string;
     avatarUrl?: string;
     avatar_url?: string;
+    currentRank?: number;
+    dttBalance?: number;
 }
 
 export interface PostCommunityInfo {
@@ -50,6 +52,7 @@ export interface PostData {
     isBookmarked?: boolean;
     isSpoiler?: boolean;
     isNsfw?: boolean;
+    isShielded?: boolean;
     warningType?: "spoiler" | "nsfw";
     currentUserVoteType?: number;
     gameBadge?: string;

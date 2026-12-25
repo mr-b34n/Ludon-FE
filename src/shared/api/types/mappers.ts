@@ -25,6 +25,8 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
         avatarUrl?: string;
         avatar_url?: string;
         handle?: string;
+        currentRank?: number;
+        dttBalance?: number;
     } | null;
 
     const resolvedName = userObj?.name || userObj?.displayName || userObj?.username || (typeof rawAuthor === "string" ? rawAuthor : authorName) || "Gamer";
@@ -55,6 +57,8 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
             username: resolvedUsername,
             avatar: resolvedAvatar,
             avatarUrl: resolvedAvatar,
+            ...(typeof userObj?.currentRank === "number" ? { currentRank: userObj.currentRank } : {}),
+            ...(typeof userObj?.dttBalance === "number" ? { dttBalance: userObj.dttBalance } : {}),
         },
         authorAvatar: resolvedAvatar,
         title: dto.title || "",
@@ -78,6 +82,7 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
         allowComments: dto.locked ? false : (dto.allowComments ?? true),
         isSpoiler,
         isNsfw,
+        isShielded: Boolean(dto.isShielded ?? dto.user?.isShielded),
         currentUserVoteType: typeof dto.currentUserVoteType === "number" ? dto.currentUserVoteType : 0,
         timeAgo: dto.createdAt ? new Date(dto.createdAt).toLocaleDateString("en-US") : translate("time.justNow"),
         timestamp: dto.createdAt ? new Date(dto.createdAt).getTime() : Date.now(),

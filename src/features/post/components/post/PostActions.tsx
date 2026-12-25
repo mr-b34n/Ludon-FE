@@ -23,6 +23,7 @@ export interface PostActionsProps {
     linkCopied: boolean;
     bookmarked: boolean;
     onToggleBookmark: (e: React.MouseEvent) => void;
+    showDownvoteFrictionWarning?: boolean;
     isDetailView?: boolean;
     t: (key: string, options?: Record<string, unknown>) => string;
 }
@@ -45,6 +46,7 @@ export const PostActions = memo(({
     linkCopied,
     bookmarked,
     onToggleBookmark,
+    showDownvoteFrictionWarning = false,
     isDetailView = false,
     t,
 }: PostActionsProps) => {
@@ -102,12 +104,27 @@ export const PostActions = memo(({
                             ? "text-rose-500 bg-rose-500/10 scale-105"
                             : "text-text-muted hover:text-text hover:bg-surface-hover/60"
                     }`}
-                    title={isDownvoted ? t('post.undownvote') : t('post.downvote')}
+                    title={
+                        isDownvoted
+                            ? t('post.undownvote')
+                            : showDownvoteFrictionWarning
+                            ? t('profile.credibility.voting.downvoteFrictionWarning')
+                            : t('post.downvote')
+                    }
                     aria-label={t('post.downvote')}
                 >
                     <FontAwesomeIcon icon={faCaretDown} className="text-base sm:text-lg" />
                 </button>
             </div>
+
+            {isDetailView && showDownvoteFrictionWarning && !isDownvoted && (
+                <span
+                    className="hidden sm:inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 select-none"
+                    title={t('profile.credibility.voting.downvoteFrictionWarning')}
+                >
+                    {t('profile.credibility.voting.downvoteFrictionConfirm')}
+                </span>
+            )}
 
             {/* Comment Button: 💬 24 */}
             {allowComments === false ? (

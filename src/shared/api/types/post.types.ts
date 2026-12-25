@@ -189,6 +189,7 @@ export interface UpdateCommentDto {
 export type ReportTargetType = "post" | "comment";
 export type ReportStatus = "pending" | "in_review" | "resolved" | "dismissed";
 export type ModerationAction = "none" | "warning" | "content_removed" | "user_banned" | "no_action";
+export type ViolationSeverity = "minor" | "moderate" | "severe" | "critical";
 
 export interface ReportHistoryItemDto {
     id: string;
@@ -220,6 +221,7 @@ export interface ReportDto {
     communityName?: string;
     moderatorNote?: string;
     moderationAction?: ModerationAction;
+    violationSeverity?: ViolationSeverity;
     createdAt?: string;
     updatedAt?: string;
     reporter?: {
@@ -266,6 +268,7 @@ export interface ResolveReportDto {
     status: ReportStatus;
     moderationAction?: ModerationAction;
     moderatorNote?: string;
+    violationSeverity?: ViolationSeverity;
 }
 
 export interface GetReportsParams {

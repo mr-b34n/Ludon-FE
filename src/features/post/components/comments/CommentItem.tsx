@@ -12,10 +12,11 @@ import {
     PushPin as faThumbtack,
     Warning as faTriangleExclamation,
     CaretUp as faChevronUp,
+    ShieldWarning,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { DropdownMenu, type DropdownMenuItem, Lightbox, Spinner, UserAvatar } from "@/shared/components/ui";
+import { DropdownMenu, type DropdownMenuItem, Lightbox, RankPill, Spinner, UserAvatar } from "@/shared/components/ui";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { toast } from "@/shared/store/useToastStore";
 import { useAuthStore } from "@/features/auth";
@@ -29,8 +30,9 @@ import {
     loadCommentDraft,
     clearCommentDraft,
 } from "../../helpers/draftStorage";
-import { useInfiniteReplyCommentsQuery } from "@/shared/api/useQueries";
+import { useInfiniteReplyCommentsQuery, useMyCredibilityQuery } from "@/shared/api/useQueries";
 import { votesApi } from "@/shared/api";
+import { getVoteErrorMessage, isDownvoteFrictionExempt } from "../../helpers/voteFeedback";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
 import type { CommentData, CommentItemProps } from "./types";
 import {
@@ -148,6 +150,10 @@ export const CommentItem = ({
     }, [comment.replies, remoteRepliesData, depth, commentPatches]);
 
     const user = useAuthStore((state) => state.user);
+    const { data: myCredibility } = useMyCredibilityQuery({ enabled: Boolean(isLoggedIn && user) });
+    const showDownvoteFrictionWarning = Boolean(
+        isLoggedIn && myCredibility && !isDownvoteFrictionExempt(myCredibility)
+    );
     const currentAuthor = getCurrentAuthor();
     const isAuthor = Boolean(
         (user?.id && comment.authorId && String(user.id) === String(comment.authorId)) ||
@@ -237,8 +243,7 @@ export const CommentItem = ({
             }
         } catch (err) {
             setVoteOverride(prevState);
-            const message = err instanceof Error && err.message ? err.message : t("comment.voteFailed");
-            toast.error(message);
+            toast.error(getVoteErrorMessage(err, t, "comment.voteFailed"));
         } finally {
             isVotingRef.current = false;
         }
@@ -408,6 +413,15 @@ export const CommentItem = ({
                                 >
                                     {comment.author}
                                 </button>
+                                {(typeof comment.authorRankLevel === "number" ||
+                                    typeof comment.authorDttBalance === "number") && (
+                                    <RankPill
+                                        size="sm"
+                                        rankLevel={comment.authorRankLevel}
+                                        dttBalance={comment.authorDttBalance}
+                                        t={t}
+                                    />
+                                )}
                                 <span className="text-xs text-text-faint tabular-nums">
                                     · {isPendingComment ? t("comment.sending", { defaultValue: "Sending..." }) : formatTimeAgo(comment.timeAgo, t)}
                                 </span>
@@ -566,6 +580,23 @@ export const CommentItem = ({
                                     : renderCommentContent(comment.content)}
                             </p>
                         )}
+                        {comment.isShielded && !isTombstone && (
+                            <div
+                                role="status"
+                                className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-700 dark:text-amber-300 w-fit"
+                            >
+                                <FontAwesomeIcon
+                                    icon={ShieldWarning}
+                                    className="text-xs text-amber-600 dark:text-amber-400 shrink-0"
+                                />
+                                <span>
+                                    <strong className="mr-1 font-bold text-amber-800 dark:text-amber-200">
+                                        {t("profile.credibility.shield.shieldedNoticeTitle")}:
+                                    </strong>
+                                    {t("profile.credibility.shield.shieldedCommentNotice")}
+                                </span>
+                            </div>
+                        )}
                         {comment.image && !isTombstone && (
                             <button
                                 type="button"
@@ -608,7 +639,13 @@ export const CommentItem = ({
                                     onClick={() => void toggleVote(-1)}
                                     aria-pressed={downvoted}
                                     className={`p-1 rounded-full hover:text-rose-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${downvoted ? "text-rose-500 font-bold scale-110" : ""}`}
-                                    title={downvoted ? t("post.downvoted") : t("post.downvote")}
+                                    title={
+                                        downvoted
+                                            ? t("post.downvoted")
+                                            : showDownvoteFrictionWarning
+                                            ? t("profile.credibility.voting.downvoteFrictionWarning")
+                                            : t("post.downvote")
+                                    }
                                     aria-label={t("post.downvote")}
                                 >
                                     <FontAwesomeIcon icon={faCaretDown} className="text-xs sm:text-sm" />

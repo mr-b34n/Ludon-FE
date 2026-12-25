@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
     ShieldCheck,
@@ -14,7 +14,10 @@ import {
     PlayCircle,
     Archive,
     PaperPlaneRight,
+    Medal,
 } from "@phosphor-icons/react";
+import { AdminCredibilityPanel } from "./AdminCredibilityPanel";
+import { VIOLATION_SEVERITY_OPTIONS } from "./adminModerationConstants";
 import {
     reportsApi,
     feedbackApi,
@@ -29,6 +32,7 @@ import type {
     FeedbackDto,
     FeedbackStatus,
     CommunityDto,
+    ViolationSeverity,
 } from "@/shared/api/types";
 import { useAuthStore } from "@/features/auth";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
@@ -45,7 +49,7 @@ import {
     Badge,
 } from "@/shared/components/ui";
 
-type AdminTab = "reports" | "feedback" | "users" | "communities" | "announcements";
+type AdminTab = "reports" | "credibility" | "feedback" | "users" | "communities" | "announcements";
 
 interface AdminUserRow {
     id: string;
@@ -66,6 +70,7 @@ export function AdminDashboardPage() {
     const isAdmin = Boolean(user?.role === "admin");
 
     const initialTab: AdminTab =
+        searchParams?.tab === "credibility" ||
         searchParams?.tab === "feedback" ||
         searchParams?.tab === "users" ||
         searchParams?.tab === "communities" ||
@@ -86,6 +91,7 @@ export function AdminDashboardPage() {
     const [loadingReports, setLoadingReports] = useState(false);
     const [reportFilter, setReportFilter] = useState<string>("pending");
     const [resolvingId, setResolvingId] = useState<string | null>(null);
+    const [reportSeverities, setReportSeverities] = useState<Record<string, ViolationSeverity | "">>({});
 
     // 2. Feedback
     const [feedbacks, setFeedbacks] = useState<FeedbackDto[]>([]);
@@ -98,6 +104,7 @@ export function AdminDashboardPage() {
     const [users, setUsers] = useState<AdminUserRow[]>([]);
     const [loadingUsers, setLoadingUsers] = useState(false);
     const [userSearch, setUserSearch] = useState("");
+    const hasLoadedUsersRef = useRef(false);
 
     // 4. Communities
     const [communities, setCommunities] = useState<CommunityDto[]>([]);
@@ -155,6 +162,7 @@ export function AdminDashboardPage() {
                 ? (raw as { data: AdminUserRow[] }).data
                 : [];
             setUsers(list as AdminUserRow[]);
+            hasLoadedUsersRef.current = true;
         } catch (err: unknown) {
             setGlobalMsg({ type: "err", text: err instanceof Error ? err.message : t("admin.errors.loadUsers") });
         } finally {
@@ -183,6 +191,7 @@ export function AdminDashboardPage() {
         void Promise.resolve().then(() => {
             if (cancelled) return;
             if (activeTab === "reports") void loadReports();
+            if (activeTab === "credibility" && !hasLoadedUsersRef.current) void loadUsers();
             if (activeTab === "feedback") void loadFeedbacks();
             if (activeTab === "users") void loadUsers();
             if (activeTab === "communities") void loadCommunities();
@@ -199,10 +208,12 @@ export function AdminDashboardPage() {
     ) => {
         setResolvingId(id);
         setGlobalMsg(null);
+        const violationSeverity = status === "resolved" ? reportSeverities[id] || undefined : undefined;
         try {
             await reportsApi.resolve(id, {
                 status,
                 ...(moderationAction ? { moderationAction } : {}),
+                ...(violationSeverity ? { violationSeverity } : {}),
             });
             setReports((prev) =>
                 reportFilter === "pending" || reportFilter === "in_review"
@@ -301,6 +312,7 @@ export function AdminDashboardPage() {
 
     const tabs: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
         { id: "reports", label: t("admin.tabs.reports"), icon: Flag },
+        { id: "credibility", label: t("admin.tabs.credibility", { defaultValue: "Credibility & Badges" }), icon: Medal },
         { id: "feedback", label: t("admin.tabs.feedback"), icon: Bug },
         { id: "users", label: t("admin.tabs.users"), icon: Users },
         { id: "communities", label: t("admin.tabs.communities"), icon: Buildings },
@@ -440,6 +452,27 @@ export function AdminDashboardPage() {
 
                                         {(r.status === "pending" || r.status === "in_review") && (
                                             <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                                                <select
+                                                    aria-label={t("admin.reports.severityAria", { defaultValue: "Violation severity" })}
+                                                    value={reportSeverities[r.id] ?? ""}
+                                                    onChange={(e) =>
+                                                        setReportSeverities((prev) => ({
+                                                            ...prev,
+                                                            [r.id]: e.target.value as ViolationSeverity | "",
+                                                        }))
+                                                    }
+                                                    disabled={resolvingId === r.id}
+                                                    className="px-2.5 py-1.5 rounded-lg bg-surface border border-border/70 text-xs font-medium text-text focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                                                >
+                                                    <option value="">
+                                                        {t("admin.reports.severityNone", { defaultValue: "No DTT penalty" })}
+                                                    </option>
+                                                    {VIOLATION_SEVERITY_OPTIONS.map((opt) => (
+                                                        <option key={opt.value} value={opt.value}>
+                                                            {t(opt.labelKey, { defaultValue: opt.defaultLabel })} ({opt.penaltyLabel})
+                                                        </option>
+                                                    ))}
+                                                </select>
                                                 {(r.targetType === "post" || r.targetType === "comment") && (
                                                     <button
                                                         type="button"
@@ -475,6 +508,11 @@ export function AdminDashboardPage() {
                             </div>
                         )}
                     </div>
+                )}
+
+                {/* TAB 1.5: CREDIBILITY & BADGES */}
+                {activeTab === "credibility" && (
+                    <AdminCredibilityPanel users={users} />
                 )}
 
                 {/* TAB 2: FEEDBACK */}
