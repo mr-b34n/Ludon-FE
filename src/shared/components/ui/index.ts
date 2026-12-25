@@ -5,6 +5,7 @@ export { TabBar, type TabBarItem, type TabBarProps, type TabBarVariant, type Tab
 export { AppModal, type AppModalProps, type ModalVariant } from './AppModal';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { Badge, type BadgeProps, type BadgeVariant, type BadgeSize } from './Badge';
+export { RankPill, type RankPillProps } from './RankPill';
 export { DropdownMenu, type DropdownMenuProps, type DropdownMenuItem } from './DropdownMenu';
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader';
 export { SettingRow, type SettingRowProps } from './SettingRow';

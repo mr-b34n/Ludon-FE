@@ -457,7 +457,12 @@ export const vi_profile = {
                 title: "Lịch sử Độ Tin Cậy (DTT)",
                 subtitle: "Biến động điểm DTT và nhật ký thay đổi",
                 empty: "Chưa có biến động điểm DTT nào.",
+                loadError: "Không thể tải lịch sử điểm DTT lúc này.",
                 filterAll: "Tất cả sự kiện",
+                eventColumn: "Sự kiện",
+                deltaColumn: "Biến động",
+                balanceColumn: "Số dư",
+                timeColumn: "Thời gian",
                 balanceAfter: "Số dư: {balance} DTT",
                 events: {
                     post_upvote: "Bài viết được upvote",
@@ -491,6 +496,8 @@ export const vi_profile = {
                 savePinsError: "Không thể cập nhật huy hiệu trưng bày",
                 maxPinsReached: "Chỉ được ghim tối đa 3 huy hiệu.",
                 emptyEarned: "Chưa mở khóa huy hiệu uy tín nào.",
+                editShowcase: "Tùy chỉnh huy hiệu",
+                slotLocked: "Cố định",
                 catalog: {
                     rising_star: {
                         name: "Ngôi Sao Mới Nổi",
@@ -537,6 +544,12 @@ export const vi_profile = {
                 dailyCapTitle: "Hạn mức vote hằng ngày",
                 dailyUpvotesRemaining: "Còn {remaining}/{limit} lượt upvote trong 24h",
                 dailyDownvotesRemaining: "Còn {remaining}/{limit} lượt downvote trong 24h",
+                downvoteEligibilityTitle: "Điều kiện downvote",
+                eligibilityMinDtt: "Tối thiểu {min} DTT",
+                eligibilityAccountAge: "Tài khoản đủ {days} ngày",
+                eligibilityVerifiedEmail: "Email đã xác minh",
+                eligibleBadge: "Đủ điều kiện",
+                notEligibleBadge: "Chưa đủ",
                 errors: {
                     DOWNVOTE_RANK_REQUIRED: "Bạn cần đạt tối thiểu 500 DTT (Hạng 2: Người Khám Phá) để downvote.",
                     DOWNVOTE_ACCOUNT_TOO_NEW: "Tài khoản của bạn cần hoạt động ít nhất 7 ngày để downvote.",

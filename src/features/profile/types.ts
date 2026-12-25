@@ -1,4 +1,5 @@
 import { type AppIconComponent as IconDefinition } from "@/shared/components/ui/Icon";
+import type { UserBadgeDto } from "@/shared/api/types/credibility.types";
 
 export type ProfileStatus = "online" | "in-game" | "offline";
 export type ProfileTab = "overview" | "games" | "posts" | "communities" | "achievements" | "friends" | "bookmarks" | "guestbook";
@@ -98,6 +99,10 @@ export interface ProfileIdentity {
     bio: string;
     status: ProfileStatus;
     rank?: string | null;
+    dttBalance?: number;
+    currentRank?: number;
+    lifetimeDttEarned?: number;
+    pinnedBadges?: UserBadgeDto[];
     avatarUrl?: string;
     coverUrl?: string;
     createdAt?: string;

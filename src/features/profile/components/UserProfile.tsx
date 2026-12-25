@@ -36,6 +36,8 @@ import { FriendsTab } from "./tabs/FriendsTab";
 import { AchievementsTab } from "./tabs/AchievementsTab";
 import { GuestbookTab } from "./tabs/GuestbookTab";
 import { BadgeSelectorModal } from "./BadgeSelectorModal";
+import { CredibilityProgressCard } from "./CredibilityProgressCard";
+import { CredibilityLedgerModal } from "./CredibilityLedgerModal";
 import { ShareProfileModal } from "./passport/ShareProfileModal";
 import {
     buildProfileShareUrl,
@@ -54,6 +56,9 @@ import {
     useMySteamStatusQuery,
     useUserSteamLibraryQuery,
     useRefreshSteamStatusMutation,
+    useMyCredibilityQuery,
+    useUserCredibilityQuery,
+    useUserBadgesQuery,
 } from "@/shared/api/useQueries";
 import { useSteamCallbackFeedback } from "@/features/steam/hooks/useSteamCallbackFeedback";
 import { useSteamLinkAction } from "@/features/steam/hooks/useSteamLinkAction";
@@ -304,21 +309,9 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const [rawCoverSrc, setRawCoverSrc] = useState<string | null>(null);
     const [customBg, setCustomBg] = useState<string>(DEFAULT_COVER);
     const [isBadgeSelectorOpen, setIsBadgeSelectorOpen] = useState(false);
+    const [isLedgerModalOpen, setIsLedgerModalOpen] = useState(false);
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-    const badgeStorageKey = isOwnProfile && user?.id ? `profile_equipped_badge_${user.id}` : null;
-    const [selectedBadgeId, setSelectedBadgeId] = useState<string>(() => {
-        if (!badgeStorageKey) return "founder";
-        try {
-            return localStorage.getItem(badgeStorageKey) || "founder";
-        } catch {
-            return "founder";
-        }
-    });
     const badges = useMemo(() => getBadgeCatalogue(t), [t]);
-    const equippedBadge = useMemo(
-        () => badges.find((b) => b.id === selectedBadgeId) || badges[0],
-        [badges, selectedBadgeId]
-    );
     const profileLocation = "";
     const effectiveCover = identity.coverUrl || customBg;
 
@@ -381,26 +374,13 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         setRawAvatarSrc(null);
         setRawCoverSrc(null);
         setIsBadgeSelectorOpen(false);
+        setIsLedgerModalOpen(false);
         setIsShareModalOpen(false);
         try {
             const saved = localStorage.getItem(`profile_hidden_sections_${userId || "me"}`);
             setHiddenSections(saved ? JSON.parse(saved) : {});
         } catch {
             setHiddenSections({});
-        }
-    }
-
-    const [prevBadgeStorageKey, setPrevBadgeStorageKey] = useState(badgeStorageKey);
-    if (prevBadgeStorageKey !== badgeStorageKey) {
-        setPrevBadgeStorageKey(badgeStorageKey);
-        if (!badgeStorageKey) {
-            setSelectedBadgeId("founder");
-        } else {
-            try {
-                setSelectedBadgeId(localStorage.getItem(badgeStorageKey) || "founder");
-            } catch {
-                setSelectedBadgeId("founder");
-            }
         }
     }
 
@@ -647,6 +627,21 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         ? myProfileData?.id || user?.id
         : otherUserProfileData?.id || remoteProfile?.id;
     const profileUserId = isUuid(resolvedProfileUserId) ? resolvedProfileUserId : undefined;
+
+    const { data: myCredibilityData, isLoading: isMyCredibilityLoading } = useMyCredibilityQuery({
+        enabled: isOwnProfile && isLoggedIn,
+    });
+    const { data: otherCredibilityData, isLoading: isOtherCredibilityLoading } = useUserCredibilityQuery(
+        profileUserId,
+        { enabled: !isOwnProfile && Boolean(profileUserId) }
+    );
+    const activeCredibilityData = isOwnProfile ? myCredibilityData : otherCredibilityData;
+    const isCredibilityLoading = isOwnProfile ? isMyCredibilityLoading : isOtherCredibilityLoading;
+
+    const { data: userBadgesData } = useUserBadgesQuery(profileUserId, {
+        enabled: FEATURE_FLAGS.profileBadges && Boolean(profileUserId),
+    });
+    const heroPinnedBadges = userBadgesData?.pinnedBadges ?? identity.pinnedBadges ?? [];
 
     const [showReportModal, setShowReportModal] = useState(false);
 
@@ -994,28 +989,43 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                           )
                         : undefined
                 }
-                equippedBadge={FEATURE_FLAGS.profileBadges ? equippedBadge : undefined}
-                onOpenBadgeSelector={FEATURE_FLAGS.profileBadges ? () => setIsBadgeSelectorOpen(true) : undefined}
+                dttBalance={activeCredibilityData?.dttBalance ?? identity.dttBalance}
+                rankLevel={activeCredibilityData?.currentRank?.rank ?? identity.currentRank}
+                pinnedBadges={FEATURE_FLAGS.profileBadges ? heroPinnedBadges : undefined}
+                onOpenBadgeSelector={
+                    FEATURE_FLAGS.profileBadges && isOwnProfile && profileUserId
+                        ? () => setIsBadgeSelectorOpen(true)
+                        : undefined
+                }
                 t={t}
             />
 
             {/* 2-Column Gamer Dossier Body */}
             <div className="flex flex-col lg:flex-row items-start gap-5 w-full">
                 {/* Left Sticky Identity Rail */}
-                <ProfileIdentityRail
-                    identity={identity}
-                    gearData={gearData}
-                    isOwnProfile={isOwnProfile}
-                    isCustomizeMode={isCustomizeMode}
-                    enableRichBio={FEATURE_FLAGS.profileRichBio}
-                    enableGear={FEATURE_FLAGS.profileGear}
-                    hiddenSections={hiddenSections}
-                    onToggleHideSection={handleToggleHideSection}
-                    onGearChange={handleGearChange}
-                    onGearRemove={handleGearRemove}
-                    onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
-                    t={t}
-                />
+                <div className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-3">
+                    <CredibilityProgressCard
+                        credibility={activeCredibilityData}
+                        isOwnProfile={isOwnProfile}
+                        isLoading={isCredibilityLoading}
+                        onOpenLedger={isOwnProfile ? () => setIsLedgerModalOpen(true) : undefined}
+                        t={t}
+                    />
+                    <ProfileIdentityRail
+                        identity={identity}
+                        gearData={gearData}
+                        isOwnProfile={isOwnProfile}
+                        isCustomizeMode={isCustomizeMode}
+                        enableRichBio={FEATURE_FLAGS.profileRichBio}
+                        enableGear={FEATURE_FLAGS.profileGear}
+                        hiddenSections={hiddenSections}
+                        onToggleHideSection={handleToggleHideSection}
+                        onGearChange={handleGearChange}
+                        onGearRemove={handleGearRemove}
+                        onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
+                        t={t}
+                    />
+                </div>
 
                 {/* Right Content Stage */}
                 <div className="flex-1 min-w-0 w-full flex flex-col gap-4">
@@ -1153,22 +1163,17 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 />
             )}
 
-            {FEATURE_FLAGS.profileBadges && isBadgeSelectorOpen && (
+            {FEATURE_FLAGS.profileBadges && isBadgeSelectorOpen && profileUserId && (
                 <BadgeSelectorModal
-                    badges={badges}
-                    selectedBadgeId={selectedBadgeId}
-                    onSelect={(id) => {
-                        setSelectedBadgeId(id);
-                        if (badgeStorageKey) {
-                            try {
-                                localStorage.setItem(badgeStorageKey, id);
-                            } catch {
-                                // Ignore storage error
-                            }
-                        }
-                        setIsBadgeSelectorOpen(false);
-                    }}
+                    userId={profileUserId}
                     onClose={() => setIsBadgeSelectorOpen(false)}
+                    t={t}
+                />
+            )}
+            {isOwnProfile && isLedgerModalOpen && (
+                <CredibilityLedgerModal
+                    isOpen={isLedgerModalOpen}
+                    onClose={() => setIsLedgerModalOpen(false)}
                     t={t}
                 />
             )}

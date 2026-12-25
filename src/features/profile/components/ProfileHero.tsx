@@ -17,15 +17,23 @@ import {
     PencilSimple,
     CalendarBlank,
     ShareNetwork,
+    Medal,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { Spinner, UserAvatar } from "@/shared/components/ui";
+import { RankPill, Spinner, UserAvatar } from "@/shared/components/ui";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
+import { useThemeStore } from "@/shared/store/useThemeStore";
+import { getDttProgress, getRankByLevel } from "@/shared/constants/credibilityRanks";
+import type { UserBadgeDto } from "@/shared/api/types/credibility.types";
 import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
 import { getProfileCoverGradient, getDisplayNameError } from "../utils/profileHelpers";
-import type { Badge, ProfileIdentity } from "../types";
+import {
+    getCredibilityBadgeMeta,
+    orderPinnedBadges,
+} from "../utils/credibilityBadgeHelpers";
+import type { ProfileIdentity } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 
 interface ProfileHeroProps {
@@ -35,7 +43,9 @@ interface ProfileHeroProps {
     identity: ProfileIdentity;
     originalUsername?: string;
     onIdentityChange: (next: Partial<ProfileIdentity>) => void;
-    equippedBadge?: Badge;
+    dttBalance?: number;
+    rankLevel?: number;
+    pinnedBadges?: UserBadgeDto[];
     forumRankNode?: React.ReactNode;
     isFriend: boolean;
     isBlocked: boolean;
@@ -74,7 +84,9 @@ export const ProfileHero = ({
     identity,
     originalUsername,
     onIdentityChange,
-    equippedBadge,
+    dttBalance,
+    rankLevel,
+    pinnedBadges,
     forumRankNode,
     isFriend,
     isBlocked,
@@ -177,12 +189,46 @@ export const ProfileHero = ({
     );
 
     const fallbackGradient = getProfileCoverGradient(identity.name || identity.username);
+    const language = useThemeStore((state) => state.language);
 
-    const hasLevelData = typeof identity.level === "number" && identity.level > 0 && typeof identity.currentXp === "number";
-    const level = identity.level || 1;
-    const currentXp = identity.currentXp || 0;
-    const maxXp = identity.maxXp || 1000;
-    const xpPercent = maxXp > 0 ? Math.min(100, Math.round((currentXp / maxXp) * 100)) : 0;
+    const resolvedDttBalance =
+        typeof dttBalance === "number" && Number.isFinite(dttBalance)
+            ? Math.max(0, Math.floor(dttBalance))
+            : typeof identity.dttBalance === "number" && Number.isFinite(identity.dttBalance)
+            ? Math.max(0, Math.floor(identity.dttBalance))
+            : undefined;
+    const resolvedRankLevel =
+        typeof rankLevel === "number" && Number.isFinite(rankLevel)
+            ? rankLevel
+            : identity.currentRank;
+
+    const hasCredibilityData =
+        resolvedDttBalance !== undefined || resolvedRankLevel !== undefined;
+    const dttProgress = getDttProgress(resolvedDttBalance ?? 0);
+    const resolvedRankConfig =
+        resolvedRankLevel !== undefined
+            ? getRankByLevel(resolvedRankLevel)
+            : dttProgress.currentRank;
+    const nextRankName = dttProgress.nextRank
+        ? t(`profile.credibility.ranks.${dttProgress.nextRank.slug}`, {
+              defaultValue:
+                  language === "vi"
+                      ? dttProgress.nextRank.nameVi
+                      : dttProgress.nextRank.nameEn,
+          })
+        : null;
+    const credibilityTitle =
+        dttProgress.nextRank && nextRankName && dttProgress.dttToNextRank !== null
+            ? t("profile.credibility.nextRankProgress", {
+                  remaining: dttProgress.dttToNextRank.toLocaleString(),
+                  nextRank: nextRankName,
+              })
+            : t("profile.credibility.maxRankReached");
+
+    const featuredPinnedBadges = useMemo(
+        () => orderPinnedBadges(pinnedBadges ?? identity.pinnedBadges ?? []),
+        [pinnedBadges, identity.pinnedBadges]
+    );
 
     const hasBottomBanner = Boolean(identity.isBanned || identity.archived);
 
@@ -333,20 +379,66 @@ export const ProfileHero = ({
                                             {identity.name}
                                         </h1>
 
-                                        {equippedBadge && (
-                                            <button
-                                                type="button"
-                                                onClick={() => isOwnProfile && onOpenBadgeSelector?.()}
-                                                disabled={!isOwnProfile}
-                                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/12 backdrop-blur-md text-white/95 text-[11px] font-semibold transition-colors ${
-                                                    isOwnProfile ? "hover:bg-white/20 cursor-pointer" : "cursor-default"
-                                                }`}
-                                                title={isOwnProfile ? t("profile.equippedBadgeTitle") : equippedBadge.title}
-                                            >
-                                                <AppIcon icon={equippedBadge.icon} className="text-gold-400 text-xs" />
-                                                <span>{equippedBadge.badgeText}</span>
-                                            </button>
+                                        {featuredPinnedBadges.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {featuredPinnedBadges.map((badge) => {
+                                                    const meta = getCredibilityBadgeMeta(
+                                                        badge.badgeId,
+                                                        t,
+                                                        language
+                                                    );
+                                                    return (
+                                                        <button
+                                                            key={badge.id || badge.badgeId}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                isOwnProfile && onOpenBadgeSelector?.()
+                                                            }
+                                                            disabled={!isOwnProfile || !onOpenBadgeSelector}
+                                                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/12 backdrop-blur-md text-white/95 text-[11px] font-semibold transition-colors ${
+                                                                isOwnProfile && onOpenBadgeSelector
+                                                                    ? "hover:bg-white/20 cursor-pointer"
+                                                                    : "cursor-default"
+                                                            }`}
+                                                            title={
+                                                                isOwnProfile && onOpenBadgeSelector
+                                                                    ? t("profile.credibility.badges.editShowcase", {
+                                                                          defaultValue: "Customize Badges",
+                                                                      })
+                                                                    : meta.name
+                                                            }
+                                                        >
+                                                            <AppIcon
+                                                                icon={meta.icon}
+                                                                className="text-xs"
+                                                                style={{ color: meta.color }}
+                                                            />
+                                                            <span>{meta.name}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
                                         )}
+
+                                        {isOwnProfile &&
+                                            onOpenBadgeSelector &&
+                                            featuredPinnedBadges.length === 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={onOpenBadgeSelector}
+                                                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white/85 text-[11px] font-semibold transition-colors cursor-pointer"
+                                                    title={t("profile.credibility.badges.editShowcase", {
+                                                        defaultValue: "Customize Badges",
+                                                    })}
+                                                >
+                                                    <AppIcon icon={Medal} className="text-gold-400 text-xs" />
+                                                    <span>
+                                                        {t("profile.credibility.badges.editShowcase", {
+                                                            defaultValue: "Customize Badges",
+                                                        })}
+                                                    </span>
+                                                </button>
+                                            )}
 
                                         {identity.isBanned && (
                                             <span className="px-2 py-0.5 rounded-full bg-accent-500/25 text-accent-400 text-[11px] font-bold flex items-center gap-1">
@@ -365,19 +457,26 @@ export const ProfileHero = ({
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80">
                                         <span className="font-medium text-white/85">{identity.username}</span>
 
-                                        {/* Compact Integrated Level + XP (only rendered when backend provides real progression data) */}
-                                        {hasLevelData && (
+                                        {/* Compact Integrated DTT Rank Pill + Progress Bar */}
+                                        {hasCredibilityData && (
                                             <div
-                                                className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-black/40 backdrop-blur-md tabular-nums"
-                                                title={`${currentXp.toLocaleString()} / ${maxXp.toLocaleString()} XP`}
+                                                className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-md tabular-nums"
+                                                title={credibilityTitle}
                                             >
-                                                <span className="text-[11px] font-bold text-primary">
-                                                    {t("profile.levelShort")} {level}
-                                                </span>
+                                                <RankPill
+                                                    rankLevel={resolvedRankConfig.rank}
+                                                    dttBalance={resolvedDttBalance}
+                                                    size="sm"
+                                                    showDtt={resolvedDttBalance !== undefined}
+                                                    t={t}
+                                                />
                                                 <div className="w-16 h-1.5 bg-white/20 rounded-full overflow-hidden">
                                                     <div
-                                                        className="h-full bg-primary rounded-full transition-all duration-300"
-                                                        style={{ width: `${xpPercent}%` }}
+                                                        className="h-full rounded-full transition-all duration-300"
+                                                        style={{
+                                                            width: `${dttProgress.progressPercent}%`,
+                                                            backgroundColor: resolvedRankConfig.color,
+                                                        }}
                                                     />
                                                 </div>
                                             </div>

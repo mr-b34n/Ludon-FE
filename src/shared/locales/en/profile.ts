@@ -457,7 +457,12 @@ export const en_profile = {
                 title: "DTT History",
                 subtitle: "Recent credibility changes and balance log",
                 empty: "No DTT activity recorded yet.",
+                loadError: "Unable to load DTT history right now.",
                 filterAll: "All Events",
+                eventColumn: "Event",
+                deltaColumn: "Change",
+                balanceColumn: "Balance",
+                timeColumn: "Time",
                 balanceAfter: "Balance: {balance} DTT",
                 events: {
                     post_upvote: "Post Upvoted",
@@ -491,6 +496,8 @@ export const en_profile = {
                 savePinsError: "Failed to update pinned badges",
                 maxPinsReached: "You can pin at most 3 badges.",
                 emptyEarned: "No credibility badges earned yet.",
+                editShowcase: "Customize Badges",
+                slotLocked: "Locked",
                 catalog: {
                     rising_star: {
                         name: "Rising Star",
@@ -537,6 +544,12 @@ export const en_profile = {
                 dailyCapTitle: "Daily Vote Quota",
                 dailyUpvotesRemaining: "{remaining}/{limit} upvotes left today",
                 dailyDownvotesRemaining: "{remaining}/{limit} downvotes left today",
+                downvoteEligibilityTitle: "Downvote Eligibility",
+                eligibilityMinDtt: "{min} DTT minimum",
+                eligibilityAccountAge: "{days}+ days account age",
+                eligibilityVerifiedEmail: "Verified email",
+                eligibleBadge: "Eligible",
+                notEligibleBadge: "Locked",
                 errors: {
                     DOWNVOTE_RANK_REQUIRED: "You need at least 500 DTT (Rank 2: Explorer) to cast downvotes.",
                     DOWNVOTE_ACCOUNT_TOO_NEW: "Your account must be at least 7 days old to cast downvotes.",

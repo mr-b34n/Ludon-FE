@@ -44,6 +44,13 @@ export function useProfileIdentity({ userId, isOwnProfile, currentAuthor, remote
         const banReason = (remoteProfile as Record<string, unknown> | null)?.banReason as string | undefined;
         const archived = remoteProfile?.archived === true || remoteProfile?.status === "archived";
         const resolvedStatus = resolveProfileStatus(remoteProfile?.status, isBanned);
+        const rawLifetime = remoteProfile?.lifetimeDttEarned;
+        const resolvedLifetime =
+            typeof rawLifetime === "number"
+                ? rawLifetime
+                : typeof rawLifetime === "string" && rawLifetime.trim() !== "" && Number.isFinite(Number(rawLifetime))
+                ? Number(rawLifetime)
+                : undefined;
 
         if (isOwnProfile) {
             return {
@@ -54,6 +61,10 @@ export function useProfileIdentity({ userId, isOwnProfile, currentAuthor, remote
                 bio: resolvedBio,
                 status: resolvedStatus,
                 rank: remoteProfile?.rank ?? null,
+                dttBalance: typeof remoteProfile?.dttBalance === "number" ? remoteProfile.dttBalance : undefined,
+                currentRank: typeof remoteProfile?.currentRank === "number" ? remoteProfile.currentRank : undefined,
+                lifetimeDttEarned: resolvedLifetime,
+                pinnedBadges: Array.isArray(remoteProfile?.pinnedBadges) ? remoteProfile.pinnedBadges : undefined,
                 avatarUrl: resolvedAvatarUrl,
                 coverUrl: resolvedCoverUrl,
                 createdAt: remoteProfile?.createdAt,
@@ -69,6 +80,11 @@ export function useProfileIdentity({ userId, isOwnProfile, currentAuthor, remote
                 : (userId?.startsWith("@") ? userId : `@${userId || "gamer"}`),
             bio: resolvedBio,
             status: resolvedStatus,
+            rank: remoteProfile?.rank ?? null,
+            dttBalance: typeof remoteProfile?.dttBalance === "number" ? remoteProfile.dttBalance : undefined,
+            currentRank: typeof remoteProfile?.currentRank === "number" ? remoteProfile.currentRank : undefined,
+            lifetimeDttEarned: resolvedLifetime,
+            pinnedBadges: Array.isArray(remoteProfile?.pinnedBadges) ? remoteProfile.pinnedBadges : undefined,
             avatarUrl: resolvedAvatarUrl,
             coverUrl: resolvedCoverUrl,
             createdAt: remoteProfile?.createdAt,
