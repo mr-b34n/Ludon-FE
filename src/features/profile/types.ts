@@ -15,6 +15,8 @@ export interface Badge {
     category?: string;
     rarity?: string;
     unlocked?: boolean;
+    badgeKind?: "auto" | "manual";
+    dttBonus?: number;
 }
 
 export type GearGroupId = "core" | "peripherals" | "other";

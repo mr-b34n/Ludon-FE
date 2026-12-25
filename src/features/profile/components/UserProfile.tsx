@@ -16,7 +16,8 @@ import { ProfileIdentityRail } from "./ProfileIdentityRail";
 import { ProfileTabBar } from "./ProfileTabBar";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 
-import { DEFAULT_COVER, COMMUNITY_REPUTATIONS, getBadgeCatalogue } from "../constants";
+import { DEFAULT_COVER, COMMUNITY_REPUTATIONS } from "../constants";
+import { mapCredibilityBadgesToDisplay } from "../utils/credibilityBadgeHelpers";
 import type { ProfileTab, ProfileIdentity } from "../types";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
 import { getBioCharacterCount, parseBio } from "../bio/bioDocument";
@@ -58,6 +59,7 @@ import {
     useRefreshSteamStatusMutation,
     useMyCredibilityQuery,
     useUserCredibilityQuery,
+    useBadgeCatalogQuery,
     useUserBadgesQuery,
 } from "@/shared/api/useQueries";
 import { useSteamCallbackFeedback } from "@/features/steam/hooks/useSteamCallbackFeedback";
@@ -311,7 +313,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const [isBadgeSelectorOpen, setIsBadgeSelectorOpen] = useState(false);
     const [isLedgerModalOpen, setIsLedgerModalOpen] = useState(false);
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-    const badges = useMemo(() => getBadgeCatalogue(t), [t]);
     const profileLocation = "";
     const effectiveCover = identity.coverUrl || customBg;
 
@@ -638,9 +639,22 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     const activeCredibilityData = isOwnProfile ? myCredibilityData : otherCredibilityData;
     const isCredibilityLoading = isOwnProfile ? isMyCredibilityLoading : isOtherCredibilityLoading;
 
-    const { data: userBadgesData } = useUserBadgesQuery(profileUserId, {
+    const { data: userBadgesData, isLoading: isUserBadgesLoading } = useUserBadgesQuery(profileUserId, {
         enabled: FEATURE_FLAGS.profileBadges && Boolean(profileUserId),
     });
+    const { data: badgeCatalogData, isLoading: isBadgeCatalogLoading } = useBadgeCatalogQuery({
+        enabled: FEATURE_FLAGS.profileBadges,
+    });
+    const badges = useMemo(
+        () =>
+            mapCredibilityBadgesToDisplay({
+                catalogBadges: badgeCatalogData?.badges,
+                userBadges: userBadgesData?.badges,
+                t,
+                language,
+            }),
+        [badgeCatalogData, userBadgesData, t, language]
+    );
     const heroPinnedBadges = userBadgesData?.pinnedBadges ?? identity.pinnedBadges ?? [];
 
     const [showReportModal, setShowReportModal] = useState(false);
@@ -1086,7 +1100,11 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                         )}
 
                         {FEATURE_FLAGS.profileBadges && effectiveActiveTab === "achievements" && (
-                            <AchievementsTab badges={badges} t={t} />
+                            <AchievementsTab
+                                badges={badges}
+                                isLoading={isBadgeCatalogLoading || isUserBadgesLoading}
+                                t={t}
+                            />
                         )}
 
                         {effectiveActiveTab === "friends" && (

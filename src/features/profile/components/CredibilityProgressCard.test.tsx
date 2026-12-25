@@ -4,17 +4,20 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { en_profile } from "@/shared/locales/en/profile";
 import type {
+    BadgeCatalogEntryDto,
     CredibilitySummaryDto,
     DttLedgerResponseDto,
     MyCredibilityResponseDto,
     UserBadgesResponseDto,
 } from "@/shared/api/types/credibility.types";
-import { CREDIBILITY_RANKS } from "@/shared/constants/credibilityRanks";
+import { BADGE_CATALOG, CREDIBILITY_RANKS } from "@/shared/constants/credibilityRanks";
 import { RankPill } from "@/shared/components/ui/RankPill";
 import { CredibilityProgressCard } from "./CredibilityProgressCard";
 import { CredibilityLedgerContent } from "./CredibilityLedgerModal";
 import { BadgeSelectorModal } from "./BadgeSelectorModal";
+import { AchievementsTab } from "./tabs/AchievementsTab";
 import {
+    mapCredibilityBadgesToDisplay,
     normalizePinnedSelection,
     toggleBadgeInSelection,
 } from "../utils/credibilityBadgeHelpers";
@@ -388,5 +391,76 @@ describe("ProfileHero DTT integration", () => {
         expect(html).toContain("Verified Creator");
         expect(html).toContain("Rising Star");
         expect(html).toContain("width:50%");
+    });
+});
+
+describe("AchievementsTab credibility badge mapping", () => {
+    it("maps backend catalog and owned badges with unlocked/locked status, excludes revoked badges from unlocked, and never emits legacy mock badges", () => {
+        const catalog: BadgeCatalogEntryDto[] = BADGE_CATALOG.map((b) => ({
+            id: b.id,
+            kind: b.kind,
+            dttBonus: b.dttBonus,
+            isInstitutional: b.isInstitutional,
+            nameEn: b.nameEn,
+            nameVi: b.nameVi,
+            descriptionEn: b.descriptionEn,
+            descriptionVi: b.descriptionVi,
+        }));
+
+        const mapped = mapCredibilityBadgesToDisplay({
+            catalogBadges: catalog,
+            userBadges: [
+                {
+                    id: "ub-active",
+                    userId: "u1",
+                    badgeId: "rising_star",
+                    badgeKind: "auto",
+                    isPinned: true,
+                    pinOrder: 1,
+                    awardedAt: "2026-12-20T00:00:00.000Z",
+                    revokedAt: null,
+                },
+                {
+                    id: "ub-revoked",
+                    userId: "u1",
+                    badgeId: "guide_master",
+                    badgeKind: "auto",
+                    isPinned: false,
+                    pinOrder: null,
+                    awardedAt: "2026-12-10T00:00:00.000Z",
+                    revokedAt: "2026-12-15T00:00:00.000Z",
+                },
+            ],
+            t: resolveEn,
+            language: "en",
+        });
+
+        expect(mapped).toHaveLength(9);
+
+        const risingStar = mapped.find((b) => b.id === "rising_star");
+        expect(risingStar?.unlocked).toBe(true);
+        expect(risingStar?.title).toBe("Rising Star");
+        expect(risingStar?.earnedDate).toBeTruthy();
+
+        const guideMaster = mapped.find((b) => b.id === "guide_master");
+        expect(guideMaster?.unlocked).toBe(false);
+        expect(guideMaster?.earnedDate).toBeUndefined();
+
+        const verifiedCreator = mapped.find((b) => b.id === "verified_creator");
+        expect(verifiedCreator?.unlocked).toBe(false);
+
+        const ids = mapped.map((b) => b.id);
+        const titles = mapped.map((b) => b.title);
+        expect(ids).not.toContain("clutch");
+        expect(ids).not.toContain("founder");
+        expect(titles).not.toContain("Clutch Master");
+        expect(titles).not.toContain("Founder");
+
+        const html = renderToStaticMarkup(<AchievementsTab badges={mapped} t={resolveEn} />);
+        expect(html).toContain("Rising Star");
+        expect(html).toContain("Guide Master");
+        expect(html).toContain("1 / 9");
+        expect(html).not.toContain("Clutch Master");
+        expect(html).not.toContain("Founder");
     });
 });

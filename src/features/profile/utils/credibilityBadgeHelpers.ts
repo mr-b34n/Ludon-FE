@@ -18,7 +18,11 @@ import {
     isInstitutionalBadgeId,
     type BadgeCatalogToken,
 } from "@/shared/constants/credibilityRanks";
-import type { UserBadgeDto } from "@/shared/api/types/credibility.types";
+import type {
+    BadgeCatalogEntryDto,
+    UserBadgeDto,
+} from "@/shared/api/types/credibility.types";
+import type { Badge } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 
 const BADGE_ICONS: Record<string, AppIconComponent> = {
@@ -179,4 +183,58 @@ export function toggleBadgeInSelection(
     }
 
     return normalizePinnedSelection([...normalizedCurrent, badgeId], activeOwned);
+}
+
+/**
+ * Maps backend badge catalog entries + owned user badges into profile `Badge` items.
+ * Only active (non-revoked) owned badges are marked `unlocked: true`.
+ */
+export function mapCredibilityBadgesToDisplay({
+    catalogBadges,
+    userBadges,
+    t,
+    language = "en",
+}: {
+    catalogBadges?: readonly BadgeCatalogEntryDto[] | null;
+    userBadges?: readonly UserBadgeDto[] | null;
+    t: TranslateFn;
+    language?: "en" | "vi";
+}): Badge[] {
+    const sourceCatalog =
+        catalogBadges && catalogBadges.length > 0 ? catalogBadges : BADGE_CATALOG;
+    const activeOwned = getActiveOwnedBadges(userBadges ?? []);
+    const ownedByBadgeId = new Map<string, UserBadgeDto>();
+    for (const badge of activeOwned) {
+        if (!ownedByBadgeId.has(badge.badgeId)) {
+            ownedByBadgeId.set(badge.badgeId, badge);
+        }
+    }
+
+    const locale = language === "vi" ? "vi-VN" : "en-US";
+
+    return sourceCatalog.map((entry) => {
+        const owned = ownedByBadgeId.get(entry.id);
+        const meta = getCredibilityBadgeMeta(entry.id, t, language);
+        const kind = entry.kind ?? meta.kind;
+        const dttBonus = entry.dttBonus ?? meta.dttBonus;
+
+        return {
+            id: entry.id,
+            title: meta.name,
+            desc: meta.description,
+            icon: meta.icon,
+            color: meta.color,
+            badgeText:
+                kind === "manual"
+                    ? t("profile.credibility.badges.manualKind")
+                    : t("profile.credibility.badges.autoKind"),
+            earnedDate: owned?.awardedAt
+                ? new Date(owned.awardedAt).toLocaleDateString(locale)
+                : undefined,
+            category: kind,
+            unlocked: Boolean(owned),
+            badgeKind: kind,
+            dttBonus,
+        };
+    });
 }
