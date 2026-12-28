@@ -260,14 +260,18 @@ export const CommunityHubHeader = ({
                     {/* Meta Stats: Members + Online count */}
                     <div className="flex items-center gap-2 sm:gap-2.5 text-xs text-text-muted mt-1.5 flex-wrap font-medium">
                         <span>{formatCompactNumber(membersCount)} {t("community.membersCount")}</span>
-                        <span className="text-border-strong">•</span>
-                        <span className="flex items-center gap-1.5 text-emerald-500 font-semibold">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            {formatCompactNumber(onlineCount)} {t("hub.onlineStatus")}
-                        </span>
+                        {onlineCount > 0 && (
+                            <>
+                                <span className="text-border-strong" aria-hidden="true">·</span>
+                                <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                                    {formatCompactNumber(onlineCount)} {t("hub.onlineStatus")}
+                                </span>
+                            </>
+                        )}
                         {gameName && (
                             <>
-                                <span className="text-border-strong hidden sm:inline">•</span>
+                                <span className="text-border-strong hidden sm:inline" aria-hidden="true">·</span>
                                 <span className="hidden sm:inline-flex items-center gap-1 text-text-faint">
                                     <FontAwesomeIcon icon={faGamepad} className="text-[10px]" />
                                     <span>{gameName}</span>
@@ -276,9 +280,9 @@ export const CommunityHubHeader = ({
                         )}
                     </div>
 
-                    {/* Optional Tagline / Description */}
+                    {/* Optional Tagline / Description (shown here below xl; desktop xl renders About in right rail) */}
                     {description && (
-                        <p className="text-xs text-text-muted/90 mt-1 line-clamp-2 max-w-3xl leading-relaxed">
+                        <p className="xl:hidden text-xs text-text-muted/90 mt-1 line-clamp-2 max-w-3xl leading-relaxed">
                             {description}
                         </p>
                     )}

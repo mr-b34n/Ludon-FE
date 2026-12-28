@@ -50,12 +50,13 @@ const EmojiBox: React.FC<ReactionPickerProps> = ({ isOpen, onClose, onSelect }) 
                 <button
                     key={react.id}
                     type="button"
+                    aria-label={react.id}
                     onClick={() => onSelect(react.id, react.char)}
                     className={`relative flex items-center justify-center p-2 text-[28px] leading-none
-                        transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]
+                        rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]
                         origin-bottom transform-gpu
                         hover:-translate-y-1 hover:scale-[1.5]
-                        focus:outline-none
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70
                         ${react.delay}`}
                 >
                     <span className="block transform transition-transform duration-300 pointer-events-none">

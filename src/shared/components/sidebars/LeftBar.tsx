@@ -125,9 +125,10 @@ export const LeftBar = () => {
                     {/* HOME TAB */}
                     <button
                         type="button"
+                        aria-current={isHomeActive ? "page" : undefined}
                         onClick={() => navigate({ to: "/" })}
                         className={cn(
-                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                             isHomeActive
                                 ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -151,11 +152,12 @@ export const LeftBar = () => {
                                 {/* Click on Game Label -> Navigates to /game */}
                                 <button
                                     type="button"
+                                    aria-current={isGameHubActive ? "page" : undefined}
                                     onClick={() => {
                                         navigate({ to: "/game" });
                                         if (!isGamesExpanded) setIsGamesExpanded(true);
                                     }}
-                                    className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                                    className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 >
                                     <Gamepad2 className={cn("w-4 h-4 shrink-0", isGameActive ? "text-primary dark:text-text" : "text-text-muted")} />
                                     <span className="truncate">{t("common.game", { defaultValue: "Trò chơi" })}</span>
@@ -168,7 +170,7 @@ export const LeftBar = () => {
                                         e.stopPropagation();
                                         setIsGamesExpanded((prev) => !prev);
                                     }}
-                                    className="p-1 rounded-md hover:bg-surface-hover text-text-muted hover:text-text transition-colors cursor-pointer shrink-0 ml-1"
+                                    className="p-1 rounded-md hover:bg-surface-hover text-text-muted hover:text-text transition-colors cursor-pointer shrink-0 ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                     title={isGamesExpanded ? t("common.collapseFavoriteGames") : t("common.expandFavoriteGames")}
                                 >
                                     <ChevronDown weight="bold"
@@ -198,9 +200,10 @@ export const LeftBar = () => {
                                                 <button
                                                     key={game.slug}
                                                     type="button"
+                                                    aria-current={isThisGameActive ? "page" : undefined}
                                                     onClick={() => navigate({ to: "/game/$gameSlug", params: { gameSlug: game.slug } })}
                                                     className={cn(
-                                                        "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer select-none",
+                                                        "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                                         isThisGameActive
                                                             ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                                             : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -229,9 +232,10 @@ export const LeftBar = () => {
                     ) : (
                         <button
                             type="button"
+                            aria-current={isGameActive ? "page" : undefined}
                             onClick={() => navigate({ to: "/game" })}
                             className={cn(
-                                "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                                "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                 isGameActive
                                     ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -245,9 +249,10 @@ export const LeftBar = () => {
                     {/* COMMUNITY TAB */}
                     <button
                         type="button"
+                        aria-current={isCommunityActive ? "page" : undefined}
                         onClick={() => navigate({ to: "/community" })}
                         className={cn(
-                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                             isCommunityActive
                                 ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -260,9 +265,10 @@ export const LeftBar = () => {
                     {/* SQUAD / LFG TAB */}
                     <button
                         type="button"
+                        aria-current={isSquadActive ? "page" : undefined}
                         onClick={() => navigate({ to: "/squad" })}
                         className={cn(
-                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                             isSquadActive
                                 ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -290,9 +296,10 @@ export const LeftBar = () => {
                                         <button
                                             key={`${c.id}-${idx}`}
                                             type="button"
+                                            aria-current={isThisCommActive ? "page" : undefined}
                                             onClick={() => navigate({ to: "/community/$communityId", params: { communityId: String(c.id) } })}
                                             className={cn(
-                                                "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer",
+                                                "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                                 isThisCommActive
                                                     ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -320,7 +327,7 @@ export const LeftBar = () => {
                                     <button
                                         type="button"
                                         onClick={() => navigate({ to: "/community" })}
-                                        className="w-full text-left px-3 py-1.5 text-[11px] font-bold text-primary hover:underline cursor-pointer transition-colors flex items-center gap-1"
+                                        className="w-full text-left px-3 py-1.5 text-[11px] font-bold text-primary hover:underline cursor-pointer transition-colors flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                     >
                                         <span>{t("common.seeAllCommunities", { defaultValue: "Xem tất cả" })} ({joinedCommunities.length})</span>
                                         <ChevronRight weight="bold" className="w-3 h-3" />
@@ -347,9 +354,10 @@ export const LeftBar = () => {
 
                         <button
                             type="button"
+                            aria-current={isAdminReportsActive ? "page" : undefined}
                             onClick={() => navigate({ to: "/admin", search: { tab: "reports" } as Record<string, unknown> })}
                             className={cn(
-                                "w-full flex items-center justify-between py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer",
+                                "w-full flex items-center justify-between py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                 isAdminReportsActive
                                     ? "bg-rose-500/15 text-rose-400 shadow-xs"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -369,9 +377,10 @@ export const LeftBar = () => {
 
                         <button
                             type="button"
+                            aria-current={isAdminDashboardActive ? "page" : undefined}
                             onClick={() => navigate({ to: "/admin" })}
                             className={cn(
-                                "w-full flex items-center gap-2.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer",
+                                "w-full flex items-center gap-2.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                 isAdminDashboardActive
                                     ? "bg-surface-active text-text shadow-xs"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -394,7 +403,7 @@ export const LeftBar = () => {
                             setActiveLegalDoc("privacy");
                             setLegalModalOpen(true);
                         }}
-                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors"
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("common.privacyPolicy", { defaultValue: "Privacy Policy" })}
                     </button>
@@ -405,7 +414,7 @@ export const LeftBar = () => {
                             setActiveLegalDoc("terms");
                             setLegalModalOpen(true);
                         }}
-                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors"
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("common.termsOfService", { defaultValue: "Terms of Service" })}
                     </button>
@@ -416,7 +425,7 @@ export const LeftBar = () => {
                             setActiveLegalDoc("cookies");
                             setLegalModalOpen(true);
                         }}
-                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors"
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("common.cookiePolicy", { defaultValue: "Cookie Policy" })}
                     </button>

@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { SectionHeader } from "@/shared/components/ui";
-import { ArrowRight as faArrowRight, Circle as faCircle, CaretDown as faChevronDown, CaretUp as faChevronUp } from "@phosphor-icons/react";
+import { ArrowRight as faArrowRight, CaretDown as faChevronDown, CaretUp as faChevronUp } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { formatCompactNumber } from "../../constants";
 import { parseCommunityRules } from "../../utils/communityHelpers";
@@ -200,14 +200,18 @@ export const CommunityHubRightRail = ({
                             {t("community.membersCount")}
                         </span>
                     </span>
-                    <span className="text-text-faint font-normal">•</span>
-                    <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                        <FontAwesomeIcon icon={faCircle} className="text-[5px] animate-pulse" />
-                        {formatCompactNumber(onlineCount)}{" "}
-                        <span className="text-text-muted font-sans font-normal text-[11px]">
-                            {t("hub.onlineStatus")}
-                        </span>
-                    </span>
+                    {onlineCount > 0 && (
+                        <>
+                            <span className="text-text-faint font-normal" aria-hidden="true">·</span>
+                            <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                                {formatCompactNumber(onlineCount)}{" "}
+                                <span className="text-text-muted font-sans font-normal text-[11px]">
+                                    {t("hub.onlineStatus")}
+                                </span>
+                            </span>
+                        </>
+                    )}
                 </div>
             </div>
 

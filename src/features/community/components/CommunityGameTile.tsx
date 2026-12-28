@@ -151,12 +151,12 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                         params={communityParams}
                         className="block w-fit max-w-full rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
-                        <h3
+                        <h2
                             className="text-sm sm:text-base font-semibold text-text line-clamp-1 leading-snug"
                             title={community.name}
                         >
                             {community.name}
-                        </h3>
+                        </h2>
                     </Link>
 
                     {/* Vibrant accent hashtags */}
@@ -165,7 +165,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                             {tagsList.slice(0, 4).map((tag, idx) => (
                                 <span
                                     key={`${tag}-${idx}`}
-                                    className="text-xs text-primary dark:text-sky-400 hover:text-primary-hover dark:hover:text-sky-300 font-medium transition-colors"
+                                    className="text-xs text-text-faint font-medium"
                                 >
                                     #{tag}
                                 </span>

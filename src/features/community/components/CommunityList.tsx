@@ -258,6 +258,13 @@ export const CommunityList = () => {
 
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
+        if (typeof document !== "undefined") {
+            const container = document.querySelector<HTMLElement>("[data-scroll-container]");
+            if (container) {
+                container.scrollTo({ top: 0, behavior: "smooth" });
+                return;
+            }
+        }
         if (typeof window !== "undefined") {
             window.scrollTo({ top: 0, behavior: "smooth" });
         }

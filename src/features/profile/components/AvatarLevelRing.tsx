@@ -131,11 +131,12 @@ export function AvatarLevelRing({
         </>
     );
 
+    const badgeShapeClass = !isCompact && tier >= 4 ? "rounded-[6px]" : "rounded-full";
     const badgeLayoutClass = isXs
         ? "absolute -bottom-[5px] left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center min-w-[15px] h-[12px] px-0.5 rounded-full overflow-hidden select-none"
         : isSmall
           ? "absolute -bottom-[6px] left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center min-w-[18px] h-[14px] px-1 rounded-full overflow-hidden select-none"
-          : "absolute -bottom-[10px] sm:-bottom-[11px] left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center min-w-[26px] h-[20px] sm:min-w-[28px] sm:h-[22px] px-1.5 rounded-full overflow-hidden select-none";
+          : `absolute -bottom-[10px] sm:-bottom-[11px] left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center min-w-[26px] h-[20px] sm:min-w-[28px] sm:h-[22px] px-1.5 ${badgeShapeClass} overflow-hidden select-none`;
 
     const sizeContainerClass =
         containerClassName ??
@@ -151,6 +152,16 @@ export function AvatarLevelRing({
             className={`relative ${sizeContainerClass} shrink-0`}
             title={title}
         >
+            {/* Accessible progress semantics outside aria-hidden decorative SVG */}
+            <div
+                role="progressbar"
+                aria-valuenow={clampedPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={title}
+                className="sr-only"
+            />
+
             {/* Subtle Tier 4–5 ambient radial aura */}
             {hudEffect.hasAvatarAuraPulse && (
                 <div
@@ -210,16 +221,55 @@ export function AvatarLevelRing({
                     strokeLinecap="round"
                 />
 
+                {/* Tier 2–5 structural silhouette escalation (large profile ring) */}
+                {!isCompact && tier >= 4 && (
+                    <circle
+                        cx={CX}
+                        cy={CY}
+                        r={59.5}
+                        fill="none"
+                        stroke={primaryColor}
+                        strokeWidth="1"
+                        strokeOpacity="0.35"
+                        strokeDasharray="6 4"
+                    />
+                )}
+
+                {!isCompact && tier >= 2 && (
+                    <g fill={tier === 5 ? "#FFFBEB" : highlightColor}>
+                        <polygon points="60,0 63.2,3.5 60,7 56.8,3.5" />
+                        <rect x="0.8" y="59" width="3.2" height="2" rx="0.5" fill={primaryColor} />
+                        <rect x="116" y="59" width="3.2" height="2" rx="0.5" fill={primaryColor} />
+                    </g>
+                )}
+
+                {!isCompact && tier >= 3 && (
+                    <g fill="none" stroke={highlightColor} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M 15 23 L 10 29 L 13 33" />
+                        <path d="M 105 23 L 110 29 L 107 33" />
+                    </g>
+                )}
+
+                {!isCompact && tier >= 4 && (
+                    <g fill={primaryColor} fillOpacity="0.9">
+                        <polygon points="2,46 6.5,51 5.5,55 1,50" />
+                        <polygon points="118,46 113.5,51 114.5,55 119,50" />
+                        <polygon points="2,74 6.5,69 5.5,65 1,70" />
+                        <polygon points="118,74 113.5,69 114.5,65 119,70" />
+                    </g>
+                )}
+
+                {!isCompact && tier >= 5 && (
+                    <g>
+                        <polygon points="50,3 54,5.5 52,9 48,6.5" fill={highlightColor} />
+                        <polygon points="70,3 66,5.5 68,9 72,6.5" fill={highlightColor} />
+                        <polygon points="60,-1.5 64,3 60,7.5 56,3" fill="#FFFBEB" stroke={primaryColor} strokeWidth="0.9" />
+                    </g>
+                )}
+
                 {/* Active EXP fill arc */}
-                {clampedPercent > 0 ? (
-                    <g
-                        role="progressbar"
-                        aria-valuenow={clampedPercent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={title}
-                        style={activeArcFilter ? { filter: activeArcFilter } : undefined}
-                    >
+                {clampedPercent > 0 && (
+                    <g style={activeArcFilter ? { filter: activeArcFilter } : undefined}>
                         <path
                             d={HORSESHOE_ARC_PATH}
                             pathLength={100}
@@ -232,14 +282,6 @@ export function AvatarLevelRing({
                             className="transition-[stroke-dashoffset] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
                         />
                     </g>
-                ) : (
-                    <g
-                        role="progressbar"
-                        aria-valuenow={0}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={title}
-                    />
                 )}
 
                 {/* Crisp leading tip dot for Tier 3+ while progressing */}

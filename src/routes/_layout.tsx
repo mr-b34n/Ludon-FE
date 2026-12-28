@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Header } from '@/shared/components/header/Header'
 import { LeftBar } from '@/shared/components/sidebars/LeftBar'
+import { MobileBottomNav } from '@/shared/components/sidebars/MobileBottomNav'
 import { RightBar } from '@/shared/components/sidebars/RightBar'
 import { useSidebarStore } from '@/shared/store/useSidebarStore'
 import { useThemeStore } from '@/shared/store/useThemeStore'
@@ -107,13 +108,14 @@ function MainLayout() {
     const closeRight = useSidebarStore((state) => state.closeRight)
 
     const isFullBleed = pathname.startsWith('/messages');
+    const isGameDetail = pathname.startsWith('/game/') && pathname !== '/game';
 
     const hideSidebars = 
         pathname.startsWith('/settings') || 
         isFullBleed ||
+        isGameDetail ||
         pathname.startsWith('/admin') ||
         pathname.startsWith('/profile') || 
-        (pathname.startsWith('/game') && pathname !== '/game') ||
         (pathname.startsWith('/community') && pathname !== '/community')
 
     const pathnameRef = useRef(pathname)
@@ -346,6 +348,17 @@ function MainLayout() {
                         <Outlet />
                     </main>
                 </div>
+            ) : isGameDetail ? (
+                /* Full-bleed scrollable game extension page under Header (inner max-w handled by GameDetail) */
+                <div
+                    ref={scrollContainerRef}
+                    data-scroll-container
+                    className="flex-1 min-h-0 w-full h-full overflow-y-auto overflow-x-hidden pb-16 md:pb-0"
+                >
+                    <main id="main-content" tabIndex={-1} key={pathname} className="w-full animate-fade-in focus:outline-none">
+                        <Outlet />
+                    </main>
+                </div>
             ) : hideSidebars ? (
                 /* Full-width scroll container when sidebars are hidden */
                 <div 
@@ -353,7 +366,7 @@ function MainLayout() {
                     data-scroll-container
                     className="flex-1 min-h-0 w-full h-full overflow-y-auto overflow-x-hidden"
                 >
-                    <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-4 md:px-6 py-3 pb-12">
+                    <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-4 md:px-6 py-3 pb-20 md:pb-12">
                         <main id="main-content" tabIndex={-1} key={pathname} className="w-full animate-fade-in focus:outline-none">
                             <Outlet />
                         </main>
@@ -373,7 +386,7 @@ function MainLayout() {
                         <div 
                             ref={scrollContainerRef} 
                             data-scroll-container
-                            className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden py-3 pb-12 lg:px-4 xl:px-6"
+                            className="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden py-3 pb-20 md:pb-12 lg:px-4 xl:px-6"
                         >
                             <main id="main-content" tabIndex={-1} key={pathname} className="w-full animate-fade-in focus:outline-none">
                                 <Outlet />
@@ -388,6 +401,7 @@ function MainLayout() {
                     </div>
                 </div>
             )}
+            {!isFullBleed && <MobileBottomNav />}
         </div>
     )
 }

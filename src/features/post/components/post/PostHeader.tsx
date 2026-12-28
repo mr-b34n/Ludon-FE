@@ -385,7 +385,7 @@ export const PostHeader = memo(({
                             <button
                                 type="button"
                                 onClick={onAuthorClick}
-                                className="text-[15px] font-semibold tracking-[-0.01em] text-text hover:underline cursor-pointer truncate text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                className="min-h-[24px] py-0.5 inline-flex items-center text-[15px] font-semibold tracking-[-0.01em] text-text hover:underline cursor-pointer truncate text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
                                 {authorName}
                             </button>
@@ -398,7 +398,7 @@ export const PostHeader = memo(({
                                     type="button"
                                     onClick={onCommunityClick}
                                     title={postCommunity.name}
-                                    className="text-xs sm:text-[13px] text-text/80 hover:text-primary transition-colors cursor-pointer font-medium truncate flex items-center gap-1.5 max-w-[200px] text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    className="min-h-[24px] py-0.5 text-xs sm:text-[13px] text-text/80 hover:text-primary transition-colors cursor-pointer font-medium truncate flex items-center gap-1.5 max-w-[200px] text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 >
                                     {postCommunity.logo ? (
                                         <img
@@ -430,7 +430,7 @@ export const PostHeader = memo(({
                             <button
                                 type="button"
                                 onClick={onAuthorClick}
-                                className="hover:underline cursor-pointer truncate text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                className="min-h-[24px] py-0.5 inline-flex items-center hover:underline cursor-pointer truncate text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
                                 @{authorUsername.replace(/^@/, "")}
                             </button>

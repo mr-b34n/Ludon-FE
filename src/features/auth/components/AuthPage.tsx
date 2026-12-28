@@ -554,6 +554,12 @@ export const AuthPage = () => {
 
     return (
         <div className="relative min-h-screen w-full bg-bg text-text flex flex-col justify-between selection:bg-primary/20 selection:text-primary overflow-x-hidden">
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+            >
+                {t("common.skipToContent", { defaultValue: "Skip to main content" })}
+            </a>
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_18%_28%,rgba(22,136,232,0.09),transparent_70%)]"

@@ -152,7 +152,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                         <button
                             type="button"
                             onClick={() => setShowFullDesc(!showFullDesc)}
-                            className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors cursor-pointer"
+                            className="min-h-[36px] px-2.5 py-1.5 -ml-2.5 inline-flex items-center rounded-lg text-xs font-semibold text-primary hover:text-primary-hover hover:bg-surface-hover/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
                             {showFullDesc ? t("game.showLess") : t("game.readMore")}
                         </button>
@@ -463,9 +463,9 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                     </div>
 
                                     <div className="flex flex-col gap-0.5 px-0.5">
-                                        <h4 className="text-sm font-semibold text-text group-hover:text-primary transition-colors line-clamp-1">
+                                        <h3 className="text-sm font-semibold text-text group-hover:text-primary transition-colors line-clamp-1">
                                             {rg.name}
-                                        </h4>
+                                        </h3>
                                         {rg.genres && rg.genres.length > 0 && (
                                             <span className="text-[11px] text-text-muted line-clamp-1">
                                                 {rg.genres.slice(0, 2).join(" · ")}

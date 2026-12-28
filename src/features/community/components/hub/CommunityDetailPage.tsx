@@ -690,7 +690,7 @@ export function CommunityDetailPage() {
                 </div>
 
                 {/* CENTER COLUMN: Main Content & Activity Feed */}
-                <main className="flex-1 w-full min-w-0 flex flex-col gap-4 sm:gap-6">
+                <div className="flex-1 w-full min-w-0 flex flex-col gap-4 sm:gap-6">
                     {/* Compact Community Header (Hidden when inside manage tab) */}
                     {!isManageView && (
                         <CommunityHubHeader
@@ -793,7 +793,7 @@ export function CommunityDetailPage() {
                             onLoadMore={() => void fetchNextPage()}
                         />
                     </div>
-                </main>
+                </div>
 
                 {/* RIGHT COLUMN: Lightweight Contextual Rail (Docked on desktop xl, hidden on pad md/lg to preserve wide feed) */}
                 <div className="w-full xl:w-[260px] shrink-0 hidden xl:block self-start sticky top-2 max-h-[calc(100vh-5.5rem)] overflow-y-auto scrollbar-none">

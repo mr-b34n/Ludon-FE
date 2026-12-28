@@ -38,7 +38,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
                     type={visible ? "text" : "password"}
                     disabled={disabled}
                     className={cn(
-                        "w-full rounded-xl bg-surface-inner border border-border/60 py-2.5 text-sm text-text placeholder:text-text-faint outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus:border-primary/60 transition-colors disabled:opacity-50",
+                        "w-full rounded-xl bg-surface-inner border border-border/60 py-2.5 text-sm text-text placeholder:text-text-faint outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:border-primary transition-colors disabled:opacity-50",
                         leftIcon ? "pl-10 pr-10" : "pl-3.5 pr-10",
                         className
                     )}
@@ -46,11 +46,10 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
                 />
                 <button
                     type="button"
-                    tabIndex={-1}
                     disabled={disabled}
                     onClick={() => setVisible((prev) => !prev)}
                     aria-label={toggleAriaLabel ?? (visible ? "Hide password" : "Show password")}
-                    className="absolute right-2.5 p-1 rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer disabled:opacity-40"
+                    className="absolute right-2.5 p-1 rounded-lg text-text-muted hover:text-text transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 >
                     {visible ? <EyeSlash size={16} weight="bold" /> : <Eye size={16} weight="bold" />}
                 </button>

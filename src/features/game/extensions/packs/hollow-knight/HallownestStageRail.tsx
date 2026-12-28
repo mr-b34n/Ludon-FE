@@ -305,7 +305,7 @@ export const HallownestStageRail = () => {
                             className={`relative group w-8 h-8 rounded-md bg-transparent flex items-center justify-center transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
                                 isActive
                                     ? "text-primary scale-105"
-                                    : "text-text-muted/45 hover:text-primary/90"
+                                    : "text-text-muted/75 hover:text-primary"
                             }`}
                         >
                             <CharmStageIcon id={stage.charmId} />
@@ -317,18 +317,31 @@ export const HallownestStageRail = () => {
                                 />
                             )}
 
-                            {/* Slide-out left tooltip plaque */}
-                            <span
-                                aria-hidden="true"
-                                className="hk-stage-tooltip pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-sm backdrop-blur-md whitespace-nowrap flex flex-col items-end gap-0.5 opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-200"
-                            >
-                                <span className="hk-font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-text leading-none">
-                                    {stage.label}
+                            {isActive ? (
+                                <span
+                                    aria-hidden="true"
+                                    className="hk-stage-tooltip pointer-events-none absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-sm backdrop-blur-md whitespace-nowrap flex flex-col items-end gap-0.5 transition-all duration-200"
+                                >
+                                    <span className="hk-font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-text leading-none">
+                                        {stage.label}
+                                    </span>
+                                    <span className="text-[10px] font-normal text-text-muted leading-none hidden group-hover:block group-focus-visible:block">
+                                        {stage.charmName}
+                                    </span>
                                 </span>
-                                <span className="text-[10px] font-normal text-text-muted leading-none">
-                                    {stage.charmName}
+                            ) : (
+                                <span
+                                    aria-hidden="true"
+                                    className="hk-stage-tooltip pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-sm backdrop-blur-md whitespace-nowrap flex flex-col items-end gap-0.5 opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-200"
+                                >
+                                    <span className="hk-font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-text leading-none">
+                                        {stage.label}
+                                    </span>
+                                    <span className="text-[10px] font-normal text-text-muted leading-none">
+                                        {stage.charmName}
+                                    </span>
                                 </span>
-                            </span>
+                            )}
                         </button>
                     );
                 })}

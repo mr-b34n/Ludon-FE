@@ -342,7 +342,7 @@ export const Header = () => {
                                                     setShowUserMenu(false);
                                                     navigate({ to: "/admin" });
                                                 }}
-                                                className="w-full px-4 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 flex items-center justify-between transition-colors cursor-pointer"
+                                                className="w-full px-4 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:bg-rose-500/10 flex items-center justify-between transition-colors cursor-pointer"
                                             >
                                                 <div className="flex items-center gap-2.5 min-w-0">
                                                     <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 text-rose-400 shrink-0" />
@@ -363,7 +363,7 @@ export const Header = () => {
                                                 setShowUserMenu(false);
                                                 navigate({ to: "/profile/$userId", params: { userId: "me" } });
                                             }}
-                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
+                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faUser} className="w-3.5 text-text-muted" />
                                             <span>{t('common.viewProfile', { defaultValue: 'Trang cá nhân' })}</span>
@@ -376,7 +376,7 @@ export const Header = () => {
                                                 setShowUserMenu(false);
                                                 navigate({ to: "/settings" });
                                             }}
-                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
+                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faGear} className="w-3.5 text-text-muted" />
                                             <span>{t('common.settings', { defaultValue: 'Cài đặt' })}</span>
@@ -388,7 +388,7 @@ export const Header = () => {
                                                 type="button"
                                                 role="menuitem"
                                                 onClick={handleCycleThemeMode}
-                                                className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:text-text transition-colors text-left"
+                                                className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:text-text focus-visible:outline-none focus-visible:text-text rounded transition-colors text-left"
                                                 title={t("common.cycleThemeTooltip")}
                                             >
                                                 <Palette className="w-3.5 h-3.5 text-text-muted shrink-0" />
@@ -433,7 +433,7 @@ export const Header = () => {
                                             type="button"
                                             role="menuitem"
                                             onClick={handleLogout}
-                                            className="w-full px-4 py-2 text-xs font-bold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors cursor-pointer"
+                                            className="w-full px-4 py-2 text-xs font-bold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:bg-rose-500/10 flex items-center gap-2.5 transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faRightFromBracket} className="w-3.5" />
                                             <span>{t('common.logout', { defaultValue: 'Đăng xuất' })}</span>
@@ -457,7 +457,7 @@ export const Header = () => {
                         <button
                             type="button"
                             onClick={() => navigate({ to: "/auth" })}
-                            className="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer shadow-sm shadow-primary/20 outline-none"
+                            className="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer shadow-sm shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                         >
                             {t('authenticate.login', { defaultValue: 'Đăng nhập' })}
                         </button>

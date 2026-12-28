@@ -205,7 +205,7 @@ export function AuthFormCard({
                                 autoComplete="email"
                                 spellCheck={false}
                                 required
-                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-sm text-text placeholder:text-text-faint transition-colors"
+                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus-visible:border-primary outline-none focus-visible:ring-2 focus-visible:ring-primary/60 text-sm text-text placeholder:text-text-faint transition-colors"
                             />
                         </div>
                     </div>
@@ -229,7 +229,7 @@ export function AuthFormCard({
                                 disabled={isLoading}
                                 autoComplete="one-time-code"
                                 required
-                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-colors"
+                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus-visible:border-primary outline-none focus-visible:ring-2 focus-visible:ring-primary/60 text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-colors"
                             />
                         ) : (
                             <div className="relative flex items-center">
@@ -243,7 +243,7 @@ export function AuthFormCard({
                                     disabled={isLoading}
                                     autoComplete="one-time-code"
                                     required
-                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-sm font-mono text-text placeholder:text-text-faint transition-colors"
+                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus-visible:border-primary outline-none focus-visible:ring-2 focus-visible:ring-primary/60 text-sm font-mono text-text placeholder:text-text-faint transition-colors"
                                 />
                             </div>
                         )}
@@ -262,7 +262,7 @@ export function AuthFormCard({
                                 <button
                                     type="button"
                                     onClick={() => onSwitchMode("forgot-password")}
-                                    className="text-xs text-text-muted hover:text-primary transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    className="min-h-[28px] px-1.5 py-1 -mr-1.5 inline-flex items-center text-xs text-text-muted hover:text-primary transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 >
                                     {t("auth.forgotPasswordLink", { defaultValue: "Quên mật khẩu?" })}
                                 </button>

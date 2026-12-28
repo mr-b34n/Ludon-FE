@@ -7,6 +7,7 @@ export interface EmptyStateProps {
   description?: React.ReactNode;
   action?: React.ReactNode;
   variant?: "default" | "inner" | "dashed" | "plain";
+  headingAs?: "h2" | "h3" | "h4";
   className?: string;
   iconClassName?: string;
 }
@@ -31,9 +32,11 @@ export function EmptyState({
   description,
   action,
   variant = "default",
+  headingAs = "h2",
   className,
   iconClassName,
 }: EmptyStateProps) {
+  const HeadingTag = headingAs;
   return (
     <div className={cn(variantClasses[variant], className)}>
       {icon && (
@@ -46,7 +49,7 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <h4 className="text-base font-bold text-text">{title}</h4>
+      <HeadingTag className="text-base font-bold text-text">{title}</HeadingTag>
       {description && (
         <p className="text-xs text-text-muted max-w-sm leading-relaxed">
           {description}

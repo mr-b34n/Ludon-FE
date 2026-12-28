@@ -527,6 +527,7 @@ describe("ProfileHero DTT integration", () => {
         expect(html).toContain(">2<");
         expect(html).toContain('role="progressbar"');
         expect(html).toContain('aria-valuenow="50"');
+        expect(html).not.toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*role="progressbar"/);
         expect(html).toContain('data-hud-tier="1"');
         expect(html).not.toContain("1,250 / 2,000");
         expect(html).toContain('stroke-dashoffset="50"');
@@ -661,6 +662,8 @@ describe("ProfileHero DTT integration", () => {
         expect(maxHtml).toContain(">10<");
         expect(maxHtml).toContain("animate-hud-sheen");
         expect(maxHtml).toContain("animate-hud-aura");
+        expect(maxHtml).toContain("Master");
+        expect(maxHtml).not.toMatch(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*role="progressbar"/);
     });
 
     it("generates unique SVG defs IDs, clamps invalid progress, renders children, enforces tier markers, and toggles button vs div seal wrapper", () => {

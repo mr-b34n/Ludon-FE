@@ -25,7 +25,7 @@ export const PostTags = memo(({ tags, onTagClick }: PostTagsProps) => {
                         e.stopPropagation();
                         onTagClick?.(tag, e);
                     }}
-                    className="text-xs text-text-muted/85 hover:text-primary font-medium transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                    className="min-h-[24px] py-0.5 px-1 -mx-1 inline-flex items-center text-xs text-text-muted/85 hover:text-primary font-medium transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 >
                     #{tag.replace(/^#/, '')}
                 </button>

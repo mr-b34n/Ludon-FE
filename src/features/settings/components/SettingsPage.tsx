@@ -513,7 +513,7 @@ export function SettingsPage() {
             <div className="flex flex-col lg:flex-row gap-6 items-start w-full min-w-0">
                 <SettingsSidebar tabs={navTabs} activeTab={activeTab} onTabChange={handleTabChange} />
 
-                <main className="flex-1 w-full min-w-0 bg-surface rounded-2xl p-5 sm:p-7 shadow-xl min-h-[520px]">
+                <section className="flex-1 w-full min-w-0 bg-surface rounded-2xl p-5 sm:p-7 shadow-xl min-h-[520px]">
                     {activeTab === "general" && (
                         <GeneralSettingsTab
                             theme={theme}
@@ -647,7 +647,7 @@ export function SettingsPage() {
                             feedbackHistoryError={feedbackSettings.feedbackHistoryError}
                         />
                     )}
-                </main>
+                </section>
             </div>
         </div>
     );

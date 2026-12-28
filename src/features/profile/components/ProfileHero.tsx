@@ -23,6 +23,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth";
 import { AppIcon } from "@/shared/components/ui/Icon";
 import { Spinner, UserAvatar } from "@/shared/components/ui";
+import { RankPill } from "@/shared/components/ui/RankPill";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useThemeStore } from "@/shared/store/useThemeStore";
 import { getDttProgress, getRankByLevel } from "@/shared/constants/credibilityRanks";
@@ -504,6 +505,15 @@ export const ProfileHero = ({
 
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80">
                                         <span className="font-medium text-white/85">{identity.username}</span>
+
+                                        {hasCredibilityData && (
+                                            <RankPill
+                                                rankLevel={resolvedRankConfig.rank}
+                                                size="sm"
+                                                t={t}
+                                                className="backdrop-blur-md"
+                                            />
+                                        )}
 
                                         {location && (
                                             <span className="inline-flex items-center gap-1 text-white/75">
