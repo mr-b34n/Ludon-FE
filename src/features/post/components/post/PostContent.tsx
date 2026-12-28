@@ -76,7 +76,7 @@ export const PostContent = memo(({
                                 e.stopPropagation();
                                 onExpand(e);
                             }}
-                            className="font-semibold text-text-muted hover:text-primary hover:underline cursor-pointer ml-1.5 inline text-[13px] sm:text-[14px] select-none transition-colors"
+                            className="font-semibold text-text-muted hover:text-primary hover:underline cursor-pointer ml-1.5 inline-flex items-center min-h-6 py-0.5 align-baseline text-[13px] sm:text-[14px] select-none transition-colors"
                         >
                             {t('post.seeMore')}
                         </button>

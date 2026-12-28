@@ -245,9 +245,9 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                     {/* Focus Zone 1: Room Title (Primary) + Soft Game Name & Key Requirements */}
                     <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5 min-w-0">
-                            <h3 className="text-[15px] font-bold text-text truncate leading-snug">
+                            <h2 className="text-[15px] font-bold text-text truncate leading-snug">
                                 {squad.title}
-                            </h3>
+                            </h2>
                             {isLeader && (
                                 <Crown
                                     className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0"
