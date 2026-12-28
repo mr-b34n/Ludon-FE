@@ -71,18 +71,13 @@ export function SearchUsersSection({
                     return (
                         <div
                             key={user.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => onOpenProfile(profileParam)}
-                            onKeyDown={(e) => {
-                                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                                    e.preventDefault();
-                                    onOpenProfile(profileParam);
-                                }
-                            }}
-                            className="group flex items-center justify-between p-3 rounded-xl bg-surface hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            className="group flex items-center justify-between gap-2 p-3 rounded-xl bg-surface hover:bg-surface-hover transition-colors"
                         >
-                            <div className="flex items-center gap-3 min-w-0">
+                            <button
+                                type="button"
+                                onClick={() => onOpenProfile(profileParam)}
+                                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
                                 <UserAvatar
                                     src={user.avatarUrl || user.avatar}
                                     name={user.name || user.username}
@@ -109,7 +104,7 @@ export function SearchUsersSection({
                                         )}
                                     </div>
                                 </div>
-                            </div>
+                            </button>
 
                             {!isSelf && (
                                 <button
@@ -117,8 +112,7 @@ export function SearchUsersSection({
                                     disabled={isMutating}
                                     aria-label={friendLabel}
                                     title={friendLabel}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
+                                    onClick={() => {
                                         if (isMutating) return;
                                         if (user.isFriend && !isConfirmingUnfriend) {
                                             setConfirmUnfriendUserId(user.id);
@@ -127,7 +121,7 @@ export function SearchUsersSection({
                                         setConfirmUnfriendUserId(null);
                                         onToggleFriend(user);
                                     }}
-                                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
                                         isConfirmingUnfriend
                                             ? "bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
                                             : user.isFriend
@@ -138,13 +132,13 @@ export function SearchUsersSection({
                                     }`}
                                 >
                                     {isConfirmingUnfriend ? (
-                                        <UserMinus className="w-3 h-3" />
+                                        <UserMinus weight="bold" className="w-3 h-3" aria-hidden="true" />
                                     ) : user.isFriend ? (
-                                        <UserCheck className="w-3 h-3" />
+                                        <UserCheck weight="bold" className="w-3 h-3" aria-hidden="true" />
                                     ) : user.isPending ? (
-                                        <Clock className="w-3 h-3" />
+                                        <Clock weight="bold" className="w-3 h-3" aria-hidden="true" />
                                     ) : (
-                                        <UserPlus className="w-3 h-3" />
+                                        <UserPlus weight="bold" className="w-3 h-3" aria-hidden="true" />
                                     )}
                                     <span className="hidden sm:inline">
                                         {friendLabel}

@@ -87,8 +87,8 @@ describe("Search feature regression fixes", () => {
             />
         );
 
-        expect(html).toContain('role="button"');
-        expect(html).toContain('tabindex="0"');
+        expect(html).not.toContain('role="button"');
+        expect(html).toContain('<button type="button" class="flex items-center gap-3 min-w-0 flex-1 text-left');
         expect(html).toContain(`aria-label="${translate("game.followed")}"`);
     });
 
@@ -125,8 +125,11 @@ describe("Search feature regression fixes", () => {
         );
 
         expect(html).toContain("Self User");
+        expect(html).not.toContain('role="button"');
+        expect(html).toContain('<button type="button" class="flex items-center gap-3 min-w-0 flex-1 text-left');
         expect(html).toContain(`aria-label="${translate("search.pendingRequest")}"`);
-        expect((html.match(/<button/g) || []).length).toBe(1);
+        expect((html.match(/<button/g) || []).length).toBe(3);
+        expect((html.match(/aria-label=/g) || []).length).toBe(1);
     });
 
     it("renders SearchCommunitiesSection with safe Access button for joined communities and singular/plural member counts", () => {
