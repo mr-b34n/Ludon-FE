@@ -16,7 +16,8 @@ import {
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { DropdownMenu, type DropdownMenuItem, Lightbox, Spinner, UserAvatar } from "@/shared/components/ui";
+import { DropdownMenu, type DropdownMenuItem, Spinner, UserAvatar } from "@/shared/components/ui";
+import { Lightbox } from "@/shared/components/ui/Lightbox";
 import { AvatarLevelRing } from "@/features/profile/components/AvatarLevelRing";
 import { CREDIBILITY_RANKS, getDttProgress, getRankByLevel } from "@/shared/constants/credibilityRanks";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";

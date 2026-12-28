@@ -11,12 +11,12 @@ import { communitiesApi, extractMemberList, validateImageFile } from "@/shared/a
 import { uploadImageToR2 } from "@/shared/services/upload-service";
 import { useTimedToast } from "../../utils/communityHelpers";
 import {
-    ImageCropperModal,
     TagsInput,
     SectionHeader,
     SettingRow,
-    ConfirmDialog,
 } from "@/shared/components/ui";
+import { ImageCropperModal } from "@/shared/components/ui/ImageCropperModal";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { DEFAULT_BG, DEFAULT_GAME_LOGO } from "@/shared/constants/images";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import {

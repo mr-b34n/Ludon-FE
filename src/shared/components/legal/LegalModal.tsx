@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { LEGAL_DOCS, type LegalDocType } from "@/shared/constants/legal";
-import { AppModal } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 
 export interface LegalModalProps {
     isOpen: boolean;

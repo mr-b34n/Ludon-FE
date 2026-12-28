@@ -118,6 +118,8 @@ export const PostLinkEmbed = memo(({
                                 <img
                                     src={parsed.thumbnailUrl}
                                     alt={platformLabel}
+                                    width={640}
+                                    height={360}
                                     loading="lazy"
                                     decoding="async"
                                     onError={() => setThumbFailed(true)}

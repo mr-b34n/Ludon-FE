@@ -7,7 +7,8 @@ import {
 import type { CreateLibraryGameDto, LibraryGameDto, SteamSearchResultDto } from "@/shared/api/types";
 import { useSearchGamesQuery } from "@/shared/api/useQueries";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { AppModal, SearchInput, Spinner } from "@/shared/components/ui";
+import { SearchInput, Spinner } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 import { cn } from "@/shared/utils/cn";
 import type { GameData } from "../types";
 import { extractGamesList, findCatalogMatchForLibraryGame, slugifyGameName } from "../utils/gameHubHelpers";

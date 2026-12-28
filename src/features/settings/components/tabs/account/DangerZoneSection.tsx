@@ -1,6 +1,7 @@
 import { ShieldWarning as ShieldAlert } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { Button, ConfirmDialog, SectionHeader } from "@/shared/components/ui";
+import { Button, SectionHeader } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { isDangerConfirmationValid, getExpectedConfirmationPhrase } from "../../../utils/danger-modal-utils";
 
 export interface DangerModalState {

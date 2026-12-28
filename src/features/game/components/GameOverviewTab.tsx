@@ -188,6 +188,9 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                 key={activeMedia.full}
                                 src={activeMedia.full}
                                 alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
+                                width={1280}
+                                height={720}
+                                decoding="async"
                                 onError={() => markUrlFailed(activeMedia.full)}
                                 className="w-full h-full object-cover animate-fade-in"
                             />
@@ -264,9 +267,12 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                         {!failedUrls[item.thumbnail] ? (
                                             <img
                                                 src={item.thumbnail}
+                                                width={160}
+                                                height={90}
                                                 className="w-full h-full object-cover"
                                                 alt={t("game.thumbnailAlt", { index: idx + 1 })}
                                                 loading="lazy"
+                                                decoding="async"
                                                 onError={() => markUrlFailed(item.thumbnail)}
                                             />
                                         ) : (
@@ -437,9 +443,12 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                             <img
                                                 src={thumbUrl}
                                                 alt={rg.name}
+                                                width={460}
+                                                height={215}
                                                 onError={() => markUrlFailed(thumbUrl)}
                                                 className="w-full h-full object-cover"
                                                 loading="lazy"
+                                                decoding="async"
                                             />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center text-text-muted/40">

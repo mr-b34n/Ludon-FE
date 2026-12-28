@@ -10,7 +10,8 @@ import {
     Plus,
 } from "@phosphor-icons/react";
 import type { CreateSquadDto, SquadThemeColor } from "@/shared/api/types";
-import { AppModal, FilterChips, Spinner, type FilterChipItem } from "@/shared/components/ui";
+import { FilterChips, Spinner, type FilterChipItem } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
 import {

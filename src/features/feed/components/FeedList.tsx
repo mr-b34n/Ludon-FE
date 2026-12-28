@@ -270,6 +270,7 @@ export const FeedList = () => {
                                 {index > 0 && <div className="hidden dark:block w-full h-px bg-divider-primary my-1" />}
                                 <Post
                                     post={post}
+                                    deferOffscreenRendering={index >= 3}
                                     onDelete={handleDeletePost}
                                     onEdit={handleEditPost}
                                     onUnfollowAuthor={handleUnfollowAuthor}

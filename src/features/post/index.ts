@@ -12,9 +12,6 @@ export {
     PostActions,
 } from "./components/Post";
 export { type PostLinkEmbedProps, type PostPollProps } from "./components/post";
-export { EditPostModal } from "./components/EditPostModal";
-export { AttachmentPicker } from "./components/AttachmentPicker";
-export { CommentSection } from "./components/CommentSection";
 export { PostSkeleton, FeedListSkeleton } from "./components/PostSkeleton";
 export { usePostsStore } from "./store/usePostsStore";
 export { getCurrentAuthor } from "./helpers/getCurrentAuthor";

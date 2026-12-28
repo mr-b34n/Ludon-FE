@@ -336,6 +336,10 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                                                         <img
                                                             src={game.headerImage || game.bannerUrl || game.capsuleImage || game.logoUrl || DEFAULT_GAME_LOGO}
                                                             alt={game.name}
+                                                            width={40}
+                                                            height={24}
+                                                            loading="lazy"
+                                                            decoding="async"
                                                             referrerPolicy="no-referrer"
                                                             onError={(e) => {
                                                                 e.currentTarget.onerror = null;
@@ -380,6 +384,10 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                                                         <img
                                                             src={comm.logo}
                                                             alt={comm.name}
+                                                            width={32}
+                                                            height={32}
+                                                            loading="lazy"
+                                                            decoding="async"
                                                             referrerPolicy="no-referrer"
                                                             className="w-8 h-8 rounded-xl object-cover shrink-0"
                                                         />

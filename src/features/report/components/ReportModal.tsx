@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { CheckCircle as faCheckCircle, Warning as faTriangleExclamation } from "@phosphor-icons/react";
-import { AppModal } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useAuthStore } from "@/features/auth";
 import { type ReportModalProps } from "../types";

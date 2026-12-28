@@ -11,6 +11,8 @@ export interface UserAvatarProps {
     alt?: string;
     className?: string;
     textClassName?: string;
+    width?: number;
+    height?: number;
     loading?: "lazy" | "eager";
     onClick?: React.MouseEventHandler<HTMLElement>;
     /**
@@ -41,6 +43,8 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
     name,
     alt,
     className = "w-9 h-9",
+    width = 40,
+    height = 40,
     loading = "lazy",
     onClick,
     status,
@@ -57,6 +61,8 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
         <img
             src={src}
             alt={resolvedAlt}
+            width={width}
+            height={height}
             loading={loading}
             decoding="async"
             onClick={onClick}
@@ -67,6 +73,8 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
         <img
             src="/avatar_default.png"
             alt={resolvedAlt}
+            width={width}
+            height={height}
             loading={loading}
             decoding="async"
             onClick={onClick}

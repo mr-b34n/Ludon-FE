@@ -1,5 +1,7 @@
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { AppModal, ConfirmDialog, SectionHeader, SettingRow } from "@/shared/components/ui";
+import { SectionHeader, SettingRow } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import {
     Warning as faTriangleExclamation,
     Trash as faTrashCan,

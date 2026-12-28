@@ -5,12 +5,16 @@ import { EyeSlash as faEyeSlash, ImageBroken as faImageBroken } from "@phosphor-
 const ResilientImage = ({
     src,
     className,
+    width = 800,
+    height = 450,
     fallbackMinHeight = "min-h-[160px]",
     unavailableLabel,
     onFailed,
 }: {
     src: string;
     className: string;
+    width?: number;
+    height?: number;
     fallbackMinHeight?: string;
     unavailableLabel: string;
     onFailed?: () => void;
@@ -30,6 +34,8 @@ const ResilientImage = ({
         <img
             src={src}
             alt=""
+            width={width}
+            height={height}
             loading="lazy"
             decoding="async"
             className={className}
@@ -74,18 +80,20 @@ const ImageGallery = memo(({
                 className={`block w-full rounded-[10px] overflow-hidden transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
                     failedIndices[0] ? "cursor-default" : "cursor-pointer hover:opacity-95"
                 } ${
-                    isDetailView ? "bg-surface-inner" : ""
+                    isDetailView ? "bg-surface-inner min-h-[240px]" : "aspect-[16/10] bg-surface-inner"
                 }`}
             >
                 <ResilientImage
                     src={images[0]}
+                    width={isDetailView ? 1200 : 800}
+                    height={isDetailView ? 675 : 500}
                     unavailableLabel={unavailableLabel}
-                    fallbackMinHeight="min-h-[220px]"
+                    fallbackMinHeight={isDetailView ? "min-h-[240px]" : "min-h-full"}
                     onFailed={() => markFailed(0)}
                     className={
                         isDetailView
                             ? "w-full max-h-[680px] object-contain mx-auto"
-                            : "w-full max-h-[520px] object-cover"
+                            : "w-full h-full object-cover"
                     }
                 />
             </button>

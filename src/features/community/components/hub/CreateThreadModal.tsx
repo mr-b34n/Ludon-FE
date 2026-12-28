@@ -1,7 +1,8 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { AppModal, FilterChips } from "@/shared/components/ui";
+import { FilterChips } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 import { Pen as faPen, Images as faImages, Link as faLink } from "@phosphor-icons/react";
 import { useAuthStore } from "@/features/auth";
 import type { PostType } from "./CommunityHubFeed";

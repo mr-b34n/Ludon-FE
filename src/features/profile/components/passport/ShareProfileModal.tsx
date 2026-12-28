@@ -7,7 +7,8 @@ import {
     ShareNetwork,
     WarningCircle,
 } from "@phosphor-icons/react";
-import { AppModal, Spinner } from "@/shared/components/ui";
+import { Spinner } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 import { toast } from "@/shared/store/useToastStore";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 import {

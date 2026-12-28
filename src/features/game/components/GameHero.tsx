@@ -103,6 +103,9 @@ export const GameHero: React.FC<GameHeroProps> = ({
                     <img
                         src={heroArtwork}
                         alt=""
+                        width={1280}
+                        height={720}
+                        decoding="async"
                         onError={() => setFailedHeroUrl(heroArtwork)}
                         className="w-full h-full object-cover object-top opacity-55 sm:opacity-70 scale-[1.03] transition-transform duration-1000"
                     />
@@ -147,6 +150,9 @@ export const GameHero: React.FC<GameHeroProps> = ({
                                     <img
                                         src={headerArtwork}
                                         alt={game.name}
+                                        width={460}
+                                        height={215}
+                                        decoding="async"
                                         onError={() => setFailedHeaderUrl(headerArtwork)}
                                         className="w-full h-full object-cover"
                                     />
@@ -310,6 +316,10 @@ export const GameHero: React.FC<GameHeroProps> = ({
                                             <img
                                                 src={communityLogo}
                                                 alt={community.name}
+                                                width={36}
+                                                height={36}
+                                                loading="lazy"
+                                                decoding="async"
                                                 onError={() => setFailedCommunityLogoUrl(communityLogo)}
                                                 className="w-9 h-9 rounded-md object-cover bg-surface ring-1 ring-border/20 shrink-0"
                                             />

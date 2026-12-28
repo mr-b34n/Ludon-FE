@@ -31,7 +31,7 @@ describe("frontend sentry helper", () => {
         }));
 
         const sentryHelper = await import("./sentry");
-        sentryHelper.initFrontendSentry();
+        await sentryHelper.initFrontendSentry();
         sentryHelper.captureFrontendException(new Error("boom"));
         sentryHelper.syncSentryUser({ id: "u-1", username: "player1" });
 
@@ -58,7 +58,7 @@ describe("frontend sentry helper", () => {
         }));
 
         const sentryHelper = await import("./sentry");
-        sentryHelper.initFrontendSentry();
+        await sentryHelper.initFrontendSentry();
 
         expect(sentryHelper.isFrontendSentryEnabled()).toBe(true);
         expect(sentryMock.init).toHaveBeenCalledWith(
@@ -88,5 +88,38 @@ describe("frontend sentry helper", () => {
 
         sentryHelper.syncSentryUser(null);
         expect(sentryMock.setUser).toHaveBeenCalledWith(null);
+    });
+
+    it("applies user synced before initFrontendSentry resolves", async () => {
+        vi.doMock("@/shared/config/env", () => ({
+            env: {
+                MODE: "production",
+                DEV: false,
+                PROD: true,
+                VITE_API_BASE_URL: "https://api.ludon.games",
+                VITE_ENABLE_MOCK_FALLBACK: false,
+                VITE_SENTRY_DSN: "https://examplePublicKey@o0.ingest.sentry.io/0",
+                VITE_SENTRY_ENVIRONMENT: "production",
+                VITE_SENTRY_TRACES_SAMPLE_RATE: 0.1,
+                VITE_ENABLE_VERCEL_OBSERVABILITY: true,
+            },
+        }));
+
+        const sentryHelper = await import("./sentry");
+        const initTask = sentryHelper.initFrontendSentry();
+        sentryHelper.syncSentryUser({
+            id: "u-99",
+            username: "earlybird",
+            email: "hidden@example.com",
+        } as { id: string; username?: string });
+
+        expect(sentryMock.setUser).not.toHaveBeenCalled();
+
+        await initTask;
+
+        expect(sentryMock.setUser).toHaveBeenCalledWith({
+            id: "u-99",
+            username: "earlybird",
+        });
     });
 });

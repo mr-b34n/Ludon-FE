@@ -1,12 +1,21 @@
-import React, { useState, useEffect, useCallback, useRef, memo } from "react";
+import React, { useState, useEffect, useCallback, useRef, memo, lazy, Suspense } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { Lightbox } from "@/shared/components/ui/Lightbox";
-import { ReportModal } from "@/features/report";
 import { useBookmarksStore } from "@/features/bookmark";
-import { EditPostModal } from "./EditPostModal";
-import { DeletePostConfirmModal } from "./post/DeletePostConfirmModal";
 import { useCommunitiesStore } from "@/features/community";
+
+const LazyLightbox = lazy(() =>
+    import("@/shared/components/ui/Lightbox").then((m) => ({ default: m.Lightbox }))
+);
+const LazyReportModal = lazy(() =>
+    import("@/features/report/components/ReportModal").then((m) => ({ default: m.ReportModal }))
+);
+const LazyEditPostModal = lazy(() =>
+    import("./EditPostModal").then((m) => ({ default: m.EditPostModal }))
+);
+const LazyDeletePostConfirmModal = lazy(() =>
+    import("./post/DeletePostConfirmModal").then((m) => ({ default: m.DeletePostConfirmModal }))
+);
 import { getCurrentAuthor } from "../helpers/getCurrentAuthor";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { type PostData } from "../types";
@@ -69,6 +78,7 @@ export interface PostProps {
     isDetailView?: boolean;
     hideCommunity?: boolean;
     showPinnedBadge?: boolean;
+    deferOffscreenRendering?: boolean;
 }
 
 /* =========================================================================
@@ -82,6 +92,7 @@ const PostComponent = ({
     isDetailView = false,
     hideCommunity = false,
     showPinnedBadge = false,
+    deferOffscreenRendering = false,
 }: PostProps) => {
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
@@ -338,7 +349,7 @@ const PostComponent = ({
             className={`
                 w-full transition-colors duration-150
                 ${(showActionMenu || showShareMenu) ? "!overflow-visible z-[100]" : "z-0"}
-                ${!isDetailView && !showActionMenu && !showShareMenu ? "[content-visibility:auto] [contain-intrinsic-size:auto_360px]" : ""}
+                ${deferOffscreenRendering && !isDetailView && !showActionMenu && !showShareMenu ? "[content-visibility:auto] [contain-intrinsic-size:auto_360px]" : ""}
                 ${isFocused && !isDetailView ? "ring-2 ring-primary/60 shadow-lg rounded-2xl" : ""}
                 ${isDetailView 
                     ? "py-4 pb-5 mb-0 relative border-none" 
@@ -525,51 +536,59 @@ const PostComponent = ({
             </div>
 
             {lightboxIndex !== null && post.images && (
-                <Lightbox
-                    images={post.images}
-                    initialIndex={lightboxIndex}
-                    onClose={() => setLightboxIndex(null)}
-                />
+                <Suspense fallback={null}>
+                    <LazyLightbox
+                        images={post.images}
+                        initialIndex={lightboxIndex}
+                        onClose={() => setLightboxIndex(null)}
+                    />
+                </Suspense>
             )}
 
             {showReportModal && (
-                <ReportModal
-                    targetType="post"
-                    targetId={post.id}
-                    author={authorName}
-                    onClose={() => setShowReportModal(false)}
-                />
+                <Suspense fallback={null}>
+                    <LazyReportModal
+                        targetType="post"
+                        targetId={post.id}
+                        author={authorName}
+                        onClose={() => setShowReportModal(false)}
+                    />
+                </Suspense>
             )}
 
             {showDeleteConfirm && (
-                <DeletePostConfirmModal
-                    title={t("post.confirmDeleteTitle")}
-                    description={t("post.confirmDeleteDesc")}
-                    cancelLabel={t("common.cancel")}
-                    confirmLabel={t("post.delete")}
-                    onCancel={() => setShowDeleteConfirm(false)}
-                    onConfirm={() => {
-                        setShowDeleteConfirm(false);
-                        void handleDelete();
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <LazyDeletePostConfirmModal
+                        title={t("post.confirmDeleteTitle")}
+                        description={t("post.confirmDeleteDesc")}
+                        cancelLabel={t("common.cancel")}
+                        confirmLabel={t("post.delete")}
+                        onCancel={() => setShowDeleteConfirm(false)}
+                        onConfirm={() => {
+                            setShowDeleteConfirm(false);
+                            void handleDelete();
+                        }}
+                    />
+                </Suspense>
             )}
 
             {showEditModal && (
-                <EditPostModal
-                    postType={post.type ?? "standard"}
-                    initialTitle={post.title}
-                    initialContent={post.content}
-                    initialLinkUrl={post.linkUrl ?? ""}
-                    initialAttachments={post}
-                    initialPrivacy={post.privacy}
-                    initialAllowComments={post.allowComments !== false}
-                    initialPinned={post.pinned ?? false}
-                    initialSpoiler={post.isSpoiler ?? false}
-                    initialNsfw={post.isNsfw ?? false}
-                    onClose={() => setShowEditModal(false)}
-                    onSave={handleSaveEdit}
-                />
+                <Suspense fallback={null}>
+                    <LazyEditPostModal
+                        postType={post.type ?? "standard"}
+                        initialTitle={post.title}
+                        initialContent={post.content}
+                        initialLinkUrl={post.linkUrl ?? ""}
+                        initialAttachments={post}
+                        initialPrivacy={post.privacy}
+                        initialAllowComments={post.allowComments !== false}
+                        initialPinned={post.pinned ?? false}
+                        initialSpoiler={post.isSpoiler ?? false}
+                        initialNsfw={post.isNsfw ?? false}
+                        onClose={() => setShowEditModal(false)}
+                        onSave={handleSaveEdit}
+                    />
+                </Suspense>
             )}
         </article>
     );

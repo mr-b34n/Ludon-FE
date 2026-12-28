@@ -13,7 +13,8 @@ import {
     X,
 } from "@phosphor-icons/react";
 import type { ConversationDto, DirectMessageDto, SquadDto } from "@/shared/api/types";
-import { UserAvatar, Spinner, EmptyState, Lightbox } from "@/shared/components/ui";
+import { UserAvatar, Spinner, EmptyState } from "@/shared/components/ui";
+import { Lightbox } from "@/shared/components/ui/Lightbox";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";

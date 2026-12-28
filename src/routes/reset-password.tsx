@@ -11,7 +11,8 @@ import {
 } from "@phosphor-icons/react";
 import { authApi } from "@/shared/api";
 import { PasswordInput, Spinner } from "@/shared/components/ui";
-import { checkPasswordRequirements, PasswordRequirements } from "@/features/auth";
+import { checkPasswordRequirements } from "@/features/auth";
+import { PasswordRequirements } from "@/features/auth/components/PasswordRequirements";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 

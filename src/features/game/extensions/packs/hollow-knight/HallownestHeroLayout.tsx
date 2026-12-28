@@ -93,6 +93,9 @@ export const HallownestHeroLayout = ({
                         <img
                             src={heroArtwork}
                             alt=""
+                            width={1280}
+                            height={720}
+                            decoding="async"
                             onError={() => setFailedHeroUrl(heroArtwork)}
                             className="w-full h-full object-cover object-center opacity-50 sm:opacity-60 scale-[1.02]"
                         />
@@ -270,6 +273,10 @@ export const HallownestHeroLayout = ({
                                             <img
                                                 src={communityLogo}
                                                 alt={community.name}
+                                                width={36}
+                                                height={36}
+                                                loading="lazy"
+                                                decoding="async"
                                                 onError={() => setFailedCommunityLogoUrl(communityLogo)}
                                                 className="w-9 h-9 rounded-sm object-cover bg-surface border border-border/30 shrink-0"
                                             />

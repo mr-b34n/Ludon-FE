@@ -11,8 +11,8 @@ import { usePostsStore } from "@/features/post/store/usePostsStore";
 import { overlayManager, useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { formatKeyCap, useHotkeys } from "@/shared/hooks/useHotkeys";
 import { RichTextEditor } from "@/shared/components/ui/RichTextEditor";
+import { AttachmentPicker } from "@/features/post/components/AttachmentPicker";
 import {
-    AttachmentPicker,
     type EditableAttachment,
     createAttachmentFromFile,
     prepareAttachmentsForSave,

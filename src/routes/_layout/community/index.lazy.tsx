@@ -1,5 +1,5 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
-import { CommunityList } from '@/features/community';
+import { CommunityList } from '@/features/community/components/CommunityList';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 

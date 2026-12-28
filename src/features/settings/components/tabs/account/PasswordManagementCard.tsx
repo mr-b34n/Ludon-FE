@@ -3,7 +3,7 @@ import {
     CheckCircle as CheckCircle2,
     WarningCircle as AlertCircle,
 } from "@phosphor-icons/react";
-import { PasswordRequirements } from "@/features/auth";
+import { PasswordRequirements } from "@/features/auth/components/PasswordRequirements";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import {
     Button,

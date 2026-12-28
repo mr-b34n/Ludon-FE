@@ -44,7 +44,6 @@ import { useTranslation } from "@/shared/hooks/useTranslate";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
 import {
     TabBar,
-    ConfirmDialog,
     Spinner,
     EmptyState,
     ErrorState,
@@ -52,6 +51,7 @@ import {
     SectionHeader,
     Badge,
 } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 
 type AdminTab = "reports" | "credibility" | "feedback" | "users" | "communities" | "announcements";
 

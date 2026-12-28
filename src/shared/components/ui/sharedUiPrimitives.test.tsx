@@ -2,9 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { EnvelopeOpen } from "@phosphor-icons/react";
 import {
-    AppModal,
     Badge,
-    ConfirmDialog,
     DropdownMenu,
     SectionHeader,
     SettingRow,
@@ -19,6 +17,8 @@ import {
     Skeleton,
     ErrorState,
 } from "./index";
+import { AppModal } from "./AppModal";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 describe("Shared UI Primitives", () => {
     it("renders Badge variants, sizes, dot, and uppercase styling", () => {

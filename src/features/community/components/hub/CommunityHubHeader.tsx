@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback } from "react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
-import { ConfirmDialog, DropdownMenu, type DropdownMenuItem } from "@/shared/components/ui";
+import { DropdownMenu, type DropdownMenuItem } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { Plus as faPlus, Check as faCheck, Star as faStar, Megaphone as faBullhorn, GameController as faGamepad, Globe as faGlobe, Bell as faBell, BellSlash as faBellSlash, CaretDown as faChevronDown, SignOut as faRightFromBracket, ShareNetwork as faShareNodes, Link as faLink, Lock as faLock, Clock as faClock } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";

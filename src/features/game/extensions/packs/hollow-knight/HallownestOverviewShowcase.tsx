@@ -168,6 +168,9 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                             key={activeMedia.full}
                             src={activeMedia.full}
                             alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
+                            width={1280}
+                            height={720}
+                            decoding="async"
                             onError={() => markUrlFailed(activeMedia.full)}
                             className="w-full h-full object-cover animate-fade-in transition-transform duration-500 ease-out group-hover:scale-[1.01]"
                         />
@@ -240,7 +243,10 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                                         <img
                                             src={item.thumbnail}
                                             alt={t("game.thumbnailAlt", { index: idx + 1 })}
+                                            width={160}
+                                            height={90}
                                             loading="lazy"
+                                            decoding="async"
                                             onError={() => markUrlFailed(item.thumbnail)}
                                             className="w-full h-full object-cover"
                                         />

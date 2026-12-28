@@ -50,12 +50,14 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => LayoutRoute,
-} as any)
+} as any).lazy(() => import('./routes/_layout/admin.lazy').then((d) => d.Route))
 const LayoutMessagesRoute = LayoutMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
   getParentRoute: () => LayoutRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_layout/messages.lazy').then((d) => d.Route),
+)
 const LayoutSearchRoute = LayoutSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -67,7 +69,7 @@ const LayoutSquadRoute = LayoutSquadRouteImport.update({
   id: '/squad',
   path: '/squad',
   getParentRoute: () => LayoutRoute,
-} as any)
+} as any).lazy(() => import('./routes/_layout/squad.lazy').then((d) => d.Route))
 const LayoutVerifyEmailRoute = LayoutVerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
