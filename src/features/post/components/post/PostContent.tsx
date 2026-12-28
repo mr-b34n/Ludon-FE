@@ -26,19 +26,19 @@ export const PostContent = memo(({
         const cleanLines = content
             .split(/\r?\n/)
             .filter((l) => l.trim().length > 0);
-        return content.length > 220 || cleanLines.length > 2;
+        return content.length > 260 || cleanLines.length > 3;
     }, [content]);
 
     const snippet = useMemo(() => {
         if (!content) return "";
         if (!isLong) return content;
-        return getFacebookSnippet(content, 220);
+        return getFacebookSnippet(content, 260);
     }, [content, isLong]);
 
     if (!content) return null;
 
     return (
-        <div className="text-[14px] sm:text-[15px] leading-[1.45] text-text/90 font-normal break-words mb-3">
+        <div className="text-[14px] sm:text-[15px] leading-[1.58] text-text/90 font-normal break-words mb-3">
             {isDetailView || isExpanded ? (
                 <div>
                     <MarkdownContent content={content} />
@@ -49,7 +49,7 @@ export const PostContent = memo(({
                                 e.stopPropagation();
                                 onCollapse(e);
                             }}
-                            className="block font-bold text-text-muted hover:text-text hover:underline cursor-pointer mt-2 text-xs sm:text-sm select-none"
+                            className="block font-semibold text-text-muted hover:text-text hover:underline cursor-pointer mt-2 text-xs sm:text-sm select-none"
                         >
                             {t('common.showLess')}
                         </button>
@@ -65,7 +65,10 @@ export const PostContent = memo(({
                         }
                     }}
                 >
-                    <span>{parseInlineMarkdown(snippet)}</span>
+                    <span>
+                        {parseInlineMarkdown(snippet)}
+                        {isLong && "…"}
+                    </span>
                     {isLong && (
                         <button
                             type="button"
@@ -73,9 +76,9 @@ export const PostContent = memo(({
                                 e.stopPropagation();
                                 onExpand(e);
                             }}
-                            className="font-bold text-text hover:text-primary hover:underline cursor-pointer ml-1 inline text-[13px] sm:text-[14px] select-none"
+                            className="font-semibold text-text-muted hover:text-primary hover:underline cursor-pointer ml-1.5 inline text-[13px] sm:text-[14px] select-none transition-colors"
                         >
-                            ... {t('post.seeMore')}
+                            {t('post.seeMore')}
                         </button>
                     )}
                 </div>

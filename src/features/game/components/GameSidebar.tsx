@@ -1,155 +1,76 @@
-import React, { useState } from "react";
+import React, { Suspense } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { SectionHeader, Spinner } from "@/shared/components/ui";
-import { ArrowSquareOut as faExternalLinkAlt, Check as faCheck, Calendar as faCalendarAlt, Code as faCode, GameController as faGamepad, Users as faUsers } from "@phosphor-icons/react";
-import { WindowsBrandIcon as faWindows, AppleBrandIcon as faApple, LinuxBrandIcon as faLinux, PlaystationBrandIcon as faPlaystation, XboxBrandIcon as faXbox } from "@/shared/components/ui/BrandIcons";
-import { useNavigate } from "@tanstack/react-router";
+import { SectionHeader } from "@/shared/components/ui";
+import { ArrowSquareOut as faExternalLinkAlt, Calendar as faCalendarAlt, Code as faCode, GameController as faGamepad, Monitor as faDesktop, Tag as faTag } from "@phosphor-icons/react";
+import { SteamBrandIcon as faSteam, WindowsBrandIcon as faWindows, AppleBrandIcon as faApple, LinuxBrandIcon as faLinux, PlaystationBrandIcon as faPlaystation, XboxBrandIcon as faXbox } from "@/shared/components/ui/BrandIcons";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { type GameData } from "../types";
-import { type CommunityData } from "@/features/community/types";
-import { formatCompactNumber } from "@/features/community/constants";
+import {
+    ExtensionSlot,
+    ExtensionSlotErrorBoundary,
+    type GameExtensionThemeMode,
+    type GamePageExtension,
+} from "../extensions";
 
 interface GameSidebarProps {
     game: GameData;
-    community?: CommunityData | null;
-    isCommunityJoined: boolean;
-    isTogglingCommunity?: boolean;
-    onCommunityAction: () => void;
-    onOpenCommunity?: () => void;
+    extension?: GamePageExtension | null;
+    theme?: GameExtensionThemeMode;
 }
 
 const getPlatformIcon = (platform: string) => {
     const p = platform.toLowerCase();
+    const colorClass = "text-text-muted/85 hover:text-text transition-colors";
     if (p.includes("win") || p.includes("pc")) {
-        return { icon: faWindows, title: "Windows", colorClass: "text-[#00adef]" };
+        return { icon: faWindows, title: "Windows", colorClass };
     }
     if (p.includes("mac") || p.includes("apple") || p.includes("osx")) {
-        return { icon: faApple, title: "macOS", colorClass: "text-zinc-200" };
+        return { icon: faApple, title: "macOS", colorClass };
     }
     if (p.includes("linux")) {
-        return { icon: faLinux, title: "Linux", colorClass: "text-[#fcc624]" };
+        return { icon: faLinux, title: "Linux", colorClass };
     }
     if (p.includes("ps") || p.includes("playstation")) {
-        return { icon: faPlaystation, title: "PlayStation", colorClass: "text-[#0070d1]" };
+        return { icon: faPlaystation, title: "PlayStation", colorClass };
     }
     if (p.includes("xbox")) {
-        return { icon: faXbox, title: "Xbox", colorClass: "text-[#107c10]" };
+        return { icon: faXbox, title: "Xbox", colorClass };
     }
     return null;
 };
 
 export const GameSidebar: React.FC<GameSidebarProps> = ({
     game,
-    community,
-    isCommunityJoined,
-    isTogglingCommunity = false,
-    onCommunityAction,
-    onOpenCommunity,
+    extension = null,
+    theme = "dark",
 }) => {
     const { t } = useTranslation();
-    const navigate = useNavigate();
-    const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
 
     const isFree = game.isFree;
     const categoriesList = game.categories || [];
-    const communityLogo = community?.logo || community?.avatarUrl || game.logoUrl;
-    const memberCount = community?.members ?? community?.membersCount ?? 0;
 
-    const handleOpenHub = () => {
-        if (onOpenCommunity) {
-            onOpenCommunity();
-            return;
-        }
-        if (community) {
-            navigate({ to: "/community/$communityId", params: { communityId: String(community.id) } });
-        }
-    };
-
-    return (
+    const defaultSidebar = (
         <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-6 text-sm">
-            {/* 1. LUDON COMMUNITY WIDGET CARD */}
-            {community && (
-                <div className="p-4 rounded-md bg-surface/40 border border-border/20 flex flex-col gap-3">
-                    <SectionHeader title={t("game.gameCommunity")} />
+            <ExtensionSlot
+                slot={extension?.slots?.SidebarWidget}
+                slotName="SidebarWidget"
+                extensionId={extension?.id}
+                game={game}
+                theme={theme}
+            />
 
-                    <div className="flex items-center gap-3">
-                        {communityLogo && failedLogoUrl !== communityLogo ? (
-                            <img
-                                src={communityLogo}
-                                alt={community.name}
-                                onError={() => setFailedLogoUrl(communityLogo)}
-                                className="w-10 h-10 rounded-md object-cover bg-surface ring-1 ring-border/20 shrink-0"
-                            />
-                        ) : (
-                            <div className="w-10 h-10 rounded-md bg-surface ring-1 ring-border/20 shrink-0 flex items-center justify-center text-text-muted">
-                                <FontAwesomeIcon icon={faUsers} className="text-sm" />
-                            </div>
-                        )}
-                        <div className="flex flex-col min-w-0">
-                            <button
-                                type="button"
-                                onClick={handleOpenHub}
-                                className="font-bold text-text hover:text-primary transition-colors truncate cursor-pointer text-sm text-left"
-                                title={community.name}
-                            >
-                                {community.name}
-                            </button>
-                            {memberCount > 0 && (
-                                <span className="text-xs text-text-muted mt-0.5">
-                                    {t("game.membersCount", { count: formatCompactNumber(memberCount) })}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                        <button
-                            type="button"
-                            disabled={isTogglingCommunity}
-                            aria-pressed={isCommunityJoined}
-                            onClick={onCommunityAction}
-                            title={isCommunityJoined ? t("game.leaveCommunityHint") : undefined}
-                            className={`flex-1 py-1.5 px-3 rounded-md text-xs font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed ${
-                                isCommunityJoined
-                                    ? "bg-surface-hover text-emerald-400 border border-emerald-500/25 hover:border-rose-500/35 hover:text-rose-400"
-                                    : "bg-primary text-white hover:bg-primary-hover shadow-primary/10"
-                            }`}
-                        >
-                            {isTogglingCommunity ? (
-                                <Spinner size="xs" />
-                            ) : (
-                                isCommunityJoined && <FontAwesomeIcon icon={faCheck} className="text-xs" />
-                            )}
-                            <span>
-                                {isCommunityJoined
-                                    ? t("game.joined")
-                                    : t("game.joinCommunity")}
-                            </span>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={handleOpenHub}
-                            aria-label={t("game.openHub")}
-                            className="px-2.5 py-1.5 rounded-md text-xs font-medium text-text-muted hover:text-text bg-surface hover:bg-surface-hover border border-border/30 transition-all cursor-pointer active:scale-95"
-                            title={t("game.openHub")}
-                        >
-                            <FontAwesomeIcon icon={faExternalLinkAlt} />
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            {/* 2. GAME DETAILS CARD (Simplified title, restrained radius & border, achievements/appid/distribution removed) */}
-            <div className="p-4 rounded-md bg-surface/35 border border-border/20 flex flex-col gap-3">
+            {/* 2. GAME DETAILS CARD (Simplified title, borderless tonal card) */}
+            <div data-game-sidebar-card="details" className="p-4 rounded-lg bg-surface/40 flex flex-col gap-3">
                 <SectionHeader title={t("game.gameDetailsTitle")} />
 
-                <div className="flex flex-col divide-y divide-border/15 text-xs">
+                <div className="flex flex-col gap-2.5 text-xs">
                     {/* Developer */}
                     {game.developer && (
-                        <div className="py-2 flex justify-between items-baseline gap-3 first:pt-0">
+                        <div data-game-detail-row="true" className="flex justify-between items-baseline gap-3">
                             <span className="text-text-muted flex items-center gap-2 shrink-0">
-                                <FontAwesomeIcon icon={faCode} className="text-[11px] text-text-muted/60" />
+                                <span className="w-3.5 inline-flex justify-center shrink-0">
+                                    <FontAwesomeIcon icon={faCode} className="text-[11px] text-text-muted/60" />
+                                </span>
                                 <span>{t("game.developer")}</span>
                             </span>
                             <span className="text-text font-medium text-right break-words">{game.developer}</span>
@@ -158,9 +79,11 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
 
                     {/* Publisher */}
                     {game.publisher && (
-                        <div className="py-2 flex justify-between items-baseline gap-3">
+                        <div data-game-detail-row="true" className="flex justify-between items-baseline gap-3">
                             <span className="text-text-muted flex items-center gap-2 shrink-0">
-                                <FontAwesomeIcon icon={faGamepad} className="text-[11px] text-text-muted/60" />
+                                <span className="w-3.5 inline-flex justify-center shrink-0">
+                                    <FontAwesomeIcon icon={faGamepad} className="text-[11px] text-text-muted/60" />
+                                </span>
                                 <span>{t("game.publisher")}</span>
                             </span>
                             <span className="text-text font-medium text-right break-words">{game.publisher}</span>
@@ -169,9 +92,11 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
 
                     {/* Release Date */}
                     {game.releaseDate && (
-                        <div className="py-2 flex justify-between items-baseline gap-3">
+                        <div data-game-detail-row="true" className="flex justify-between items-baseline gap-3">
                             <span className="text-text-muted flex items-center gap-2 shrink-0">
-                                <FontAwesomeIcon icon={faCalendarAlt} className="text-[11px] text-text-muted/60" />
+                                <span className="w-3.5 inline-flex justify-center shrink-0">
+                                    <FontAwesomeIcon icon={faCalendarAlt} className="text-[11px] text-text-muted/60" />
+                                </span>
                                 <span>{t("game.releaseDate")}</span>
                             </span>
                             <div className="flex items-center gap-1.5 text-right">
@@ -186,8 +111,13 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                     )}
 
                     {/* Price */}
-                    <div className="py-2 flex justify-between items-baseline gap-3">
-                        <span className="text-text-muted">{t("game.price")}</span>
+                    <div data-game-detail-row="true" className="flex justify-between items-baseline gap-3">
+                        <span className="text-text-muted flex items-center gap-2 shrink-0">
+                            <span className="w-3.5 inline-flex justify-center shrink-0">
+                                <FontAwesomeIcon icon={faTag} className="text-[11px] text-text-muted/60" />
+                            </span>
+                            <span>{t("game.price")}</span>
+                        </span>
                         <span className="text-text font-medium text-right">
                             {isFree === undefined ? "—" : isFree ? t("game.freeToPlay") : t("game.paidFull")}
                         </span>
@@ -195,9 +125,14 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
 
                     {/* Supported Platforms */}
                     {game.platforms && game.platforms.length > 0 && (
-                        <div className="py-2 flex justify-between items-center gap-3 last:pb-0">
-                            <span className="text-text-muted">{t("game.platforms")}</span>
-                            <div className="flex items-center gap-2">
+                        <div data-game-detail-row="true" className="flex justify-between items-center gap-3">
+                            <span className="text-text-muted flex items-center gap-2 shrink-0">
+                                <span className="w-3.5 inline-flex justify-center shrink-0">
+                                    <FontAwesomeIcon icon={faDesktop} className="text-[11px] text-text-muted/60" />
+                                </span>
+                                <span>{t("game.platforms")}</span>
+                            </span>
+                            <div className="flex items-center gap-2.5">
                                 {game.platforms.map((platform, idx) => {
                                     const info = getPlatformIcon(platform);
                                     return info ? (
@@ -221,18 +156,35 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                         </div>
                     )}
                 </div>
+
+                {game.steamAvailable === true && game.steamUrl && (
+                    <a
+                        data-game-steam-link="true"
+                        href={game.steamUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 w-full py-2 px-3 rounded-md text-xs font-medium text-text-muted hover:text-text bg-surface-hover/65 hover:bg-surface-hover transition-colors inline-flex items-center justify-between gap-2 group"
+                    >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                            <FontAwesomeIcon icon={faSteam} className="text-sm group-hover:text-primary transition-colors" />
+                            <span className="truncate">{t("game.steamStore")}</span>
+                        </span>
+                        <FontAwesomeIcon icon={faExternalLinkAlt} className="text-[11px] text-text-muted/70 group-hover:text-text transition-colors shrink-0" />
+                    </a>
+                )}
             </div>
 
-            {/* 3. FEATURES CARD (Simplified title, restrained radius & border, icon removed) */}
+            {/* 3. FEATURES CARD (Simplified title, borderless tonal card) */}
             {categoriesList.length > 0 && (
-                <div className="p-4 rounded-md bg-surface/35 border border-border/20 flex flex-col gap-3">
+                <div data-game-sidebar-card="features" className="p-4 rounded-lg bg-surface/40 flex flex-col gap-3">
                     <SectionHeader title={t("game.featuresShort")} />
 
                     <div className="flex flex-wrap gap-1.5">
                         {categoriesList.map((cat, idx) => (
                             <span
                                 key={`${cat.id}-${idx}`}
-                                className="px-2.5 py-1 rounded text-xs font-medium bg-surface/60 text-text-muted border border-border/20 cursor-default"
+                                data-game-feature-badge="true"
+                                className="px-2.5 py-1 rounded text-xs font-medium bg-surface/70 text-text-muted cursor-default"
                             >
                                 {cat.description}
                             </span>
@@ -242,4 +194,21 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
             )}
         </aside>
     );
+
+    const SidebarLayoutOverride = extension?.slots?.SidebarLayout;
+    if (SidebarLayoutOverride && extension) {
+        return (
+            <ExtensionSlotErrorBoundary
+                resetKey={extension.id}
+                slotName="SidebarLayout"
+                fallback={defaultSidebar}
+            >
+                <Suspense fallback={defaultSidebar}>
+                    <SidebarLayoutOverride game={game} theme={theme} />
+                </Suspense>
+            </ExtensionSlotErrorBoundary>
+        );
+    }
+
+    return defaultSidebar;
 };

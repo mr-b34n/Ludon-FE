@@ -1,6 +1,54 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/post/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/post/:id"
+    },
+    {
+      "source": "/game/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/game/:slug"
+    },
+    {
+      "source": "/community/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/community/:id"
+    },
+    {
+      "source": "/profile/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/profile/:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

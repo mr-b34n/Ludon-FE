@@ -240,7 +240,7 @@ export const FeedList = () => {
 
             {/* Creation Area */}
             {isLoggedIn && (
-                <div className="flex flex-col mb-1 sm:mb-2">
+                <div className="mb-1 sm:mb-2">
                     <CreatePostBox
                         onPostCreated={handleCreatePost}
                     />
@@ -307,14 +307,16 @@ export const FeedList = () => {
                             : t('feed.noPostsFeedDesc', { defaultValue: 'Be the first to start the conversation or check back soon.' })
                     }
                     action={
-                        <button
-                            type="button"
-                            onClick={() => navigate({ to: "/community" })}
-                            className="px-4 py-1.5 rounded bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-2"
-                        >
-                            <Compass className="w-4 h-4" />
-                            <span>{t('feed.exploreCommunities', { defaultValue: 'Explore Communities' })}</span>
-                        </button>
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => navigate({ to: "/community" })}
+                                className="px-4 py-1.5 rounded bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-2"
+                            >
+                                <Compass className="w-4 h-4" />
+                                <span>{t('feed.exploreCommunities', { defaultValue: 'Explore Communities' })}</span>
+                            </button>
+                        </div>
                     }
                 />
             )}

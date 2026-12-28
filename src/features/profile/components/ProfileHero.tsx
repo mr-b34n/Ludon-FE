@@ -22,7 +22,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { RankPill, Spinner, UserAvatar } from "@/shared/components/ui";
+import { Spinner, UserAvatar } from "@/shared/components/ui";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useThemeStore } from "@/shared/store/useThemeStore";
 import { getDttProgress, getRankByLevel } from "@/shared/constants/credibilityRanks";
@@ -33,6 +33,7 @@ import {
     getCredibilityBadgeMeta,
     orderPinnedBadges,
 } from "../utils/credibilityBadgeHelpers";
+import { AvatarLevelRing } from "./AvatarLevelRing";
 import type { ProfileIdentity } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 
@@ -45,6 +46,7 @@ interface ProfileHeroProps {
     onIdentityChange: (next: Partial<ProfileIdentity>) => void;
     dttBalance?: number;
     rankLevel?: number;
+    onOpenCredibilityLedger?: () => void;
     pinnedBadges?: UserBadgeDto[];
     forumRankNode?: React.ReactNode;
     isFriend: boolean;
@@ -86,6 +88,7 @@ export const ProfileHero = ({
     onIdentityChange,
     dttBalance,
     rankLevel,
+    onOpenCredibilityLedger,
     pinnedBadges,
     forumRankNode,
     isFriend,
@@ -209,6 +212,12 @@ export const ProfileHero = ({
         resolvedRankLevel !== undefined
             ? getRankByLevel(resolvedRankLevel)
             : dttProgress.currentRank;
+    const currentRankName = t(`profile.credibility.ranks.${resolvedRankConfig.slug}`, {
+        defaultValue:
+            language === "vi"
+                ? resolvedRankConfig.nameVi
+                : resolvedRankConfig.nameEn,
+    });
     const nextRankName = dttProgress.nextRank
         ? t(`profile.credibility.ranks.${dttProgress.nextRank.slug}`, {
               defaultValue:
@@ -219,15 +228,15 @@ export const ProfileHero = ({
         : null;
     const credibilityTitle =
         dttProgress.nextRank && nextRankName && dttProgress.dttToNextRank !== null
-            ? t("profile.credibility.nextRankProgress", {
+            ? `${currentRankName} · ${t("profile.credibility.nextRankProgress", {
                   remaining: dttProgress.dttToNextRank.toLocaleString(),
                   nextRank: nextRankName,
-              })
-            : t("profile.credibility.maxRankReached");
+              })}`
+            : `${currentRankName} · ${t("profile.credibility.maxRankReached")}`;
 
     const featuredPinnedBadges = useMemo(
-        () => orderPinnedBadges(pinnedBadges ?? identity.pinnedBadges ?? []),
-        [pinnedBadges, identity.pinnedBadges]
+        () => orderPinnedBadges(pinnedBadges ?? []),
+        [pinnedBadges]
     );
 
     const hasBottomBanner = Boolean(identity.isBanned || identity.archived);
@@ -264,11 +273,18 @@ export const ProfileHero = ({
 
                 {/* Content Layer */}
                 <div className="relative z-20 px-4 sm:px-6 pb-5 sm:pb-6 pt-16 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                    {/* Left: Avatar + Identity + Integrated Level/XP */}
-                    <div className="flex items-end gap-4 min-w-0 flex-1">
+                    {/* Left: Avatar + Circular EXP Ring + Identity */}
+                    <div className="flex items-end gap-4 sm:gap-5 min-w-0 flex-1">
                         {/* Avatar */}
-                        <div className="relative shrink-0 group">
-                            <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-surface ring-4 ring-black/45 shadow-2xl flex items-center justify-center">
+                        {hasCredibilityData ? (
+                            <AvatarLevelRing
+                                rank={resolvedRankConfig.rank}
+                                rankColor={resolvedRankConfig.color}
+                                progressPercent={dttProgress.progressPercent}
+                                isMaxRank={!dttProgress.nextRank}
+                                title={credibilityTitle}
+                                onClick={isOwnProfile ? onOpenCredibilityLedger : undefined}
+                            >
                                 <UserAvatar
                                     src={avatarUrl}
                                     name={identity.name || identity.username}
@@ -276,28 +292,60 @@ export const ProfileHero = ({
                                     className="w-full h-full"
                                     textClassName="text-2xl sm:text-3xl font-extrabold"
                                 />
-                            </div>
 
-                            {isOwnProfile && !isEditing && (
-                                <label
-                                    className="absolute inset-0 rounded-full bg-black/65 backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer select-none"
-                                    title={t("profile.changeAvatar")}
-                                >
-                                    <Camera className="size-5 mb-0.5" />
-                                    <span className="text-[10px] font-bold">{t("profile.changeAvatarShort")}</span>
-                                    <input
-                                        type="file"
-                                        accept="image/jpeg,image/png,image/webp"
-                                        className="hidden"
-                                        onChange={(e) => {
-                                            const f = e.target.files?.[0];
-                                            if (f) onSelectAvatarFile(f);
-                                            e.target.value = "";
-                                        }}
+                                {isOwnProfile && !isEditing && (
+                                    <label
+                                        className="absolute inset-0 rounded-full bg-black/65 backdrop-blur-xs opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer select-none"
+                                        title={t("profile.changeAvatar")}
+                                    >
+                                        <Camera className="size-5 mb-0.5" />
+                                        <span className="text-[10px] font-bold">{t("profile.changeAvatarShort")}</span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                if (f) onSelectAvatarFile(f);
+                                                e.target.value = "";
+                                            }}
+                                        />
+                                    </label>
+                                )}
+                            </AvatarLevelRing>
+                        ) : (
+                            <div className="relative shrink-0 group/avatar">
+                                <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-surface flex items-center justify-center ring-4 ring-black/45 shadow-2xl">
+                                    <UserAvatar
+                                        src={avatarUrl}
+                                        name={identity.name || identity.username}
+                                        alt={identity.name}
+                                        className="w-full h-full"
+                                        textClassName="text-2xl sm:text-3xl font-extrabold"
                                     />
-                                </label>
-                            )}
-                        </div>
+                                </div>
+
+                                {isOwnProfile && !isEditing && (
+                                    <label
+                                        className="absolute inset-0 rounded-full bg-black/65 backdrop-blur-xs opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer select-none"
+                                        title={t("profile.changeAvatar")}
+                                    >
+                                        <Camera className="size-5 mb-0.5" />
+                                        <span className="text-[10px] font-bold">{t("profile.changeAvatarShort")}</span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                if (f) onSelectAvatarFile(f);
+                                                e.target.value = "";
+                                            }}
+                                        />
+                                    </label>
+                                )}
+                            </div>
+                        )}
 
                         {/* Identity Text Block */}
                         <div className="flex flex-col gap-1.5 min-w-0 flex-1 pb-0.5">
@@ -456,31 +504,6 @@ export const ProfileHero = ({
 
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80">
                                         <span className="font-medium text-white/85">{identity.username}</span>
-
-                                        {/* Compact Integrated DTT Rank Pill + Progress Bar */}
-                                        {hasCredibilityData && (
-                                            <div
-                                                className="inline-flex items-center gap-2 px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-md tabular-nums"
-                                                title={credibilityTitle}
-                                            >
-                                                <RankPill
-                                                    rankLevel={resolvedRankConfig.rank}
-                                                    dttBalance={resolvedDttBalance}
-                                                    size="sm"
-                                                    showDtt={resolvedDttBalance !== undefined}
-                                                    t={t}
-                                                />
-                                                <div className="w-16 h-1.5 bg-white/20 rounded-full overflow-hidden">
-                                                    <div
-                                                        className="h-full rounded-full transition-all duration-300"
-                                                        style={{
-                                                            width: `${dttProgress.progressPercent}%`,
-                                                            backgroundColor: resolvedRankConfig.color,
-                                                        }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        )}
 
                                         {location && (
                                             <span className="inline-flex items-center gap-1 text-white/75">

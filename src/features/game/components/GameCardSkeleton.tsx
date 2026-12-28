@@ -91,22 +91,21 @@ export const GameDetailSkeleton: React.FC<{ syncBanner?: React.ReactNode }> = ({
             {syncBanner}
 
             {/* 1. Hero Area (matches GameHero) */}
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 md:pt-16 pb-8 sm:pb-12 min-h-[340px] md:min-h-[400px] flex items-end">
+            <div className="relative max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 md:pt-16 pb-8 sm:pb-12 min-h-[340px] md:min-h-[400px] flex items-end">
                 <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between w-full gap-8">
                     <div className="flex flex-col gap-5 max-w-2xl min-w-0">
                         <div className="flex flex-col gap-1.5 self-start">
                             <Skeleton step={0} className="h-3 w-16 rounded" />
-                            <Skeleton step={1} className="w-[240px] sm:w-[280px] md:w-[320px] aspect-[460/215] rounded" />
+                            <div className="flex items-start gap-2.5">
+                                <Skeleton step={1} className="w-[240px] sm:w-[280px] md:w-[320px] aspect-[460/215] rounded" />
+                                <Skeleton step={5} className="h-6 w-6 rounded-md shrink-0 mt-1" />
+                            </div>
                         </div>
                         <Skeleton step={2} className="h-8 w-64 sm:w-80 rounded-lg" />
                         <div className="flex flex-wrap items-center gap-2">
                             <Skeleton step={3} className="h-6 w-16 rounded-full" />
                             <Skeleton step={4} className="h-6 w-20 rounded-full" />
                             <Skeleton step={5} className="h-6 w-14 rounded-full" />
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <Skeleton step={4} className="h-10 w-36 rounded-full" />
-                            <Skeleton step={5} className="h-10 w-28 rounded-full" />
                         </div>
                     </div>
 

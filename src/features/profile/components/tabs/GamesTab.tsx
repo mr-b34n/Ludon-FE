@@ -8,6 +8,7 @@ import {
     GameController,
     LockSimple,
     MagnifyingGlass,
+    Trophy,
 } from "@phosphor-icons/react";
 import { isApiEnabled } from "@/shared/api/client";
 import { gamesApi } from "@/shared/api/endpoints/game.api";
@@ -23,6 +24,10 @@ import {
     formatSteamPlaytimeHours,
 } from "@/features/steam/utils/steamLinkHelpers";
 import { GamerPassportCard } from "../passport/GamerPassportCard";
+import type {
+    GamingProvider,
+    UnifiedPassportGameMetric,
+} from "../passport/passportProviders";
 import type { LibraryGame } from "../../types";
 import { useTranslation, type TranslateFn } from "@/shared/hooks/useTranslate";
 
@@ -48,8 +53,6 @@ export interface GamesTabProps {
     isSubmitting?: boolean;
     t?: TranslateFn;
 }
-
-type SteamLibrarySort = "playtime" | "achievements" | "name";
 
 interface GameArtworkBoxProps {
     candidates: string[];
@@ -90,9 +93,11 @@ const GameArtworkBox = ({
 };
 
 interface SteamLibraryDisplayGame extends LibraryGame {
+    provider: GamingProvider;
     achievements: number;
     playtimeForever: number;
     artworkCandidates: string[];
+    secondaryMetric: UnifiedPassportGameMetric | null;
 }
 
 export const GamesTab = ({
@@ -119,7 +124,7 @@ export const GamesTab = ({
     const requestedExternalRef = useRef<Set<string>>(new Set());
 
     const [searchQuery, setSearchQuery] = useState("");
-    const [sortBy, setSortBy] = useState<SteamLibrarySort>("playtime");
+    const [activeProvider, setActiveProvider] = useState<"all" | GamingProvider>("all");
 
     const handleNavigateToGame = (game: LibraryGame) => {
         const targetSlug =
@@ -170,8 +175,11 @@ export const GamesTab = ({
                 imgIconUrl: g.imgIconUrl,
                 resolvedHeaderUrl: resolvedHeaders[appidKey],
             });
+            const totalAchievements = g.totalAchievements ?? 0;
+            const achievements = g.achievements ?? 0;
             return {
                 id: `steam-${g.appid}`,
+                provider: "steam" as const,
                 gameAppid: appidKey,
                 slug: appidKey,
                 name: g.name,
@@ -181,8 +189,12 @@ export const GamesTab = ({
                 playtimeForever: g.playtimeForever ?? 0,
                 hours: g.playtimeHours ?? Math.round((g.playtimeForever ?? 0) / 60),
                 lastPlayed: "",
-                achievements: g.achievements ?? 0,
-                totalAchievements: g.totalAchievements ?? 0,
+                achievements,
+                totalAchievements,
+                secondaryMetric:
+                    totalAchievements > 0
+                        ? { kind: "achievements" as const, label: `${achievements}/${totalAchievements}` }
+                        : null,
                 keyStat: `${formatSteamPlaytimeHours(g.playtimeForever)}h`,
                 rank: "",
                 mvpCount: "0",
@@ -194,23 +206,25 @@ export const GamesTab = ({
         });
     }, [steamStatus, resolvedHeaders]);
 
+    const distinctProviders = useMemo<GamingProvider[]>(() => {
+        const seen = new Set<GamingProvider>();
+        for (const game of displayGames) seen.add(game.provider);
+        return Array.from(seen);
+    }, [displayGames]);
+
+    const showProviderFilters = distinctProviders.length >= 2;
+
     const filteredAndSortedGames = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
-        const filtered = query
-            ? displayGames.filter((game) => game.name.toLowerCase().includes(query))
-            : [...displayGames];
+        const filtered = displayGames.filter((game) => {
+            if (showProviderFilters && activeProvider !== "all" && game.provider !== activeProvider) {
+                return false;
+            }
+            if (query && !game.name.toLowerCase().includes(query)) return false;
+            return true;
+        });
 
         filtered.sort((a, b) => {
-            if (sortBy === "achievements") {
-                if (b.achievements !== a.achievements) return b.achievements - a.achievements;
-                const aRatio = a.totalAchievements > 0 ? a.achievements / a.totalAchievements : -1;
-                const bRatio = b.totalAchievements > 0 ? b.achievements / b.totalAchievements : -1;
-                if (bRatio !== aRatio) return bRatio - aRatio;
-                return b.playtimeForever - a.playtimeForever;
-            }
-            if (sortBy === "name") {
-                return a.name.localeCompare(b.name);
-            }
             if (b.playtimeForever !== a.playtimeForever) {
                 return b.playtimeForever - a.playtimeForever;
             }
@@ -218,7 +232,7 @@ export const GamesTab = ({
         });
 
         return filtered;
-    }, [displayGames, searchQuery, sortBy]);
+    }, [displayGames, searchQuery, activeProvider, showProviderFilters]);
 
     const steamLinkedAccount = steamStatus?.linked ? steamStatus : null;
     const isLinked = Boolean(passport?.linked || steamLinkedAccount);
@@ -259,7 +273,7 @@ export const GamesTab = ({
         return (
             <div className="bg-surface rounded-xl p-5 sm:p-7 flex flex-col w-full animate-fade-in">
                 <GamerPassportCard embedded isLoading isOwnProfile={isOwnProfile} t={t} />
-                <div className="border-t border-border-subtle my-7" />
+                <div className="border-t border-border-subtle my-5" />
                 {librarySkeleton}
             </div>
         );
@@ -320,21 +334,6 @@ export const GamesTab = ({
         );
     }
 
-    const sortOptions: { id: SteamLibrarySort; label: string }[] = [
-        {
-            id: "playtime",
-            label: t("profile.passport.sortMostPlayed", { defaultValue: "Most played" }),
-        },
-        {
-            id: "achievements",
-            label: t("profile.passport.sortAchievements", { defaultValue: "Achievements" }),
-        },
-        {
-            id: "name",
-            label: t("profile.passport.sortName", { defaultValue: "A–Z" }),
-        },
-    ];
-
     return (
         <div className="bg-surface rounded-xl p-5 sm:p-7 flex flex-col w-full animate-fade-in">
             {showPassportCard && (
@@ -391,7 +390,7 @@ export const GamesTab = ({
             )}
 
             {(showPassportCard || showStandalonePrivateFallback) && hasLibrarySection && (
-                <div className="border-t border-border-subtle my-7" />
+                <div className="border-t border-border-subtle my-5" />
             )}
 
             {!hasLibrarySection ? null : isLibraryLoading ? (
@@ -419,41 +418,36 @@ export const GamesTab = ({
                         <div className="flex items-baseline gap-2.5 min-w-0">
                             <h3 className="text-base font-bold tracking-tight text-text">
                                 {t("profile.passport.libraryTitle", {
-                                    defaultValue: "Steam Library",
+                                    defaultValue: "Games",
                                 })}
                             </h3>
                             <span className="text-xs text-text-faint tabular-nums shrink-0">
-                                {t("profile.libraryCountSummary", {
-                                    count: displayGames.length,
-                                    defaultValue: `${displayGames.length} games`,
-                                })}
+                                {displayGames.length}
                             </span>
                         </div>
 
                         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-4 gap-y-2.5 w-full sm:w-auto sm:ml-auto">
-                            {displayGames.length >= 2 && (
-                                <div
-                                    role="group"
-                                    aria-label={t("profile.passport.sortLabel", {
-                                        defaultValue: "Sort games",
-                                    })}
-                                    className="flex items-center gap-3.5"
-                                >
-                                    {sortOptions.map((opt) => {
-                                        const isActive = sortBy === opt.id;
+                            {showProviderFilters && (
+                                <div role="group" className="flex items-center gap-2">
+                                    {(["all", ...distinctProviders] as const).map((provider) => {
+                                        const isActive = activeProvider === provider;
+                                        const label =
+                                            provider === "all"
+                                                ? t("common.all", { defaultValue: "All" })
+                                                : provider.charAt(0).toUpperCase() + provider.slice(1);
                                         return (
                                             <button
-                                                key={opt.id}
+                                                key={provider}
                                                 type="button"
                                                 aria-pressed={isActive}
-                                                onClick={() => setSortBy(opt.id)}
-                                                className={`text-xs transition-colors cursor-pointer whitespace-nowrap ${
+                                                onClick={() => setActiveProvider(provider)}
+                                                className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                                                     isActive
-                                                        ? "text-text font-semibold underline decoration-primary decoration-2 underline-offset-[6px]"
-                                                        : "text-text-faint font-medium hover:text-text-muted"
+                                                        ? "bg-surface-active text-text"
+                                                        : "text-text-faint hover:text-text-muted"
                                                 }`}
                                             >
-                                                {opt.label}
+                                                {label}
                                             </button>
                                         );
                                     })}
@@ -509,10 +503,7 @@ export const GamesTab = ({
                                               defaultValue: `${game.hours}h`,
                                           })
                                         : null;
-                                const achievementsText =
-                                    game.totalAchievements > 0
-                                        ? `${game.achievements}/${game.totalAchievements}`
-                                        : null;
+                                const secondaryMetric = game.secondaryMetric;
 
                                 return (
                                     <button
@@ -541,16 +532,19 @@ export const GamesTab = ({
                                             <h4 className="font-semibold text-sm text-text group-hover:text-primary transition-colors truncate">
                                                 {game.name}
                                             </h4>
-                                            {(hoursText || achievementsText) && (
+                                            {(hoursText || secondaryMetric) && (
                                                 <div className="sm:hidden flex items-center gap-2.5 text-[11px] tabular-nums">
                                                     {hoursText && (
                                                         <span className="text-text-muted">
                                                             {hoursText}
                                                         </span>
                                                     )}
-                                                    {achievementsText && (
-                                                        <span className="text-text-faint">
-                                                            {achievementsText}
+                                                    {secondaryMetric && (
+                                                        <span className="inline-flex items-center gap-1 text-text-faint">
+                                                            {secondaryMetric.kind === "achievements" && (
+                                                                <Trophy className="size-3 shrink-0 text-text-faint" />
+                                                            )}
+                                                            <span>{secondaryMetric.label}</span>
                                                         </span>
                                                     )}
                                                 </div>
@@ -558,8 +552,15 @@ export const GamesTab = ({
                                         </div>
 
                                         <div className="hidden sm:flex items-center gap-5 shrink-0 tabular-nums">
-                                            <span className="w-16 text-right text-xs text-text-faint">
-                                                {achievementsText ?? ""}
+                                            <span className="min-w-[4.5rem] inline-flex items-center justify-end gap-1 text-xs text-text-faint">
+                                                {secondaryMetric && (
+                                                    <>
+                                                        {secondaryMetric.kind === "achievements" && (
+                                                            <Trophy className="size-3 shrink-0 text-text-faint" />
+                                                        )}
+                                                        <span>{secondaryMetric.label}</span>
+                                                    </>
+                                                )}
                                             </span>
                                             <span className="w-16 text-right text-xs font-medium text-text-muted">
                                                 {hoursText ?? "—"}

@@ -8,6 +8,7 @@ import type { CommentEntity, CreateCommentDto, CreatePostDto, CreateReportDto, G
 // =========================================================================
 export const postsApi = {
     getAll: (params?: {
+        feed?: "all" | "following";
         type?: PostType;
         authorId?: string;
         communityId?: string;

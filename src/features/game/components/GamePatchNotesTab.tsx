@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Chats as faComments, ClockCounterClockwise as faClockRotateLeft, CalendarDots as faCalendarDays } from "@phosphor-icons/react";
+import { Chats as faComments, ClockCounterClockwise as faClockRotateLeft, CalendarDots as faCalendarDays, RocketLaunch as faRocket, Wrench as faWrench, Lightning as faLightning, Sparkle as faSparkle, Tag as faTag } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useGamePatchNotesQuery } from "@/shared/api/useQueries";
@@ -8,6 +8,11 @@ import { extractPaginationMeta } from "@/shared/api/extractors";
 import { mapGamePatchNoteDtoToGamePatchNote } from "@/shared/api/types";
 import { EmptyState, ErrorState, Pagination, Skeleton, TabBar, type TabBarItem } from "@/shared/components/ui";
 import { type GamePatchNote, type GameData } from "../types";
+import {
+    parsePatchNoteContent,
+    slicePatchNotePreview,
+    splitTextWithUrls,
+} from "../utils/patchNoteFormatter";
 
 interface GamePatchNotesTabProps {
     game: GameData;
@@ -16,12 +21,34 @@ interface GamePatchNotesTabProps {
 
 const PATCH_NOTES_PAGE_LIMIT = 20;
 
+const renderInlineText = (text: string) =>
+    splitTextWithUrls(text).map((part, idx) =>
+        part.type === "url" ? (
+            <a
+                key={`url-${idx}`}
+                href={part.value}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline break-all"
+            >
+                {part.value}
+            </a>
+        ) : (
+            <React.Fragment key={`txt-${idx}`}>{part.value}</React.Fragment>
+        )
+    );
+
 export const GamePatchNotesTab: React.FC<GamePatchNotesTabProps> = ({ game, gameAppid }) => {
     const { t, lang } = useTranslation();
     const navigate = useNavigate();
 
     const [selectedType, setSelectedType] = useState<"all" | "major" | "patch" | "hotfix" | "event">("all");
     const [page, setPage] = useState(1);
+    const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+    const toggleExpanded = (id: string) => {
+        setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
 
     const handleTypeChange = (nextType: "all" | "major" | "patch" | "hotfix" | "event") => {
         setSelectedType(nextType);
@@ -88,6 +115,36 @@ export const GamePatchNotesTab: React.FC<GamePatchNotesTabProps> = ({ game, game
         }
     };
 
+    const getTypeIcon = (type: string) => {
+        switch (type.toLowerCase()) {
+            case "major":
+                return faRocket;
+            case "patch":
+                return faWrench;
+            case "hotfix":
+                return faLightning;
+            case "event":
+                return faSparkle;
+            default:
+                return faTag;
+        }
+    };
+
+    const getTypeIconStyle = (type: string) => {
+        switch (type.toLowerCase()) {
+            case "major":
+                return "text-primary border-primary/40";
+            case "patch":
+                return "text-emerald-400 border-emerald-500/40";
+            case "hotfix":
+                return "text-amber-400 border-amber-500/40";
+            case "event":
+                return "text-purple-400 border-purple-500/40";
+            default:
+                return "text-text-muted border-border/50";
+        }
+    };
+
     const getTypeBadgeStyle = (type: string) => {
         switch (type.toLowerCase()) {
             case "major":
@@ -99,22 +156,17 @@ export const GamePatchNotesTab: React.FC<GamePatchNotesTabProps> = ({ game, game
             case "event":
                 return "bg-purple-500/10 text-purple-400 border-purple-500/25";
             default:
-                return "bg-surface text-text-muted border-border/30";
+                return "bg-surface text-text-muted border-border/40";
         }
     };
 
     return (
-        <div className="flex flex-col gap-6">
+        <div data-game-updates-section="true" className="flex flex-col gap-6">
             {/* Header & Filter Controls */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2">
-                <div>
-                    <h2 className="text-xl font-bold tracking-tight text-text">
-                        {t("game.updatesPatchNotesTitle")}
-                    </h2>
-                    <p className="text-xs text-text-muted mt-0.5">
-                        {t("game.updatesPatchNotesSub", { name: game.name })}
-                    </p>
-                </div>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/20">
+                <h2 className="text-xl font-bold tracking-tight text-text">
+                    {t("game.updatesPatchNotesTitle")}
+                </h2>
 
                 {/* Filter buttons */}
                 <TabBar
@@ -127,19 +179,17 @@ export const GamePatchNotesTab: React.FC<GamePatchNotesTabProps> = ({ game, game
                 />
             </div>
 
-            {/* Patch Notes Timeline Layout */}
+            {/* Patch Notes Changelog Timeline */}
             {isLoading ? (
-                <div className="relative pl-6 sm:pl-8 border-l-2 border-border/30 space-y-6 my-2 ml-2 sm:ml-3 animate-fade-in">
+                <div className="relative pl-8 sm:pl-9 border-l-2 border-border/30 space-y-6 my-1 ml-3 animate-fade-in">
                     {[1, 2, 3].map((i) => (
-                        <div key={i} className="relative">
-                            <span className="absolute -left-[31px] sm:-left-[39px] top-4 w-3.5 h-3.5 rounded-full bg-background border-2 border-border/60 ring-4 ring-background" />
-                            <div className="p-4 sm:p-5 rounded-xl bg-surface/30 border border-border/20 flex flex-col gap-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        <Skeleton step={0} className="h-5 w-14 rounded-md" />
-                                        <Skeleton step={1} className="h-5 w-16 rounded" />
-                                    </div>
-                                    <Skeleton step={2} className="h-3.5 w-24 rounded" />
+                        <div key={i} className="relative py-2">
+                            <span className="absolute -left-[45px] sm:-left-[49px] top-3 w-6 h-6 rounded-full bg-background border border-border/40" />
+                            <div className="flex flex-col gap-2.5">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <Skeleton step={0} className="h-4 w-20 rounded" />
+                                    <Skeleton step={1} className="h-4 w-14 rounded-full" />
+                                    <Skeleton step={2} className="h-4 w-24 rounded" />
                                 </div>
                                 <Skeleton step={1} className="h-5 w-2/3 rounded-md" />
                                 <div className="flex flex-col gap-1.5">
@@ -159,62 +209,133 @@ export const GamePatchNotesTab: React.FC<GamePatchNotesTabProps> = ({ game, game
                 />
             ) : patchNotes.length > 0 ? (
                 <>
-                    <div className="relative pl-6 sm:pl-8 border-l-2 border-border/30 space-y-6 my-2 ml-2 sm:ml-3">
+                    <div data-game-updates-timeline="true" className="relative pl-7 sm:pl-8 border-l border-border/45 space-y-1 my-1 ml-3">
                         {patchNotes.map((note) => {
                             const summaryText = lang === "vi" ? (note.summaryVi || note.summary) : note.summary;
                             const titleText = lang === "vi" ? (note.titleVi || note.title) : note.title;
                             const cleanVersion = (note.version || "1.0.0").replace(/^v+/i, "");
+                            const noteType = (note.type || "patch").toLowerCase();
+                            const isExpanded = Boolean(expandedIds[note.id]);
+                            const blocks = summaryText ? parsePatchNoteContent(summaryText) : [];
+                            const { visibleBlocks, isTruncated } = slicePatchNotePreview(blocks);
+                            const blocksToRender = isExpanded ? blocks : visibleBlocks;
 
                             return (
-                                <article key={note.id} className="relative group">
-                                    {/* Timeline Indicator Dot */}
-                                    <span className="absolute -left-[31px] sm:-left-[39px] top-4 w-3.5 h-3.5 rounded-full bg-background border-2 border-primary ring-4 ring-background transition-transform group-hover:scale-125" />
+                                <article
+                                    key={note.id}
+                                    data-patch-entry="true"
+                                    data-patch-type={noteType}
+                                    className="relative group rounded-lg px-3.5 py-4 sm:py-5 hover:bg-surface/40 transition-colors duration-150 border-b border-border/25 last:border-b-0"
+                                >
+                                    {/* Type icon badge centered on 1px timeline rail */}
+                                    <span
+                                        aria-hidden="true"
+                                        data-patch-node="true"
+                                        data-patch-type={noteType}
+                                        className={`absolute -left-[39.5px] sm:-left-[43.5px] top-[15px] sm:top-[19px] w-[22px] h-[22px] rounded-full bg-background border flex items-center justify-center ${getTypeIconStyle(noteType)}`}
+                                    >
+                                        <FontAwesomeIcon icon={getTypeIcon(noteType)} className="text-[11px]" />
+                                    </span>
 
-                                    {/* Card Surface */}
-                                    <div className="p-4 sm:p-5 rounded-xl bg-surface/30 hover:bg-surface/50 border border-border/20 hover:border-border/40 transition-all flex flex-col gap-3 shadow-xs">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div className="flex items-center gap-2">
-                                                <span className="font-mono font-bold text-xs text-text px-2 py-0.5 rounded-md bg-surface border border-border/30 shadow-2xs">
-                                                    v{cleanVersion}
+                                    <div className="flex flex-col gap-2">
+                                        {/* Meta Row: Version · Type · Date */}
+                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-h-[20px]">
+                                            <span
+                                                data-patch-version="true"
+                                                className="font-mono text-[13px] font-semibold tracking-tight text-text tabular-nums"
+                                            >
+                                                v{cleanVersion}
+                                            </span>
+                                            <span
+                                                data-patch-type-badge={noteType}
+                                                className={`text-[10px] font-semibold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded-[4px] border leading-none ${getTypeBadgeStyle(
+                                                    noteType
+                                                )}`}
+                                            >
+                                                {getTypeLabel(noteType)}
+                                            </span>
+                                            {note.date && (
+                                                <span className="inline-flex items-center gap-1 text-[11px] text-text-muted/80 tabular-nums">
+                                                    <FontAwesomeIcon icon={faCalendarDays} className="text-[11px] opacity-80" />
+                                                    <span>{note.date}</span>
                                                 </span>
-                                                <span
-                                                    className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${getTypeBadgeStyle(
-                                                        note.type
-                                                    )}`}
-                                                >
-                                                    {getTypeLabel(note.type)}
-                                                </span>
-                                            </div>
-
-                                            <div className="flex items-center gap-1.5 text-xs text-text-muted">
-                                                <FontAwesomeIcon icon={faCalendarDays} className="text-[11px] text-text-muted/70" />
-                                                <span>{note.date}</span>
-                                            </div>
+                                            )}
                                         </div>
 
                                         {titleText && (
-                                            <h3 className="text-base font-semibold text-text leading-snug group-hover:text-primary transition-colors">
+                                            <h3 className="text-[15.5px] sm:text-[16.5px] font-semibold text-text tracking-tight leading-snug mt-0.5 group-hover:text-primary transition-colors">
                                                 {titleText}
                                             </h3>
                                         )}
 
-                                        {summaryText && (
-                                            <p className="text-sm text-text-muted leading-relaxed whitespace-pre-line font-normal">
-                                                {summaryText}
-                                            </p>
+                                        {blocksToRender.length > 0 && (
+                                            <div className="flex flex-col gap-2 pt-0.5">
+                                                {blocksToRender.map((block, bIdx) => {
+                                                    if (block.type === "heading") {
+                                                        return (
+                                                            <h4
+                                                                key={`h-${bIdx}`}
+                                                                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted/90 mb-0.5"
+                                                            >
+                                                                {block.text}
+                                                            </h4>
+                                                        );
+                                                    }
+                                                    if (block.type === "list") {
+                                                        return (
+                                                            <ul
+                                                                key={`l-${bIdx}`}
+                                                                data-patch-list="true"
+                                                                className="space-y-1.5 text-[13.5px] sm:text-sm text-text-muted leading-[1.65]"
+                                                            >
+                                                                {block.items.map((item, iIdx) => (
+                                                                    <li key={`i-${iIdx}`} className="flex items-start gap-2.5">
+                                                                        <span
+                                                                            aria-hidden="true"
+                                                                            data-patch-bullet="true"
+                                                                            className="mt-[9px] w-1.5 h-1.5 rounded-full bg-text-muted/55 shrink-0"
+                                                                        />
+                                                                        <span className="min-w-0 flex-1">{renderInlineText(item)}</span>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        );
+                                                    }
+                                                    return (
+                                                        <p
+                                                            key={`p-${bIdx}`}
+                                                            className="text-[13.5px] sm:text-sm text-text-muted leading-[1.68]"
+                                                        >
+                                                            {renderInlineText(block.text)}
+                                                        </p>
+                                                    );
+                                                })}
+
+                                                {isTruncated && (
+                                                    <div>
+                                                        <button
+                                                            type="button"
+                                                            data-patch-read-more="true"
+                                                            aria-expanded={isExpanded}
+                                                            onClick={() => toggleExpanded(note.id)}
+                                                            className="text-xs font-semibold text-primary hover:underline cursor-pointer transition-colors"
+                                                        >
+                                                            {isExpanded ? t("game.showLess") : t("game.readMore")}
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
                                         )}
 
                                         {note.postId && (
-                                            <div className="pt-2 border-t border-border/10 flex items-center justify-end">
+                                            <div className="pt-1">
                                                 <button
                                                     type="button"
                                                     onClick={() => navigate({ to: "/post/$postId", params: { postId: String(note.postId) } })}
                                                     className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                                                 >
-                                                    <FontAwesomeIcon icon={faComments} />
-                                                    <span>
-                                                        {t("game.viewDiscussionThread")}
-                                                    </span>
+                                                    <FontAwesomeIcon icon={faComments} className="text-xs" />
+                                                    <span>{t("game.viewDiscussionThread")}</span>
                                                 </button>
                                             </div>
                                         )}

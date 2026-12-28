@@ -344,13 +344,13 @@ describe("GamesTab direct Steam library integration", () => {
         );
 
         expect(html).toContain("612h");
-        expect(html).toContain(vi_profile.profile.passport.verifiedSteam);
+        expect(html).toContain("BeanGamer");
         expect(html).toContain(vi_profile.profile.passport.libraryTitle);
-        expect(html).toContain(vi_profile.profile.passport.sortMostPlayed);
-        expect(html).toContain(vi_profile.profile.passport.sortAchievements);
-        expect(html).toContain(vi_profile.profile.passport.sortName);
         expect(html).toContain("Counter-Strike 2");
         expect(html).toContain("Raft");
+        expect(html.indexOf("Counter-Strike 2")).toBeLessThan(html.indexOf("Raft"));
+        expect(html).not.toContain(vi_profile.profile.passport.sortAchievements);
+        expect(html).not.toContain(vi_profile.profile.passport.sortName);
     });
 
     it("omits duplicate empty state when linked own Steam passport is private or empty", () => {

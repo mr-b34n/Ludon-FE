@@ -5,6 +5,7 @@ export type UploadType =
     | 'cover'
     | 'post'
     | 'comment'
+    | 'direct-message'
     | 'community-logo'
     | 'community-cover';
 
@@ -25,6 +26,7 @@ export const MAX_IMAGE_SIZES: Record<UploadType, number> = {
     cover: 10 * 1024 * 1024,             // 10 MB
     post: 15 * 1024 * 1024,              // 15 MB
     comment: 5 * 1024 * 1024,            // 5 MB
+    'direct-message': 5 * 1024 * 1024,   // 5 MB
     'community-logo': 5 * 1024 * 1024,   // 5 MB
     'community-cover': 10 * 1024 * 1024, // 10 MB
 };
@@ -109,10 +111,10 @@ export async function processImagePipeline(
                     targetHeight = Math.round((height * 1920) / width);
                 }
             }
-            // [RULE 14] POST / COMMENT IMAGE: Max 1600x1600 (1200x1200 cho comment), giữ tỷ lệ, WebP Q80
-            else if (type === 'post' || type === 'comment') {
+            // [RULE 14] POST / COMMENT / DM IMAGE: Max 1600x1600 (1200x1200 cho comment/direct-message), giữ tỷ lệ, WebP Q80
+            else if (type === 'post' || type === 'comment' || type === 'direct-message') {
                 quality = 0.8;
-                const maxDim = type === 'comment' ? 1200 : 1600;
+                const maxDim = type === 'comment' || type === 'direct-message' ? 1200 : 1600;
                 if (width > maxDim || height > maxDim) {
                     if (width > height) {
                         targetWidth = maxDim;

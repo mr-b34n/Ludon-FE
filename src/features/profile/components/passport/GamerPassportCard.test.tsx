@@ -96,6 +96,26 @@ const linkedPassportWithStats: ProfilePassportDto = {
             achievements: 34,
             totalAchievements: 57,
         },
+        {
+            appid: 3167020,
+            name: "Escape From Duckov",
+            playtimeHours: 4,
+            playtime2WeeksHours: 0,
+            logoUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/3167020/header.jpg",
+            iconUrl: null,
+            achievements: 6,
+            totalAchievements: 55,
+        },
+        {
+            appid: 570,
+            name: "Dota 2",
+            playtimeHours: 80,
+            playtime2WeeksHours: null,
+            logoUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/header.jpg",
+            iconUrl: null,
+            achievements: null,
+            totalAchievements: null,
+        },
     ],
     topGames: [],
     topAchievementGames: [
@@ -109,21 +129,11 @@ const linkedPassportWithStats: ProfilePassportDto = {
             achievements: 48,
             totalAchievements: 42,
         },
-        {
-            appid: 1091500,
-            name: "Cyberpunk 2077",
-            playtimeHours: 95,
-            playtime2WeeksHours: 6,
-            logoUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/header.jpg",
-            iconUrl: null,
-            achievements: 30,
-            totalAchievements: 60,
-        },
     ],
 };
 
 describe("GamerPassportCard", () => {
-    it("renders 2x2 KPI stats, clamped achievement progress bars (>100% clamped to 100%), and recently played links", () => {
+    it("renders linked account pill, inline summary metrics, and active recently played highlights without redundant sections", () => {
         const html = renderToStaticMarkup(
             <GamerPassportCard
                 passport={linkedPassportWithStats}
@@ -132,56 +142,64 @@ describe("GamerPassportCard", () => {
             />
         );
 
-        expect(html).toContain("sm:grid-cols-4");
-        expect(html).toContain("1,234");
-        expect(html).toContain("142");
-        expect(html).toContain("420");
-        expect(html).toContain("70%");
-        expect(html).toContain("5 100%");
-        expect(html).toContain("18.5h");
+        // Linked account box with avatar & inline summary stats
+        expect(html).toContain("rounded-lg");
+        expect(html).toContain('src="https://avatars.steamstatic.com/test_full.jpg"');
+        expect(html).toContain('alt="BeanGamer"');
         expect(html).toContain("BeanGamer");
+        expect(html).toContain("Verified Steam");
+        expect(html).toContain("1,234h");
+        expect(html).toContain("total");
+        expect(html).toContain("18.5h");
+        expect(html).toContain("last 2w");
 
-        // Clamped progress bar: 48/42 must clamp to width:100%, 30/60 must be width:50%
-        expect(html).toContain('href="/game/1245620"');
-        expect(html).toContain("48/42");
-        expect(html).toContain("width:100%");
-        expect(html).not.toContain("width:114%");
-        expect(html).toContain("30/60");
-        expect(html).toContain("width:50%");
-
-        // Recently played strip links and pure Steam achievement pills
+        // Recently played highlights with > 0h in last 2 weeks
         expect(html).toContain('href="/game/730"');
         expect(html).toContain('href="/game/1091500"');
         expect(html).toContain("Counter-Strike 2");
         expect(html).toContain("12.5h / 2w");
-        expect(html).toContain("34/57");
+        expect(html).toContain("Cyberpunk 2077");
+        expect(html).toContain("6h / 2w");
+
+        // Games with 0h or null playtime in last 2 weeks are excluded
+        expect(html).not.toContain("Escape From Duckov");
+        expect(html).not.toContain("0h / 2w");
+        expect(html).not.toContain("Dota 2");
+
+        // Redundant KPI grid, Top Steam Achievements, and inline achievement repeats removed
+        expect(html).not.toContain("sm:grid-cols-4");
+        expect(html).not.toContain("Top Steam Achievements");
+        expect(html).not.toContain("Owned Games");
+        expect(html).not.toContain("48/42");
+        expect(html).not.toContain("34/57");
+        expect(html).not.toContain("ELDEN RING");
+
         // Refresh button hidden for visitors
         expect(html).not.toContain('aria-label="Refresh Steam data"');
     });
 
-    it("renders em-dash when no Steam achievements are tracked", () => {
+    it("omits recent 2w summary metric when hours2Weeks is 0", () => {
         const html = renderToStaticMarkup(
             <GamerPassportCard
                 passport={{
                     ...linkedPassportWithStats,
                     stats: {
                         ...linkedPassportWithStats.stats!,
-                        totalAchievementsUnlocked: 0,
-                        totalAchievementsTracked: 0,
-                        achievementCompletionPct: null,
-                        perfectGamesCount: 0,
+                        hours2Weeks: 0,
                     },
+                    recentlyPlayed: [],
                 }}
                 isOwnProfile={false}
                 t={resolveEn}
             />
         );
 
-        expect(html).toContain("—");
-        expect(html).not.toContain("null%");
+        expect(html).toContain("1,234h");
+        expect(html).not.toContain("last 2w");
+        expect(html).not.toContain("Recently Played");
     });
 
-    it("renders Verified Steam as plain non-link text when steam.profileUrl is null", () => {
+    it("renders Verified Steam as plain non-link pill when steam.profileUrl is null", () => {
         const html = renderToStaticMarkup(
             <GamerPassportCard
                 passport={{
@@ -201,7 +219,7 @@ describe("GamerPassportCard", () => {
         expect(html).not.toContain('target="_blank"');
     });
 
-    it("renders Verified Steam as safe external link when steam.profileUrl is valid http(s)", () => {
+    it("renders linked account pill as safe external link when steam.profileUrl is valid http(s)", () => {
         const html = renderToStaticMarkup(
             <GamerPassportCard
                 passport={{
@@ -221,6 +239,30 @@ describe("GamerPassportCard", () => {
         expect(html).toContain('target="_blank"');
         expect(html).toContain('rel="noopener noreferrer"');
         expect(html).toContain('aria-label="Refresh Steam data"');
+        // No arrow icon beside Steam username (only 2 SVGs inside the link: avatar badge + none)
+        const linkMatch = html.match(/<a[^>]*href="https:\/\/steamcommunity\.com\/id\/beangamer\/"[\s\S]*?<\/a>/);
+        expect(linkMatch).not.toBeNull();
+        expect((linkMatch?.[0].match(/<svg/g) ?? []).length).toBe(1);
+    });
+
+    it("rejects non-http(s) avatarUrl and falls back without rendering unsafe img src", () => {
+        const html = renderToStaticMarkup(
+            <GamerPassportCard
+                passport={{
+                    ...linkedPassportWithStats,
+                    steam: {
+                        ...linkedPassportWithStats.steam!,
+                        avatarUrl: "javascript:alert(1)",
+                    },
+                }}
+                isOwnProfile={false}
+                t={resolveEn}
+            />
+        );
+
+        expect(html).toContain("BeanGamer");
+        expect(html).not.toContain("javascript:alert(1)");
+        expect(html).not.toContain('<img src="javascript:');
     });
 
     it("rejects non-http(s) profileUrl and renders plain pill instead", () => {
@@ -243,7 +285,7 @@ describe("GamerPassportCard", () => {
         expect(html).not.toContain('target="_blank"');
     });
 
-    it("renders private/empty notice without zero KPI tiles when isPrivateOrEmpty is true", () => {
+    it("renders private/empty notice without zero metrics when isPrivateOrEmpty is true", () => {
         const html = renderToStaticMarkup(
             <GamerPassportCard
                 passport={{
@@ -382,24 +424,5 @@ describe("GamerPassportCard", () => {
         );
 
         expect(visitorHtml).toBe("");
-    });
-
-    it("clamps KPI achievementCompletionPct text to 100%", () => {
-        const html = renderToStaticMarkup(
-            <GamerPassportCard
-                passport={{
-                    ...linkedPassportWithStats,
-                    stats: {
-                        ...linkedPassportWithStats.stats!,
-                        achievementCompletionPct: 114,
-                    },
-                }}
-                isOwnProfile={false}
-                t={resolveEn}
-            />
-        );
-
-        expect(html).toContain("100%");
-        expect(html).not.toContain("114%");
     });
 });

@@ -7,6 +7,7 @@ import type { GameData } from "../types";
 import { GameCard } from "./GameCard";
 import { GameCardSkeleton, GameDetailSkeleton, LibraryListSkeleton } from "./GameCardSkeleton";
 import { GameHero } from "./GameHero";
+import { GameOverviewTab } from "./GameOverviewTab";
 import { GamePatchNotesTab } from "./GamePatchNotesTab";
 import { GameSidebar } from "./GameSidebar";
 import { GameTabs } from "./GameTabs";
@@ -216,32 +217,64 @@ describe("My Games UI Components & Store", () => {
         expect(unownedHtml).toContain(translate("game.myGames.addShort"));
     });
 
-    it("renders GameHero with Add to Library / In My Library action button", () => {
-        const addHtml = renderToStaticMarkup(
+    it("renders GameHero with icon-only bell toggle and single community card (Open Hub when joined, no accidental leave)", () => {
+        const gameWithSteam: GameData = {
+            ...sampleGame,
+            steamAvailable: true,
+            steamUrl: "https://store.steampowered.com/app/730/",
+        };
+        const sampleCommunity = {
+            id: "comm-cs2",
+            name: "CS2 Community",
+            logo: "",
+            backdrop: "",
+            category: "FPS",
+            description: "",
+            members: 1200,
+            onlineNow: 10,
+            tags: [],
+            joined: false,
+        };
+        const offHtml = renderToStaticMarkup(
             <GameHero
-                game={sampleGame}
+                game={gameWithSteam}
                 isFollowing={false}
                 onToggleFollow={vi.fn()}
-                isInLibrary={false}
-                onLibraryAction={vi.fn()}
+                community={sampleCommunity}
                 isCommunityJoined={false}
                 onCommunityAction={vi.fn()}
+                onOpenCommunity={vi.fn()}
             />
         );
-        expect(addHtml).toContain(translate("game.myGames.addToLibrary"));
+        expect(offHtml).not.toContain(translate("game.myGames.addToLibrary"));
+        expect(offHtml).not.toContain(translate("game.myGames.inLibrary"));
+        expect(offHtml).not.toContain(translate("game.steamStore"));
+        expect(offHtml).not.toContain(translate("game.exploreCommunity"));
+        expect(offHtml).not.toContain(translate("game.followGame"));
+        expect(offHtml).not.toContain(translate("game.following"));
+        expect(offHtml).toContain("CS2 Community");
+        expect(offHtml).toContain(translate("game.joinCommunity"));
+        expect(offHtml).toContain('aria-pressed="false"');
+        expect(offHtml).toContain(`aria-label="${translate("game.receiveNotifications")}"`);
 
-        const ownedHtml = renderToStaticMarkup(
+        const onHtml = renderToStaticMarkup(
             <GameHero
-                game={sampleGame}
+                game={gameWithSteam}
                 isFollowing={true}
                 onToggleFollow={vi.fn()}
-                isInLibrary={true}
-                onLibraryAction={vi.fn()}
+                community={{ ...sampleCommunity, joined: true }}
                 isCommunityJoined={true}
                 onCommunityAction={vi.fn()}
+                onOpenCommunity={vi.fn()}
             />
         );
-        expect(ownedHtml).toContain(translate("game.myGames.inLibrary"));
+        expect(onHtml).not.toContain(translate("game.myGames.inLibrary"));
+        expect(onHtml).not.toContain(translate("game.steamStore"));
+        expect(onHtml).not.toContain(translate("game.joinedCommunity"));
+        expect(onHtml).not.toContain(translate("game.leaveCommunityHint"));
+        expect(onHtml).toContain(translate("game.openHub"));
+        expect(onHtml).toContain('aria-pressed="true"');
+        expect(onHtml).toContain(`aria-label="${translate("game.notificationsOn")}"`);
     });
 
     it("enforces max 4 pinned quick access slots in useGameStore.toggleQuickAccessSlug", () => {
@@ -307,7 +340,7 @@ describe("My Games UI Components & Store", () => {
         expect(html).toContain(translate("game.discussions"));
     });
 
-    it("deduplicates double 'v' in patch note versions and preserves string postId", () => {
+    it("deduplicates double 'v' in patch note versions, formats valid dates consistently, and preserves string postId", () => {
         const mapped = mapGamePatchNoteDtoToGamePatchNote({
             id: "pn-1",
             appid: 730,
@@ -322,15 +355,31 @@ describe("My Games UI Components & Store", () => {
         expect(mapped.postId).toBe("post-uuid-1");
         expect(mapped.date).toBe("invalid-date");
 
+        const dated = mapGamePatchNoteDtoToGamePatchNote({
+            id: "pn-2",
+            appid: 367520,
+            version: "v1.5.12620",
+            title: "Patch Version 1.5.12620 Now Live",
+            summary:
+                "Patch NotesAdded Traditional Chinese translationFixed low audio volume.Fixed alignment.Fixed notches.Fixed hitbox.Fixed journal.",
+            type: "patch",
+            createdAt: "2026-03-27T04:25:36.000Z",
+        });
+        expect(dated.date).toBe("Mar 27, 2026");
+
         const html = renderToStaticMarkup(
             <GamePatchNotesTab
-                game={{ ...sampleGame, patchNotes: [mapped] }}
+                game={{ ...sampleGame, patchNotes: [mapped, dated] }}
                 gameAppid={730}
             />
         );
         expect(html).toContain("v2.4.0");
         expect(html).not.toContain("vv2.4.0");
         expect(html).toContain(translate("game.viewDiscussionThread"));
+        expect(html).toContain('data-patch-list="true"');
+        expect(html).toContain('data-patch-read-more="true"');
+        expect(html).toContain("Added Traditional Chinese translation");
+        expect(html).toContain(translate("game.readMore"));
     });
 
     it("preserves platform community info in mapGameDtoToGameData and renders GameSidebar", () => {
@@ -356,26 +405,16 @@ describe("My Games UI Components & Store", () => {
 
         const sidebarHtml = renderToStaticMarkup(
             <GameSidebar
-                game={mapped}
-                community={{
-                    id: "comm-cs2",
-                    name: "CS2 Community",
-                    logo: "",
-                    backdrop: "",
-                    category: "FPS",
-                    description: "",
-                    members: 1200,
-                    onlineNow: 10,
-                    tags: [],
-                    joined: true,
+                game={{
+                    ...mapped,
+                    steamAvailable: true,
+                    steamUrl: "https://store.steampowered.com/app/730/",
                 }}
-                isCommunityJoined={true}
-                onCommunityAction={vi.fn()}
-                onOpenCommunity={vi.fn()}
             />
         );
-        expect(sidebarHtml).toContain("CS2 Community");
-        expect(sidebarHtml).toContain(translate("game.joined"));
+        expect(sidebarHtml).not.toContain("CS2 Community");
+        expect(sidebarHtml).toContain(translate("game.steamStore"));
+        expect(sidebarHtml).toContain("https://store.steampowered.com/app/730/");
     });
 
     it("renders GameCardSkeleton and LibraryListSkeleton matching GameCard and LibraryGameCard structure", () => {
@@ -414,5 +453,102 @@ describe("My Games UI Components & Store", () => {
         expect(html).toContain("lg:w-80");
         expect(html).toContain("animation-delay:-450ms");
         expect(html).toContain("animation-delay:-900ms");
+    });
+
+    it("renders GameHero with separated Metascore and Steam Reviews, original bell button, and no redundant PAID label", () => {
+        const html = renderToStaticMarkup(
+            <GameHero
+                game={{
+                    ...sampleGame,
+                    isFree: false,
+                    metacriticScore: 87,
+                    recommendationsCount: 516573,
+                }}
+                isFollowing={false}
+                onToggleFollow={vi.fn()}
+            />
+        );
+
+        expect(html).toContain(translate("game.metascore"));
+        expect(html).toContain(translate("game.metascoreGenerallyFavorable"));
+        expect(html).toContain(translate("game.steamReviewsShort"));
+        expect(html).toContain("516,573");
+        expect(html).not.toContain(`>${translate("game.paidBadge")}<`);
+        expect(html).toContain("p-1.5 rounded-lg");
+        expect(html).toContain("drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]");
+        expect(html).toContain("cursor-default select-none");
+    });
+
+    it("renders GameSidebar with aligned icon slots and monochrome platform icons", () => {
+        const html = renderToStaticMarkup(
+            <GameSidebar
+                game={{
+                    ...sampleGame,
+                    publisher: "Valve",
+                    isFree: false,
+                    platforms: ["windows", "mac", "linux"],
+                }}
+            />
+        );
+
+        expect(html.match(/w-3\.5 inline-flex justify-center shrink-0/g)).toHaveLength(5);
+        expect(html).not.toContain("#00adef");
+        expect(html).not.toContain("#fcc624");
+    });
+
+    it("renders GameOverviewTab with scoped section headings, upright shortDescription, and no stray quote mark", () => {
+        const html = renderToStaticMarkup(
+            <GameOverviewTab
+                game={{
+                    ...sampleGame,
+                    shortDescription: "Forge your own path.",
+                    aboutTheGame: "<h2>Expands with free content</h2><p>Details here.</p>",
+                }}
+            />
+        );
+
+        expect(html).toContain('data-game-section-heading="true"');
+        expect(html).toContain("Forge your own path.");
+        expect(html).not.toContain("mb-4 italic");
+        expect(html).not.toContain("font-serif text-text-muted/30");
+
+        const gameWithShots: GameData = {
+            ...sampleGame,
+            screenshots: ["https://cdn.example.com/1.jpg", "https://cdn.example.com/2.jpg"],
+        };
+        const withGalleryHtml = renderToStaticMarkup(<GameOverviewTab game={gameWithShots} />);
+        expect(withGalleryHtml).toContain(translate("game.screenshotsGameplayTitle"));
+
+        const hiddenGalleryHtml = renderToStaticMarkup(
+            <GameOverviewTab game={gameWithShots} hideGallery={true} />
+        );
+        expect(hiddenGalleryHtml).not.toContain(translate("game.screenshotsGameplayTitle"));
+
+        const hiddenShortDescHtml = renderToStaticMarkup(
+            <GameOverviewTab
+                game={{
+                    ...gameWithShots,
+                    shortDescription: "Forge your own path.",
+                    aboutTheGame: "<h2>Expands with free content</h2><p>Details here.</p>",
+                }}
+                hideShortDescription={true}
+            />
+        );
+        expect(hiddenShortDescHtml).not.toContain("Forge your own path.");
+        expect(hiddenShortDescHtml).toContain(translate("game.fullOverviewTitle"));
+        expect(hiddenShortDescHtml).not.toContain(translate("game.aboutTitle"));
+        expect(hiddenShortDescHtml).toContain('id="game-about-details"');
+
+        const afterAboutHtml = renderToStaticMarkup(
+            <GameOverviewTab
+                game={gameWithShots}
+                hideGallery={true}
+                afterAboutSlot={<div data-testid="custom-after-about">Custom Gallery</div>}
+            />
+        );
+        expect(afterAboutHtml).toContain('data-testid="custom-after-about"');
+        expect(afterAboutHtml.indexOf('data-testid="custom-after-about"')).toBeGreaterThan(
+            afterAboutHtml.indexOf('id="game-about-details"')
+        );
     });
 });

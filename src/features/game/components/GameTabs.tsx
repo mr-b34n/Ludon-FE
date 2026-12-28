@@ -36,7 +36,7 @@ export const GameTabs: React.FC<GameTabsProps> = ({
     ];
 
     return (
-        <nav aria-label={t("game.navigationAria")} className="w-full border-b border-border/20 mb-8 bg-background">
+        <nav aria-label={t("game.navigationAria")} className="sticky top-0 z-20 w-full border-b border-border/25 mb-8 bg-background/85 backdrop-blur-md">
             <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
                 <TabBar
                     items={tabs}
@@ -46,7 +46,7 @@ export const GameTabs: React.FC<GameTabsProps> = ({
                     variant="underline"
                     layout="scroll"
                     size="md"
-                    className="border-b-0 gap-6 sm:gap-8 scroll-fade-mask"
+                    className="border-b-0 gap-6 sm:gap-8"
                     tabClassName="py-3.5 text-xs sm:text-sm"
                 />
             </div>

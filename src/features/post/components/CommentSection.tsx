@@ -23,6 +23,7 @@ import {
     useCreateCommentMutation,
     useDeleteCommentMutation,
     useInfiniteCommentsQuery,
+    useMyCredibilityQuery,
     useUpdateCommentMutation,
 } from "@/shared/api/useQueries";
 import type { CommentData, CommentPatch, CommentPatchMap, CommentSectionProps } from "./comments/types";
@@ -66,6 +67,7 @@ export const CommentSection = ({ postId, allowComments: allowCommentsProp }: Com
     const userId = user?.id ? String(user.id) : undefined;
     const requireVerifiedEmail = useAuthStore((state) => state.requireVerifiedEmail);
     const isLoggedIn = !!user;
+    const { data: myCredibility } = useMyCredibilityQuery({ enabled: Boolean(isLoggedIn && user) });
     const navigate = useNavigate();
 
     const scopeKey = userId ? `${userId}:${String(postId)}` : "";
@@ -224,6 +226,14 @@ export const CommentSection = ({ postId, allowComments: allowCommentsProp }: Com
             author: authorName,
             authorUsername: user?.username,
             authorAvatar,
+            authorRankLevel:
+                typeof myCredibility?.currentRank?.rank === "number"
+                    ? myCredibility.currentRank.rank
+                    : undefined,
+            authorDttBalance:
+                typeof myCredibility?.dttBalance === "number"
+                    ? myCredibility.dttBalance
+                    : undefined,
             content,
             timeAgo: t("comment.justNow"),
             score: 0,

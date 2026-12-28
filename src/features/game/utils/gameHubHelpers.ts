@@ -655,6 +655,40 @@ export function findMatchingCommunityForGame(
     );
 }
 
+export type MetascoreLabelKey =
+    | "game.metascoreUniversalAcclaim"
+    | "game.metascoreGenerallyFavorable"
+    | "game.metascoreMixed"
+    | "game.metascoreUnfavorable";
+
+export function getMetascoreDisplayMeta(score: number): {
+    textColor: string;
+    labelKey: MetascoreLabelKey;
+} {
+    if (score >= 90) {
+        return {
+            textColor: "text-emerald-700 dark:text-emerald-300",
+            labelKey: "game.metascoreUniversalAcclaim",
+        };
+    }
+    if (score >= 75) {
+        return {
+            textColor: "text-emerald-700 dark:text-emerald-300",
+            labelKey: "game.metascoreGenerallyFavorable",
+        };
+    }
+    if (score >= 50) {
+        return {
+            textColor: "text-amber-700 dark:text-amber-300",
+            labelKey: "game.metascoreMixed",
+        };
+    }
+    return {
+        textColor: "text-rose-700 dark:text-rose-300",
+        labelKey: "game.metascoreUnfavorable",
+    };
+}
+
 export function filterRelatedGamePosts(
     posts: readonly PostData[],
     game: Pick<GameData, "tag" | "name" | "slug">,

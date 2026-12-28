@@ -44,24 +44,19 @@ export const GameDiscussionsTab: React.FC<GameDiscussionsTabProps> = ({
     };
 
     return (
-        <div className="flex flex-col gap-6">
+        <div data-game-discussions-section="true" className="flex flex-col gap-5">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2">
-                <div>
-                    <h2 className="text-xl font-bold tracking-tight text-text">
-                        {t("game.communityDiscussionsTitle")}
-                    </h2>
-                    <p className="text-xs text-text-muted mt-0.5">
-                        {t("game.communityDiscussionsSub", { name: game.name })}
-                    </p>
-                </div>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-border/20">
+                <h2 className="text-xl font-bold tracking-tight text-text">
+                    {t("game.communityDiscussionsTitle")}
+                </h2>
 
                 <div className="flex items-center gap-2">
                     {(onCreatePost || targetCommId) && (
                         <button
                             type="button"
                             onClick={handleNewPostClick}
-                            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-hover transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
                         >
                             <FontAwesomeIcon icon={faPlus} className="text-[11px]" />
                             <span>{t("game.createPost")}</span>
@@ -111,7 +106,7 @@ export const GameDiscussionsTab: React.FC<GameDiscussionsTabProps> = ({
                             <button
                                 type="button"
                                 onClick={handleNewPostClick}
-                                className="mt-1 px-4 py-2 rounded-xl font-semibold bg-primary text-white hover:bg-primary-hover transition-all text-xs cursor-pointer inline-flex items-center gap-1.5 shadow-sm active:scale-98"
+                                className="mt-1 px-4 py-2 rounded-xl font-semibold bg-primary text-primary-foreground hover:bg-primary-hover transition-all text-xs cursor-pointer inline-flex items-center gap-1.5 shadow-sm active:scale-98"
                             >
                                 <FontAwesomeIcon icon={faPlus} />
                                 <span>{t("game.postInCommunity")}</span>

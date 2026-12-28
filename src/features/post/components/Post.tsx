@@ -518,7 +518,7 @@ const PostComponent = ({
                     linkCopied={linkCopied}
                     bookmarked={bookmarked}
                     onToggleBookmark={handleToggleBookmark}
-                    showDownvoteFrictionWarning={showDownvoteFrictionWarning}
+                    showDownvoteFrictionWarning={showDownvoteFrictionWarning && !isOwner}
                     isDetailView={isDetailView}
                     t={t}
                 />

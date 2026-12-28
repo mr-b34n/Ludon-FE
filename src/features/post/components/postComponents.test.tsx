@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PostHeader } from "./post/PostHeader";
 import { PostTitle } from "./post/PostTitle";
+import { PostContent } from "./post/PostContent";
+import { PostTags } from "./post/PostTags";
 import { PostMedia } from "./post/PostMedia";
 import { PostActions } from "./post/PostActions";
 import { PostPoll } from "./post/PostPoll";
@@ -180,6 +182,27 @@ describe("Post & Comment UI Components", () => {
 
         expect(html).toContain('aria-pressed="true"');
         expect(html).toContain('aria-pressed="false"');
+        expect(html).toContain('data-vote-state="up"');
+    });
+
+    it("renders muted inline PostTags and 3-line truncated PostContent with natural See more trigger", () => {
+        const tagsHtml = renderToStaticMarkup(<PostTags tags={["pantheon-5", "charms"]} />);
+        expect(tagsHtml).toContain('data-post-tags="true"');
+        expect(tagsHtml).toContain("text-text-muted/85 hover:text-primary");
+        expect(tagsHtml).toContain("#pantheon-5");
+
+        const longBody =
+            "First line of the Hallownest run breakdown describing charm synergies.\n" +
+            "Second line explaining why Steady Body makes Markoth much easier to control.\n" +
+            "Third line covering the Absolute Radiance climb timing.\n" +
+            "Fourth line that should trigger truncation.";
+        const contentHtml = renderToStaticMarkup(
+            <PostContent content={longBody} isExpanded={false} onExpand={vi.fn()} />
+        );
+        expect(contentHtml).toContain("leading-[1.58]");
+        expect(contentHtml).toContain("…");
+        expect(contentHtml).toContain(">See more</button>");
+        expect(contentHtml).not.toContain("... See more");
     });
 
     it("aligns CommentComposer minimum length to 1 and exposes main composer attributes", () => {
@@ -457,7 +480,7 @@ describe("Post & Comment UI Components", () => {
         expect(pollHtml).toContain("disabled");
     });
 
-    it("renders compact author RankPill and Brigade Shield banner on PostHeader when provided", () => {
+    it("renders AvatarLevelRing on PostHeader author avatar and Brigade Shield banner when provided", () => {
         const baseProps = {
             authorName: "VeteranPlayer",
             authorUsername: "veteran",
@@ -477,19 +500,36 @@ describe("Post & Comment UI Components", () => {
         };
 
         const html = renderToStaticMarkup(<PostHeader {...baseProps} />);
-        expect(html).toContain("Authority");
-        expect(html).toContain("Rank 7: Authority");
+        expect(html).toContain('role="progressbar"');
+        expect(html).toContain('data-hud-tier="4"');
+        expect(html).toContain('aria-valuenow="10"');
+        expect(html).toContain('title="Rank 7: Authority"');
+        expect(html).toContain(">7<");
+        expect(html).not.toContain(">Authority<");
         expect(html).toContain("profile.credibility.shield.shieldedNoticeTitle");
         expect(html).toContain("profile.credibility.shield.shieldedPostNotice");
+
+        const maxRankHtml = renderToStaticMarkup(
+            <PostHeader
+                {...baseProps}
+                isShielded={false}
+                authorRankLevel={10}
+                authorDttBalance={undefined}
+            />
+        );
+        expect(maxRankHtml).toContain('data-hud-tier="5"');
+        expect(maxRankHtml).toContain('aria-valuenow="100"');
+        expect(maxRankHtml).toContain(">10<");
 
         const unshieldedHtml = renderToStaticMarkup(
             <PostHeader {...baseProps} isShielded={false} authorRankLevel={undefined} authorDttBalance={undefined} />
         );
         expect(unshieldedHtml).not.toContain("profile.credibility.shield.shieldedNoticeTitle");
+        expect(unshieldedHtml).not.toContain('role="progressbar"');
         expect(unshieldedHtml).not.toContain("Rank 7: Authority");
     });
 
-    it("renders compact author RankPill and shielded notice on CommentItem when provided", () => {
+    it("renders AvatarLevelRing on CommentItem author avatar and shielded notice when provided", () => {
         const html = renderToStaticMarkup(
             <CommentItem
                 postId="post-1"
@@ -515,12 +555,69 @@ describe("Post & Comment UI Components", () => {
             />
         );
 
-        expect(html).toContain("Analyst");
+        expect(html).toContain('role="progressbar"');
+        expect(html).toContain('data-hud-tier="3"');
+        expect(html).toContain('title="Rank 6: Analyst"');
+        expect(html).toContain(">6<");
+        expect(html).toContain("w-9 h-9");
+        expect(html).not.toContain(">Analyst<");
         expect(html).toContain('role="status"');
         expect(html).toContain("Brigade Shield");
+
+        const replyHtml = renderToStaticMarkup(
+            <CommentItem
+                postId="post-1"
+                depth={1}
+                isLoggedIn
+                comment={{
+                    id: "c-rank-2",
+                    postId: "post-1",
+                    author: "MasterUser",
+                    authorAvatar: "",
+                    authorRankLevel: 10,
+                    content: "Top reply.",
+                    timeAgo: "5m",
+                    upvotes: 2,
+                    downvotes: 0,
+                    likes: 2,
+                    userVote: 0,
+                    replyCount: 0,
+                }}
+                onAddReply={vi.fn()}
+            />
+        );
+
+        expect(replyHtml).toContain("w-7 h-7");
+        expect(replyHtml).toContain('data-hud-tier="5"');
+        expect(replyHtml).toContain(">10<");
+        expect(replyHtml).toContain('aria-valuenow="100"');
+
+        const plainHtml = renderToStaticMarkup(
+            <CommentItem
+                postId="post-1"
+                depth={0}
+                isLoggedIn
+                comment={{
+                    id: "c-plain-1",
+                    postId: "post-1",
+                    author: "PlainUser",
+                    authorAvatar: "",
+                    content: "Plain comment.",
+                    timeAgo: "1m",
+                    upvotes: 0,
+                    downvotes: 0,
+                    likes: 0,
+                    userVote: 0,
+                    replyCount: 0,
+                }}
+                onAddReply={vi.fn()}
+            />
+        );
+
+        expect(plainHtml).not.toContain('role="progressbar"');
     });
 
-    it("shows -1 DTT downvote friction warning hint on PostActions when showDownvoteFrictionWarning is true", () => {
+    it("keeps downvote friction warning in button title without rendering visible -1 DTT tag on PostActions", () => {
         const warnedHtml = renderToStaticMarkup(
             <PostActions
                 score={5}
@@ -544,7 +641,7 @@ describe("Post & Comment UI Components", () => {
             />
         );
         expect(warnedHtml).toContain("profile.credibility.voting.downvoteFrictionWarning");
-        expect(warnedHtml).toContain("profile.credibility.voting.downvoteFrictionConfirm");
+        expect(warnedHtml).not.toContain("profile.credibility.voting.downvoteFrictionConfirm");
 
         const exemptHtml = renderToStaticMarkup(
             <PostActions
@@ -569,6 +666,7 @@ describe("Post & Comment UI Components", () => {
             />
         );
         expect(exemptHtml).not.toContain("profile.credibility.voting.downvoteFrictionWarning");
+        expect(exemptHtml).not.toContain("profile.credibility.voting.downvoteFrictionConfirm");
     });
 
     it("maps 403/429 downvote gating error codes and checks Rank 7 / moderator friction exemption", () => {

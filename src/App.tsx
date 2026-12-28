@@ -2,6 +2,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { IconContext } from '@phosphor-icons/react'
 import { queryClient } from './shared/lib/queryClient'
+import { syncSentryUser } from './shared/lib/sentry'
 import { routeTree } from './routeTree.gen'
 import './App.css'
 import { useEffect } from 'react';
@@ -27,10 +28,15 @@ declare module '@tanstack/react-router' {
 
 const App = () => {
     const initializeAuth = useAuthStore((state) => state.initializeAuth);
+    const user = useAuthStore((state) => state.user);
 
     useEffect(() => {
         initializeAuth();
     }, [initializeAuth]);
+
+    useEffect(() => {
+        syncSentryUser(user ? { id: user.id, username: user.username } : null);
+    }, [user]);
 
     return (
         <GlobalErrorBoundary>

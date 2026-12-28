@@ -307,19 +307,27 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                                                                 ? t("messages.sidebar.youPrefix")
                                                                 : ""
                                                         }${
-                                                            conv.lastMessage.messageType ===
-                                                            "squad_invite"
-                                                                ? t(
-                                                                      "messages.sidebar.squadInvitePreview",
-                                                                      {
-                                                                          game:
-                                                                              conv.lastMessage
-                                                                                  .squadInvite
-                                                                                  ?.gameName ||
-                                                                              "Squad",
-                                                                      }
-                                                                  )
-                                                                : conv.lastMessage.content
+                                                                conv.lastMessage.messageType ===
+                                                                "squad_invite"
+                                                                    ? t(
+                                                                          "messages.sidebar.squadInvitePreview",
+                                                                          {
+                                                                              game:
+                                                                                  conv.lastMessage
+                                                                                      .squadInvite
+                                                                                      ?.gameName ||
+                                                                                  "Squad",
+                                                                          }
+                                                                      )
+                                                                    : conv.lastMessage
+                                                                            .messageType ===
+                                                                          "image" ||
+                                                                        conv.lastMessage.imageUrl
+                                                                      ? conv.lastMessage.content ||
+                                                                        t(
+                                                                            "messages.sidebar.imagePreview"
+                                                                        )
+                                                                      : conv.lastMessage.content
                                                         }`
                                                       : `@${conv.peer.username}`}
                                             </p>

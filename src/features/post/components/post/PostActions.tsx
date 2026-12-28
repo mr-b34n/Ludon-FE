@@ -64,23 +64,38 @@ export const PostActions = memo(({
 
     useClickOutside(shareMenuRef, closeShareMenu, showShareMenu, { listenEscape: false });
 
+    const voteState = isLiked ? "up" : isDownvoted ? "down" : "none";
+    const voteCapsuleClass = isLiked
+        ? "bg-primary/[0.08] border-primary/35"
+        : isDownvoted
+        ? "bg-rose-500/[0.08] border-rose-500/35"
+        : "bg-surface-hover/35 border-border/45 hover:border-border/75";
+
     return (
-        <div className="flex flex-row items-center gap-3 sm:gap-5 text-[13px] sm:text-[14px] text-text-muted">
+        <div data-post-actions="true" className="flex flex-row items-center gap-3 sm:gap-4 text-[13px] sm:text-[14px] text-text-muted">
             {/* Vote Capsule: [up] (score) [down] */}
-            <div className="flex flex-row items-center rounded-full bg-surface-hover/40 border border-border/40 hover:border-border/70 transition-colors p-0.5">
+            <div
+                data-post-vote-capsule="true"
+                data-vote-state={voteState}
+                className={`flex flex-row items-center rounded-full border transition-colors p-0.5 ${voteCapsuleClass}`}
+            >
                 <button
                     type="button"
                     onClick={onLike}
                     aria-pressed={isLiked}
                     className={`w-8 h-8 rounded-full flex items-center justify-center transition-[color,background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
                         isLiked
-                            ? "text-primary bg-primary/10 scale-105"
+                            ? "text-primary bg-primary/15"
                             : "text-text-muted hover:text-text hover:bg-surface-hover/60"
                     }`}
                     title={isLiked ? t('post.unupvote') : t('post.upvote')}
                     aria-label={t('post.upvote')}
                 >
-                    <FontAwesomeIcon icon={faCaretUp} className="text-base sm:text-lg" />
+                    <FontAwesomeIcon
+                        icon={faCaretUp}
+                        weight={isLiked ? "fill" : "bold"}
+                        className="text-base sm:text-lg"
+                    />
                 </button>
 
                 <span
@@ -89,7 +104,7 @@ export const PostActions = memo(({
                             ? "text-primary font-bold"
                             : isDownvoted
                             ? "text-rose-500 font-bold"
-                            : "text-text-muted"
+                            : "text-text/85"
                     }`}
                 >
                     {score}
@@ -101,7 +116,7 @@ export const PostActions = memo(({
                     aria-pressed={isDownvoted}
                     className={`w-8 h-8 rounded-full flex items-center justify-center transition-[color,background-color,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
                         isDownvoted
-                            ? "text-rose-500 bg-rose-500/10 scale-105"
+                            ? "text-rose-500 bg-rose-500/15"
                             : "text-text-muted hover:text-text hover:bg-surface-hover/60"
                     }`}
                     title={
@@ -113,18 +128,13 @@ export const PostActions = memo(({
                     }
                     aria-label={t('post.downvote')}
                 >
-                    <FontAwesomeIcon icon={faCaretDown} className="text-base sm:text-lg" />
+                    <FontAwesomeIcon
+                        icon={faCaretDown}
+                        weight={isDownvoted ? "fill" : "bold"}
+                        className="text-base sm:text-lg"
+                    />
                 </button>
             </div>
-
-            {isDetailView && showDownvoteFrictionWarning && !isDownvoted && (
-                <span
-                    className="hidden sm:inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 select-none"
-                    title={t('profile.credibility.voting.downvoteFrictionWarning')}
-                >
-                    {t('profile.credibility.voting.downvoteFrictionConfirm')}
-                </span>
-            )}
 
             {/* Comment Button: 💬 24 */}
             {allowComments === false ? (
@@ -206,8 +216,8 @@ export const PostActions = memo(({
                 aria-pressed={bookmarked}
                 className={`ml-auto w-8 h-8 sm:w-9 sm:h-9 rounded-full hover:bg-surface-hover/60 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
                     bookmarked
-                        ? "text-primary font-bold"
-                        : "text-text-faint hover:text-text"
+                        ? "text-primary bg-primary/10 font-bold"
+                        : "text-text-muted hover:text-text"
                 }`}
                 title={bookmarked ? t('post.saved') : t('post.save')}
                 aria-label={bookmarked ? t('post.saved') : t('post.save')}

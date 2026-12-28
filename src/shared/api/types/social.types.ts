@@ -30,7 +30,8 @@ export interface DirectMessageDto {
     senderId: string;
     recipientId: string;
     content: string;
-    messageType?: "text" | "squad_invite";
+    messageType?: "text" | "image" | "squad_invite";
+    imageUrl?: string | null;
     squadId?: string | null;
     squadInvite?: SquadInviteSummaryDto | null;
     readAt?: string | null;

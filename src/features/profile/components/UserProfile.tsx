@@ -37,7 +37,6 @@ import { FriendsTab } from "./tabs/FriendsTab";
 import { AchievementsTab } from "./tabs/AchievementsTab";
 import { GuestbookTab } from "./tabs/GuestbookTab";
 import { BadgeSelectorModal } from "./BadgeSelectorModal";
-import { CredibilityProgressCard } from "./CredibilityProgressCard";
 import { CredibilityLedgerModal } from "./CredibilityLedgerModal";
 import { ShareProfileModal } from "./passport/ShareProfileModal";
 import {
@@ -629,15 +628,14 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         : otherUserProfileData?.id || remoteProfile?.id;
     const profileUserId = isUuid(resolvedProfileUserId) ? resolvedProfileUserId : undefined;
 
-    const { data: myCredibilityData, isLoading: isMyCredibilityLoading } = useMyCredibilityQuery({
+    const { data: myCredibilityData } = useMyCredibilityQuery({
         enabled: isOwnProfile && isLoggedIn,
     });
-    const { data: otherCredibilityData, isLoading: isOtherCredibilityLoading } = useUserCredibilityQuery(
+    const { data: otherCredibilityData } = useUserCredibilityQuery(
         profileUserId,
         { enabled: !isOwnProfile && Boolean(profileUserId) }
     );
     const activeCredibilityData = isOwnProfile ? myCredibilityData : otherCredibilityData;
-    const isCredibilityLoading = isOwnProfile ? isMyCredibilityLoading : isOtherCredibilityLoading;
 
     const { data: userBadgesData, isLoading: isUserBadgesLoading } = useUserBadgesQuery(profileUserId, {
         enabled: FEATURE_FLAGS.profileBadges && Boolean(profileUserId),
@@ -1005,6 +1003,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 }
                 dttBalance={activeCredibilityData?.dttBalance ?? identity.dttBalance}
                 rankLevel={activeCredibilityData?.currentRank?.rank ?? identity.currentRank}
+                onOpenCredibilityLedger={isOwnProfile ? () => setIsLedgerModalOpen(true) : undefined}
                 pinnedBadges={FEATURE_FLAGS.profileBadges ? heroPinnedBadges : undefined}
                 onOpenBadgeSelector={
                     FEATURE_FLAGS.profileBadges && isOwnProfile && profileUserId
@@ -1017,29 +1016,20 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
             {/* 2-Column Gamer Dossier Body */}
             <div className="flex flex-col lg:flex-row items-start gap-5 w-full">
                 {/* Left Sticky Identity Rail */}
-                <div className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-3">
-                    <CredibilityProgressCard
-                        credibility={activeCredibilityData}
-                        isOwnProfile={isOwnProfile}
-                        isLoading={isCredibilityLoading}
-                        onOpenLedger={isOwnProfile ? () => setIsLedgerModalOpen(true) : undefined}
-                        t={t}
-                    />
-                    <ProfileIdentityRail
-                        identity={identity}
-                        gearData={gearData}
-                        isOwnProfile={isOwnProfile}
-                        isCustomizeMode={isCustomizeMode}
-                        enableRichBio={FEATURE_FLAGS.profileRichBio}
-                        enableGear={FEATURE_FLAGS.profileGear}
-                        hiddenSections={hiddenSections}
-                        onToggleHideSection={handleToggleHideSection}
-                        onGearChange={handleGearChange}
-                        onGearRemove={handleGearRemove}
-                        onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
-                        t={t}
-                    />
-                </div>
+                <ProfileIdentityRail
+                    identity={identity}
+                    gearData={gearData}
+                    isOwnProfile={isOwnProfile}
+                    isCustomizeMode={isCustomizeMode}
+                    enableRichBio={FEATURE_FLAGS.profileRichBio}
+                    enableGear={FEATURE_FLAGS.profileGear}
+                    hiddenSections={hiddenSections}
+                    onToggleHideSection={handleToggleHideSection}
+                    onGearChange={handleGearChange}
+                    onGearRemove={handleGearRemove}
+                    onIdentityChange={(next) => setIdentity((prev: ProfileIdentity) => ({ ...prev, ...next }))}
+                    t={t}
+                />
 
                 {/* Right Content Stage */}
                 <div className="flex-1 min-w-0 w-full flex flex-col gap-4">

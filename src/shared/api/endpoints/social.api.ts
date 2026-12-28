@@ -124,14 +124,23 @@ export const messagesApi = {
             { method: "GET", params: sanitizePaginationParams(params, 50) }
         ),
 
-    sendMessage: (conversationId: string, content: string, squadId?: string) =>
-        apiRequest<DirectMessageDto>(
+    sendMessage: (
+        conversationId: string,
+        content: string,
+        options?: string | { squadId?: string; imageUrl?: string }
+    ) => {
+        const opts = typeof options === "string" ? { squadId: options } : options;
+        const body: { content: string; squadId?: string; imageUrl?: string } = { content };
+        if (opts?.squadId) body.squadId = opts.squadId;
+        if (opts?.imageUrl) body.imageUrl = opts.imageUrl;
+        return apiRequest<DirectMessageDto>(
             `/messages/conversations/${encodeURIComponent(conversationId)}/messages`,
             {
                 method: "POST",
-                body: squadId ? { content, squadId } : { content },
+                body,
             }
-        ),
+        );
+    },
 
     markAsRead: (conversationId: string) =>
         apiRequest<{ success: boolean }>(

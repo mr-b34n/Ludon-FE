@@ -1,9 +1,10 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { Warning, ArrowClockwise, House, Compass } from "@phosphor-icons/react";
 import { AppIcon } from "./Icon";
 import { ENABLE_LANGUAGE_SWITCH } from "@/shared/store/useThemeStore";
 import { translate } from "@/shared/hooks/useTranslate";
 import { useSeo } from "@/shared/hooks/useSeo";
+import { captureFrontendException } from "@/shared/lib/sentry";
 
 interface GlobalErrorBoundaryProps {
     children: ReactNode;
@@ -37,6 +38,10 @@ export class GlobalErrorBoundary extends Component<GlobalErrorBoundaryProps, Glo
 
     componentDidCatch(error: Error, info: ErrorInfo): void {
         console.error("[GlobalErrorBoundary] Uncaught render error:", error, info.componentStack);
+        captureFrontendException(error, {
+            componentStack: info.componentStack,
+            boundary: "GlobalErrorBoundary",
+        });
     }
 
     private handleReset = () => {
@@ -119,6 +124,12 @@ function ErrorFallbackView({ error, onRetry }: ErrorFallbackViewProps) {
 }
 
 export function RouteErrorFallback({ error, reset }: { error: unknown; reset?: () => void }) {
+    useEffect(() => {
+        if (error) {
+            captureFrontendException(error, { boundary: "RouteErrorFallback" });
+        }
+    }, [error]);
+
     return <ErrorFallbackView error={error} onRetry={reset} />;
 }
 

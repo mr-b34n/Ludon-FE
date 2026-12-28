@@ -5,7 +5,7 @@ export const FEATURE_FLAGS = {
   directMessages: true,
   gameHub: true,
   // Secondary / showcase features (disabled via flags, preserved intact in codebase)
-  profileBadges: true,
+  profileBadges: false,
   profileGuestbook: true,
   profileGear: true,
   profileRichBio: true,

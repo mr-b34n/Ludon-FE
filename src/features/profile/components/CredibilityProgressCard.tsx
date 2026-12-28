@@ -1,4 +1,7 @@
+import { useState } from "react";
 import {
+    CaretDown,
+    CaretUp,
     CheckCircle,
     ClockCounterClockwise,
     Info,
@@ -29,10 +32,61 @@ export interface CredibilityProgressCardProps {
     className?: string;
 }
 
+interface DownvoteEligibilityItem {
+    key: string;
+    met: boolean;
+    label: string;
+}
+
+export interface CredibilityDownvoteDetailsProps {
+    items: DownvoteEligibilityItem[];
+    isFrictionExempt: boolean;
+    t: TranslateFn;
+}
+
 function isMyCredibilityResponse(
     data?: MyCredibilityResponseDto | CredibilitySummaryDto | null
 ): data is MyCredibilityResponseDto {
     return Boolean(data && "dailyQuotas" in data && "downvoteEligibility" in data);
+}
+
+export function CredibilityDownvoteDetails({
+    items,
+    isFrictionExempt,
+    t,
+}: CredibilityDownvoteDetailsProps) {
+    return (
+        <div className="pt-2 border-t border-border-subtle/50 flex flex-col gap-1.5">
+            <ul className="flex flex-col gap-1 text-xs">
+                {items.map((item) => (
+                    <li
+                        key={item.key}
+                        className="flex items-center gap-2 text-text-muted"
+                    >
+                        <AppIcon
+                            icon={item.met ? CheckCircle : XCircle}
+                            className={cn(
+                                "text-xs shrink-0",
+                                item.met ? "text-emerald-400" : "text-text-faint"
+                            )}
+                        />
+                        <span className={item.met ? "text-text" : "text-text-faint"}>
+                            {item.label}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+
+            <p className="flex items-start gap-1.5 text-[11px] text-text-faint leading-relaxed">
+                <AppIcon icon={Info} className="text-xs shrink-0 mt-0.5" />
+                <span>
+                    {isFrictionExempt
+                        ? t("profile.credibility.voting.downvoteFrictionExempt")
+                        : t("profile.credibility.voting.downvoteFrictionWarning")}
+                </span>
+            </p>
+        </div>
+    );
 }
 
 export function CredibilityProgressCard({
@@ -45,19 +99,23 @@ export function CredibilityProgressCard({
 }: CredibilityProgressCardProps) {
     const { t: hookT, language } = useTranslation();
     const t = propT || hookT;
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
     if (isLoading && !credibility) {
         return (
             <div
-                className={cn("bg-surface rounded-2xl p-5 flex flex-col gap-3", className)}
+                className={cn("bg-surface rounded-2xl p-4 flex flex-col gap-2.5", className)}
                 aria-busy="true"
             >
                 <div className="flex items-center justify-between gap-2">
                     <Skeleton className="h-4 w-28" />
                     <Skeleton className="h-6 w-24 rounded-full" />
                 </div>
-                <Skeleton className="h-7 w-32" />
-                <Skeleton className="h-2 w-full rounded-full" />
+                <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-6 w-32" />
+                    <Skeleton className="h-6 w-16 rounded-lg" />
+                </div>
+                <Skeleton className="h-1.5 w-full rounded-full" />
                 <Skeleton className="h-3.5 w-44" />
             </div>
         );
@@ -107,8 +165,50 @@ export function CredibilityProgressCard({
     const dttUnit = t("profile.credibility.dttUnit", { defaultValue: "DTT" });
     const myDetails = isOwnProfile && isMyCredibilityResponse(credibility) ? credibility : null;
 
+    const eligibilityItems: DownvoteEligibilityItem[] = myDetails
+        ? [
+              {
+                  key: "dtt",
+                  met: myDetails.downvoteEligibility.hasMinDtt,
+                  label: t("profile.credibility.voting.eligibilityMinDtt", {
+                      min: myDetails.downvoteEligibility.minDttRequired,
+                      defaultValue: `${myDetails.downvoteEligibility.minDttRequired} DTT minimum`,
+                  }),
+              },
+              {
+                  key: "age",
+                  met: myDetails.downvoteEligibility.hasMinAccountAge,
+                  label: t("profile.credibility.voting.eligibilityAccountAge", {
+                      days: myDetails.downvoteEligibility.minAccountAgeDays,
+                      defaultValue: `${myDetails.downvoteEligibility.minAccountAgeDays}+ days account age`,
+                  }),
+              },
+              {
+                  key: "email",
+                  met: myDetails.downvoteEligibility.hasVerifiedEmail,
+                  label: t("profile.credibility.voting.eligibilityVerifiedEmail", {
+                      defaultValue: "Verified email",
+                  }),
+              },
+          ]
+        : [];
+    const firstUnmet = eligibilityItems.find((item) => !item.met);
+
+    const compactSummary = myDetails
+        ? !myDetails.downvoteEligibility.eligible && firstUnmet
+            ? t("profile.credibility.voting.downvoteLockedSummary", {
+                  reason: firstUnmet.label,
+                  defaultValue: `Downvote locked · ${firstUnmet.label}`,
+              })
+            : myDetails.downvoteEligibility.isFrictionExempt
+              ? t("profile.credibility.voting.downvoteFrictionExempt")
+              : t("profile.credibility.voting.downvoteFrictionShort", {
+                    defaultValue: "Downvote: -1 DTT (Rank 7+ exempt)",
+                })
+        : null;
+
     return (
-        <div className={cn("bg-surface rounded-2xl p-5 flex flex-col gap-3.5", className)}>
+        <div className={cn("bg-surface rounded-2xl p-4 flex flex-col gap-2.5", className)}>
             {/* Header */}
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -125,25 +225,43 @@ export function CredibilityProgressCard({
                 />
             </div>
 
-            {/* Balance & Lifetime */}
-            <div className="flex items-baseline justify-between gap-2">
-                <div className="flex items-baseline gap-1.5 tabular-nums">
-                    <span className="text-2xl font-extrabold text-text tracking-tight">
+            {/* Balance + Inline Lifetime + History Button */}
+            <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline gap-1.5 min-w-0 tabular-nums">
+                    <span className="text-xl font-extrabold text-text tracking-tight">
                         {dttBalance.toLocaleString()}
                     </span>
                     <span className="text-xs font-bold text-text-muted">{dttUnit}</span>
+                    <span className="text-[11px] font-medium text-text-faint truncate">
+                        · {t("profile.credibility.lifetimeShort", {
+                            amount: lifetimeDttEarned.toLocaleString(),
+                            defaultValue: `Lifetime ${lifetimeDttEarned.toLocaleString()}`,
+                        })}
+                    </span>
                 </div>
-                <span className="text-[11px] font-medium text-text-faint tabular-nums">
-                    {t("profile.credibility.lifetimeEarned", {
-                        amount: lifetimeDttEarned.toLocaleString(),
-                    })}
-                </span>
+
+                {isOwnProfile && onOpenLedger && (
+                    <button
+                        type="button"
+                        onClick={onOpenLedger}
+                        aria-label={t("profile.credibility.ledger.title")}
+                        title={t("profile.credibility.ledger.title")}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-inner hover:bg-surface-hover text-[11px] font-bold text-text transition-colors cursor-pointer shrink-0"
+                    >
+                        <AppIcon icon={ClockCounterClockwise} className="text-xs text-primary" />
+                        <span>
+                            {t("profile.credibility.ledger.shortTitle", {
+                                defaultValue: "History",
+                            })}
+                        </span>
+                    </button>
+                )}
             </div>
 
             {/* Progress Bar to Next Rank / Master Cap */}
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1">
                 <div
-                    className="w-full h-2 rounded-full bg-surface-inner overflow-hidden"
+                    className="w-full h-1.5 rounded-full bg-surface-inner ring-1 ring-border-subtle/50 overflow-hidden"
                     role="progressbar"
                     aria-valuenow={progressPercent}
                     aria-valuemin={0}
@@ -182,126 +300,75 @@ export function CredibilityProgressCard({
                 </div>
             </div>
 
-            {/* Own Profile Quotas & Downvote Eligibility */}
+            {/* Own Profile Compact Quotas & Collapsible Downvote Eligibility */}
             {myDetails && (
-                <div className="pt-3 border-t border-border-subtle/60 flex flex-col gap-3">
-                    {/* Daily Vote Quota */}
-                    <div className="flex flex-col gap-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-text-faint">
-                            {t("profile.credibility.voting.dailyCapTitle")}
-                        </span>
-                        <div className="grid grid-cols-1 gap-1 text-xs text-text-muted tabular-nums">
-                            <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-inner">
-                                <span>
-                                    {t("profile.credibility.voting.dailyUpvotesRemaining", {
-                                        remaining: myDetails.dailyQuotas.upvotes.remaining,
-                                        limit: myDetails.dailyQuotas.upvotes.limit,
-                                    })}
-                                </span>
-                            </div>
-                            <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-inner">
-                                <span>
-                                    {t("profile.credibility.voting.dailyDownvotesRemaining", {
-                                        remaining: myDetails.dailyQuotas.downvotes.remaining,
-                                        limit: myDetails.dailyQuotas.downvotes.limit,
-                                    })}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Downvote Eligibility Breakdown */}
-                    <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-text-faint">
-                                {t("profile.credibility.voting.downvoteEligibilityTitle", {
-                                    defaultValue: "Downvote Eligibility",
+                <div className="pt-2.5 border-t border-border-subtle/60 flex flex-col gap-2">
+                    <div className="grid grid-cols-2 gap-1.5">
+                        <div className="bg-surface-inner rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1 text-xs tabular-nums">
+                            <span className="text-[11px] text-text-muted truncate">
+                                {t("profile.credibility.voting.upvotesShort", {
+                                    defaultValue: "Upvotes",
                                 })}
                             </span>
-                            <span
-                                className={cn(
-                                    "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                                    myDetails.downvoteEligibility.eligible
-                                        ? "bg-emerald-500/15 text-emerald-400"
-                                        : "bg-surface-inner text-text-faint"
-                                )}
-                            >
-                                {myDetails.downvoteEligibility.eligible
-                                    ? t("profile.credibility.voting.eligibleBadge", {
-                                          defaultValue: "Eligible",
-                                      })
-                                    : t("profile.credibility.voting.notEligibleBadge", {
-                                          defaultValue: "Locked",
-                                      })}
+                            <span className="font-bold text-text shrink-0">
+                                {myDetails.dailyQuotas.upvotes.remaining}/{myDetails.dailyQuotas.upvotes.limit}
                             </span>
                         </div>
-
-                        <ul className="flex flex-col gap-1 text-xs">
-                            {[
-                                {
-                                    key: "dtt",
-                                    met: myDetails.downvoteEligibility.hasMinDtt,
-                                    label: t("profile.credibility.voting.eligibilityMinDtt", {
-                                        min: myDetails.downvoteEligibility.minDttRequired,
-                                        defaultValue: `${myDetails.downvoteEligibility.minDttRequired} DTT minimum`,
-                                    }),
-                                },
-                                {
-                                    key: "age",
-                                    met: myDetails.downvoteEligibility.hasMinAccountAge,
-                                    label: t("profile.credibility.voting.eligibilityAccountAge", {
-                                        days: myDetails.downvoteEligibility.minAccountAgeDays,
-                                        defaultValue: `${myDetails.downvoteEligibility.minAccountAgeDays}+ days account age`,
-                                    }),
-                                },
-                                {
-                                    key: "email",
-                                    met: myDetails.downvoteEligibility.hasVerifiedEmail,
-                                    label: t("profile.credibility.voting.eligibilityVerifiedEmail", {
-                                        defaultValue: "Verified email",
-                                    }),
-                                },
-                            ].map((item) => (
-                                <li
-                                    key={item.key}
-                                    className="flex items-center gap-2 text-text-muted"
-                                >
-                                    <AppIcon
-                                        icon={item.met ? CheckCircle : XCircle}
-                                        className={cn(
-                                            "text-xs shrink-0",
-                                            item.met ? "text-emerald-400" : "text-text-faint"
-                                        )}
-                                    />
-                                    <span className={item.met ? "text-text" : "text-text-faint"}>
-                                        {item.label}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-
-                        <p className="flex items-start gap-1.5 text-[11px] text-text-faint leading-relaxed mt-0.5">
-                            <AppIcon icon={Info} className="text-xs shrink-0 mt-0.5" />
-                            <span>
-                                {myDetails.downvoteEligibility.isFrictionExempt
-                                    ? t("profile.credibility.voting.downvoteFrictionExempt")
-                                    : t("profile.credibility.voting.downvoteFrictionWarning")}
+                        <div className="bg-surface-inner rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1 text-xs tabular-nums">
+                            <span className="text-[11px] text-text-muted truncate">
+                                {t("profile.credibility.voting.downvotesShort", {
+                                    defaultValue: "Downvotes",
+                                })}
                             </span>
-                        </p>
+                            {myDetails.downvoteEligibility.eligible ? (
+                                <span className="font-bold text-text shrink-0">
+                                    {myDetails.dailyQuotas.downvotes.remaining}/{myDetails.dailyQuotas.downvotes.limit}
+                                </span>
+                            ) : (
+                                <span className="text-[11px] font-semibold text-text-faint shrink-0">
+                                    {t("profile.credibility.voting.notEligibleBadge", {
+                                        defaultValue: "Locked",
+                                    })}
+                                </span>
+                            )}
+                        </div>
                     </div>
-                </div>
-            )}
 
-            {/* Ledger CTA (Own Profile) */}
-            {isOwnProfile && onOpenLedger && (
-                <button
-                    type="button"
-                    onClick={onOpenLedger}
-                    className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-surface-inner hover:bg-surface-hover text-xs font-bold text-text transition-colors cursor-pointer"
-                >
-                    <AppIcon icon={ClockCounterClockwise} className="text-sm text-primary" />
-                    <span>{t("profile.credibility.ledger.title")}</span>
-                </button>
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-text-faint truncate">
+                            {compactSummary}
+                        </span>
+                        <button
+                            type="button"
+                            aria-expanded={isDetailsOpen}
+                            onClick={() => setIsDetailsOpen((v) => !v)}
+                            className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
+                        >
+                            <span>
+                                {isDetailsOpen
+                                    ? t("profile.credibility.voting.hideDetails", {
+                                          defaultValue: "Hide",
+                                      })
+                                    : t("profile.credibility.voting.detailsToggle", {
+                                          defaultValue: "Details",
+                                      })}
+                            </span>
+                            <AppIcon
+                                icon={isDetailsOpen ? CaretUp : CaretDown}
+                                weight="bold"
+                                className="text-[10px]"
+                            />
+                        </button>
+                    </div>
+
+                    {isDetailsOpen && (
+                        <CredibilityDownvoteDetails
+                            items={eligibilityItems}
+                            isFrictionExempt={myDetails.downvoteEligibility.isFrictionExempt}
+                            t={t}
+                        />
+                    )}
+                </div>
             )}
         </div>
     );

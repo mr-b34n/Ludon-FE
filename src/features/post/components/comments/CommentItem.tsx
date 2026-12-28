@@ -16,7 +16,9 @@ import {
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { DropdownMenu, type DropdownMenuItem, Lightbox, RankPill, Spinner, UserAvatar } from "@/shared/components/ui";
+import { DropdownMenu, type DropdownMenuItem, Lightbox, Spinner, UserAvatar } from "@/shared/components/ui";
+import { AvatarLevelRing } from "@/features/profile/components/AvatarLevelRing";
+import { CREDIBILITY_RANKS, getDttProgress, getRankByLevel } from "@/shared/constants/credibilityRanks";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { toast } from "@/shared/store/useToastStore";
 import { useAuthStore } from "@/features/auth";
@@ -86,7 +88,7 @@ export const CommentItem = ({
     );
     const replyImage = useCommentImageAttachment();
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, language } = useTranslation();
 
     const [showMenu, setShowMenu] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -354,6 +356,38 @@ export const CommentItem = ({
         setShowMenu(false);
     };
 
+    const resolvedDttBalance =
+        typeof comment.authorDttBalance === "number" && Number.isFinite(comment.authorDttBalance)
+            ? Math.max(0, Math.floor(comment.authorDttBalance))
+            : undefined;
+    const resolvedRankLevel =
+        typeof comment.authorRankLevel === "number" && Number.isFinite(comment.authorRankLevel)
+            ? comment.authorRankLevel
+            : undefined;
+    const hasRankInfo =
+        resolvedRankLevel !== undefined || resolvedDttBalance !== undefined;
+    const dttProgress = getDttProgress(resolvedDttBalance ?? 0);
+    const resolvedRankConfig =
+        resolvedRankLevel !== undefined
+            ? getRankByLevel(resolvedRankLevel)
+            : dttProgress.currentRank;
+    const isMaxRank =
+        resolvedRankConfig.rank >= CREDIBILITY_RANKS.length || !dttProgress.nextRank;
+    const ringProgressPercent =
+        resolvedDttBalance !== undefined
+            ? dttProgress.progressPercent
+            : isMaxRank
+              ? 100
+              : 0;
+    const rankTitle = t(`profile.credibility.ranks.${resolvedRankConfig.slug}`, {
+        defaultValue:
+            language === "vi" ? resolvedRankConfig.nameVi : resolvedRankConfig.nameEn,
+    });
+    const rankTooltip = `${t("profile.credibility.rankLabel", {
+        rank: resolvedRankConfig.rank,
+        defaultValue: `Rank ${resolvedRankConfig.rank}`,
+    })}: ${rankTitle}`;
+
     const avatarSize = depth === 0 ? "w-9 h-9" : depth === 1 ? "w-7 h-7" : "w-6 h-6";
     const nameSize = depth === 0 ? "text-[14px]" : depth === 1 ? "text-[13px]" : "text-[12.5px]";
     const contentSize = depth === 0 ? "text-[14px]" : depth === 1 ? "text-[13.5px]" : "text-[13px]";
@@ -365,23 +399,25 @@ export const CommentItem = ({
         ? "left-[17px]"
         : depth === 1
         ? "left-[13px]"
+        : hasRankInfo
+        ? "left-[13px]"
         : "left-[11px]";
 
     const parentTrunkTopClass = depth === 0
-        ? "top-[42px]"
+        ? (hasRankInfo ? "top-[48px]" : "top-[42px]")
         : depth === 1
-        ? "top-[34px]"
-        : "top-[30px]";
+        ? (hasRankInfo ? "top-[39px]" : "top-[34px]")
+        : (hasRankInfo ? "top-[39px]" : "top-[30px]");
 
     const parentMinHeightClass = depth === 0
-        ? "min-h-[46px]"
+        ? (hasRankInfo ? "min-h-[52px]" : "min-h-[46px]")
         : depth === 1
-        ? "min-h-[38px]"
-        : "min-h-[34px]";
+        ? (hasRankInfo ? "min-h-[43px]" : "min-h-[38px]")
+        : (hasRankInfo ? "min-h-[43px]" : "min-h-[34px]");
 
     return (
         <div className={`flex flex-col w-full animate-fade-in group ${showMenu ? "relative z-[100]" : "relative has-[.menu-dropdown]:z-[100]"}`}>
-            <div className={`relative flex flex-row items-start gap-2.5 sm:gap-3 w-full ${hasNestedBranch ? parentMinHeightClass : ""}`}>
+            <div className={`relative flex flex-row items-start gap-3 sm:gap-3.5 w-full ${hasNestedBranch ? parentMinHeightClass : ""}`}>
                 {hasNestedBranch && (
                     <span
                         aria-hidden="true"
@@ -394,12 +430,31 @@ export const CommentItem = ({
                     aria-label={comment.author}
                     className="block shrink-0 mt-0.5 cursor-pointer hover:opacity-90 transition-opacity rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 >
-                    <UserAvatar
-                        src={comment.authorAvatar}
-                        name={comment.author}
-                        className={avatarSize}
-                        textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
-                    />
+                    {hasRankInfo ? (
+                        <AvatarLevelRing
+                            size={depth === 0 ? "sm" : "xs"}
+                            containerClassName={depth === 0 ? "w-9 h-9" : undefined}
+                            rank={resolvedRankConfig.rank}
+                            rankColor={resolvedRankConfig.color}
+                            progressPercent={ringProgressPercent}
+                            isMaxRank={isMaxRank}
+                            title={rankTooltip}
+                        >
+                            <UserAvatar
+                                src={comment.authorAvatar}
+                                name={comment.author}
+                                className="w-full h-full"
+                                textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
+                            />
+                        </AvatarLevelRing>
+                    ) : (
+                        <UserAvatar
+                            src={comment.authorAvatar}
+                            name={comment.author}
+                            className={avatarSize}
+                            textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
+                        />
+                    )}
                 </button>
 
                 <div className="flex flex-col flex-1 gap-1 min-w-0">
@@ -413,15 +468,6 @@ export const CommentItem = ({
                                 >
                                     {comment.author}
                                 </button>
-                                {(typeof comment.authorRankLevel === "number" ||
-                                    typeof comment.authorDttBalance === "number") && (
-                                    <RankPill
-                                        size="sm"
-                                        rankLevel={comment.authorRankLevel}
-                                        dttBalance={comment.authorDttBalance}
-                                        t={t}
-                                    />
-                                )}
                                 <span className="text-xs text-text-faint tabular-nums">
                                     · {isPendingComment ? t("comment.sending", { defaultValue: "Sending..." }) : formatTimeAgo(comment.timeAgo, t)}
                                 </span>
