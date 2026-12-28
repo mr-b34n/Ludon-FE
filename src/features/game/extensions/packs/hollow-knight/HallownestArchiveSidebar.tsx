@@ -143,7 +143,7 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
                     </h3>
                     <span
                         aria-hidden="true"
-                        className="text-[10px] uppercase tracking-[0.18em] select-none"
+                        className="text-[11px] uppercase tracking-[0.18em] select-none"
                         style={{ color: "var(--hk-gold)" }}
                     >
                         Archive
@@ -185,7 +185,7 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
                                 <span className="text-text font-medium">{game.releaseDate}</span>
                                 {game.releaseDateComingSoon && (
                                     <span
-                                        className="text-[10px] uppercase tracking-[0.12em] font-semibold"
+                                        className="text-[11px] uppercase tracking-[0.12em] font-semibold"
                                         style={{ color: "var(--hk-gold)" }}
                                     >
                                         {t("game.soonBadge")}
@@ -195,19 +195,17 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
                         </div>
                     )}
 
-                    <div
-                        data-game-detail-row="true"
-                        className="py-2 border-b border-border/20 last:border-b-0 flex justify-between items-baseline gap-4"
-                    >
-                        <dt className="text-text-muted shrink-0">{t("game.price")}</dt>
-                        <dd className="text-text font-medium text-right">
-                            {isFree === undefined
-                                ? "—"
-                                : isFree
-                                  ? t("game.freeToPlay")
-                                  : t("game.paidFull")}
-                        </dd>
-                    </div>
+                    {isFree === true && (
+                        <div
+                            data-game-detail-row="true"
+                            className="py-2 border-b border-border/20 last:border-b-0 flex justify-between items-baseline gap-4"
+                        >
+                            <dt className="text-text-muted shrink-0">{t("game.price")}</dt>
+                            <dd className="text-text font-medium text-right">
+                                {t("game.freeToPlay")}
+                            </dd>
+                        </div>
+                    )}
 
                     {game.platforms && game.platforms.length > 0 && (
                         <div
@@ -266,7 +264,7 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
                         </h3>
                         <span
                             aria-hidden="true"
-                            className="text-[10px] uppercase tracking-[0.18em] select-none tabular-nums"
+                            className="text-[11px] uppercase tracking-[0.18em] select-none tabular-nums"
                             style={{ color: "var(--hk-gold)" }}
                         >
                             {game.categories?.length}
@@ -277,7 +275,7 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
                         {featureGroups.map((group) => (
                             <div key={group.id} data-hk-feature-group={group.id} className="flex flex-col gap-1">
                                 {showGroupLabels && (
-                                    <h4 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted/80 mb-1">
+                                    <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted mb-1">
                                         {group.label}
                                     </h4>
                                 )}

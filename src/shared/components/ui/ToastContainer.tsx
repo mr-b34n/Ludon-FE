@@ -50,7 +50,7 @@ export const ToastContainer: React.FC = () => {
                     role="alert"
                     aria-live="polite"
                     className={cn(
-                        "pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-xl backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-bottom-2",
+                        "pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-xl backdrop-blur-md transition-[opacity,transform,border-color,background-color] duration-300 animate-slide-up",
                         getToastBorderColor(item.type)
                     )}
                 >

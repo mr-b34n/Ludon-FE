@@ -16,7 +16,7 @@ import { Bell as faBell, ChatCircleDots, List as faBars, Fire as faFire, User as
 import { Sun, Moon, Monitor, Palette, ShieldWarning } from "@phosphor-icons/react";
 import { useAuthStore } from '@/features/auth';
 import { useMessagesStore } from '@/features/messages/store/useMessagesStore';
-import { useThemeStore, type ThemeMode } from '@/shared/store/useThemeStore';
+import { ENABLE_LANGUAGE_SWITCH, useThemeStore, type ThemeMode } from '@/shared/store/useThemeStore';
 import { getCurrentAuthor, useFeedNavigationStore } from "@/features/post";
 import { useReportsQuery, useUpdateUserSettingsMutation } from "@/shared/api/useQueries";
 import { extractReportList } from "@/shared/api";
@@ -35,6 +35,8 @@ export const Header = () => {
     const theme = useThemeStore((state) => state.theme);
     const themeMode = useThemeStore((state) => state.mode);
     const setThemeMode = useThemeStore((state) => state.setThemeMode);
+    const language = useThemeStore((state) => state.language);
+    const toggleLanguage = useThemeStore((state) => state.toggleLanguage);
     const updateUserSettingsMutation = useUpdateUserSettingsMutation();
     const isUnverified = Boolean(user && !user.isVerified);
     const requireVerifiedEmail = useAuthStore((state) => state.requireVerifiedEmail);
@@ -445,6 +447,17 @@ export const Header = () => {
                     </>
                 ) : (
                     <div className="flex items-center gap-1.5 shrink-0">
+                        {ENABLE_LANGUAGE_SWITCH && (
+                            <button
+                                type="button"
+                                onClick={toggleLanguage}
+                                title={language === 'en' ? 'Switch to Vietnamese (Alt+L)' : 'Switch to English (Alt+L)'}
+                                aria-label={language === 'en' ? 'Switch language to Vietnamese' : 'Switch language to English'}
+                                className="h-9 min-w-[36px] px-2 rounded-full flex items-center justify-center text-xs font-bold text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
+                                {language.toUpperCase()}
+                            </button>
+                        )}
                         <button
                             type="button"
                             onClick={() => applyThemeMode(theme === 'dark' ? 'light' : 'dark')}
@@ -459,7 +472,7 @@ export const Header = () => {
                             onClick={() => navigate({ to: "/auth" })}
                             className="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer shadow-sm shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                         >
-                            {t('authenticate.login', { defaultValue: 'Đăng nhập' })}
+                            {t('authenticate.login', { defaultValue: 'Log in' })}
                         </button>
                     </div>
                 )}

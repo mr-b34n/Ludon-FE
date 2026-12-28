@@ -73,6 +73,7 @@ export interface ResolveEffectiveProfileTabInput {
     hasExplicitTabSelection: boolean;
     isOwnProfile: boolean;
     isPassportLoading: boolean;
+    isPassportError?: boolean;
     rawTargetUserId?: string;
     passport?: { userId: string; linked: boolean } | null;
     profileBadgesEnabled: boolean;
@@ -81,13 +82,15 @@ export interface ResolveEffectiveProfileTabInput {
 
 /**
  * Resolves the tab to render, automatically falling back to `"posts"` when
- * visiting another user whose matching passport confirms Steam is unlinked.
+ * visiting another user whose matching passport confirms Steam is unlinked
+ * or whose passport lookup errored without data.
  */
 export function resolveEffectiveProfileTab({
     activeTab,
     hasExplicitTabSelection,
     isOwnProfile,
     isPassportLoading,
+    isPassportError = false,
     rawTargetUserId,
     passport,
     profileBadgesEnabled,
@@ -96,7 +99,8 @@ export function resolveEffectiveProfileTab({
     const isVisitorConfirmedUnlinked =
         !isOwnProfile &&
         !isPassportLoading &&
-        Boolean(passport && rawTargetUserId && passport.userId === rawTargetUserId && !passport.linked);
+        (Boolean(passport && rawTargetUserId && passport.userId === rawTargetUserId && !passport.linked) ||
+            (isPassportError && !passport));
 
     const shouldAutoFallbackToPosts =
         isVisitorConfirmedUnlinked && !hasExplicitTabSelection && activeTab === "games";

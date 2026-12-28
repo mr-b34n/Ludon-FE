@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useCommunitiesStore } from "@/features/community/store/useCommunitiesStore";
 import { useAuthStore } from "@/features/auth";
+import { useShortcutsStore } from "@/shared/store/useShortcutsStore";
 import { useGameStore } from "@/features/game/store/useGameStore";
 import { extractGamesList, resolveLeftBarShortcutGames } from "@/features/game/utils/gameHubHelpers";
 import { type GameData } from "@/features/game/types";
@@ -279,11 +280,11 @@ export const LeftBar = () => {
                     </button>
                 </div>
 
-                {/* 2. YOUR SHORTCUTS (LỐI TẮT CỦA BẠN - NO ICON IN HEADER) */}
+                {/* 2. YOUR SHORTCUTS */}
                 <div className="border-t border-border/80 pt-3 mt-1">
-                    <div className="px-3 pb-2">
+                    <div className="px-4 pb-2">
                         <p className="text-xs font-semibold text-text-muted">
-                            {t("common.yourShortcuts", { defaultValue: "Lối tắt của bạn" })}
+                            {t("common.yourShortcuts", { defaultValue: "Your Shortcuts" })}
                         </p>
                     </div>
 
@@ -334,10 +335,19 @@ export const LeftBar = () => {
                                     </button>
                                 )}
                             </>
-                        ) : (
-                            <div className="px-3 py-2 text-xs text-text-faint">
-                                {t("common.noCommunitiesJoined", { defaultValue: "Chưa tham gia cộng đồng nào" })}
+                        ) : isLoggedIn ? (
+                            <div className="px-4 py-2 text-xs text-text-faint">
+                                {t("common.noCommunitiesJoined", { defaultValue: "No communities joined yet" })}
                             </div>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => navigate({ to: "/community" })}
+                                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-primary hover:bg-surface-hover/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
+                                <span>{t("common.exploreCommunities", { defaultValue: "Explore communities" })}</span>
+                                <ChevronRight weight="bold" className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
                         )}
                     </div>
                 </div>
@@ -428,6 +438,14 @@ export const LeftBar = () => {
                         className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("common.cookiePolicy", { defaultValue: "Cookie Policy" })}
+                    </button>
+                    <span className="text-text-faint/60">·</span>
+                    <button
+                        type="button"
+                        onClick={() => useShortcutsStore.getState().openCheatsheet()}
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                    >
+                        {t("common.shortcuts", { defaultValue: "Shortcuts" })} (?)
                     </button>
                 </div>
                 <div className="text-[11px] text-text-faint mt-1 font-sans leading-tight">

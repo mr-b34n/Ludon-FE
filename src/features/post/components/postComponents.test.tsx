@@ -341,12 +341,12 @@ describe("Post & Comment UI Components", () => {
             </QueryClientProvider>
         );
         expect(votedHtml).toContain("<h2");
-        expect(votedHtml).toContain("text-center");
+        expect(votedHtml).toContain("text-left");
         expect(votedHtml).toContain("Best Ranked Mode?");
         expect(votedHtml).not.toContain("border-border/75 bg-surface-hover/25");
-        expect(votedHtml).toContain("mx-auto flex w-fit min-w-[50%] max-w-full");
+        expect(votedHtml).toContain("flex w-full flex-col");
         expect(votedHtml).toContain("rounded-full");
-        expect(votedHtml).not.toContain("w-4 h-4");
+        expect(votedHtml).toContain("w-4 h-4");
         expect(votedHtml).not.toContain("bg-primary/[0.14]");
         expect(votedHtml).toContain("bg-primary/[0.15]");
         expect(votedHtml).toContain("bg-surface-inner/85");

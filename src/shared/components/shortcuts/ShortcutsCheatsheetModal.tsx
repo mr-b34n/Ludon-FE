@@ -35,7 +35,7 @@ export const ShortcutsCheatsheetModal = () => {
             titleKey: "shortcuts.groups.global",
             items: [
                 {
-                    keys: [["\\"]],
+                    keys: [["?"], ["\\"]],
                     descriptionKey: "shortcuts.items.toggleCheatsheet",
                 },
                 {
@@ -55,13 +55,13 @@ export const ShortcutsCheatsheetModal = () => {
                     descriptionKey: "shortcuts.items.closeOverlay",
                 },
                 {
-                    keys: [["T"]],
+                    keys: [["Alt", "T"]],
                     descriptionKey: "shortcuts.items.toggleTheme",
                 },
                 ...(ENABLE_LANGUAGE_SWITCH
                     ? [
                         {
-                            keys: [["L"]],
+                            keys: [["Alt", "L"]],
                             descriptionKey: "shortcuts.items.toggleLanguage",
                         },
                     ]

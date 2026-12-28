@@ -220,7 +220,7 @@ export const HallownestHeroLayout = ({
                         >
                             {/* Evaluation Half */}
                             {hasEvaluation && (
-                                <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
+                                <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 sm:gap-5">
                                     {typeof game.metacriticScore === "number" && scoreMeta ? (
                                         <div className="flex items-center gap-3 min-w-0">
                                             <div className="flex items-baseline gap-1 shrink-0 tabular-nums">
@@ -232,7 +232,7 @@ export const HallownestHeroLayout = ({
                                                 </span>
                                             </div>
                                             <div className="flex flex-col min-w-0">
-                                                <span className="text-[10px] font-semibold text-text-muted uppercase tracking-[0.16em]">
+                                                <span className="text-[11px] font-semibold text-text-muted uppercase tracking-[0.16em]">
                                                     {t("game.metascore")}
                                                 </span>
                                                 <span className="text-sm font-medium text-text leading-tight mt-0.5 truncate">
@@ -244,7 +244,7 @@ export const HallownestHeroLayout = ({
 
                                     {typeof game.recommendationsCount === "number" && (
                                         <div className="flex flex-col items-start sm:items-end gap-0.5 text-xs shrink-0 tabular-nums">
-                                            <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-text-muted">
+                                            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-text-muted">
                                                 <FontAwesomeIcon icon={faThumbsUp} className="text-[11px] opacity-75" />
                                                 <span>{t("game.steamReviewsShort")}</span>
                                             </span>

@@ -17,8 +17,13 @@ export function useGlobalShortcuts() {
 
     const isBlockingModalOpen = () => (overlayManager.getTopOverlay()?.priority ?? 0) >= 90;
 
-    // 1. Cheatsheet modal: \
+    // 1. Cheatsheet modal: ? or \
     useHotkeys(["\\"], (e) => {
+        if (isBlockingModalOpen()) return;
+        e.preventDefault();
+        useShortcutsStore.getState().toggleCheatsheet();
+    });
+    useHotkeys(["?"], (e) => {
         if (isBlockingModalOpen()) return;
         e.preventDefault();
         useShortcutsStore.getState().toggleCheatsheet();
@@ -57,9 +62,10 @@ export function useGlobalShortcuts() {
         useCreatePostModalStore.getState().openCreatePost(targetCommId);
     }, { ignoreInput: true });
 
-    // 4. Toggle Dark/Light Theme: T
-    useHotkeys(["t"], () => {
+    // 4. Toggle Dark/Light Theme: Alt + T (WCAG 2.1.4 modifier required)
+    useHotkeys(["Alt", "t"], (e) => {
         if (isBlockingModalOpen()) return;
+        e.preventDefault();
         const themeStore = useThemeStore.getState();
         themeStore.toggleTheme();
         if (useAuthStore.getState().user) {
@@ -70,9 +76,10 @@ export function useGlobalShortcuts() {
         }
     });
 
-    // 5. Toggle Language: L
-    useHotkeys(["l"], () => {
+    // 5. Toggle Language: Alt + L (WCAG 2.1.4 modifier required)
+    useHotkeys(["Alt", "l"], (e) => {
         if (!ENABLE_LANGUAGE_SWITCH || isBlockingModalOpen()) return;
+        e.preventDefault();
         useThemeStore.getState().toggleLanguage();
         if (useAuthStore.getState().user) {
             void usersApi

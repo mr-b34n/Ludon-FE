@@ -53,7 +53,7 @@ const EmojiBox: React.FC<ReactionPickerProps> = ({ isOpen, onClose, onSelect }) 
                     aria-label={react.id}
                     onClick={() => onSelect(react.id, react.char)}
                     className={`relative flex items-center justify-center p-2 text-[28px] leading-none
-                        rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]
+                        rounded-full transition-[transform,opacity,background-color] duration-300 ease-out
                         origin-bottom transform-gpu
                         hover:-translate-y-1 hover:scale-[1.5]
                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70

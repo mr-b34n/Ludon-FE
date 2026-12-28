@@ -359,7 +359,7 @@ const PostComponent = ({
         >
             {/* Hover Background Layer */}
             {!isDetailView && (
-                <div className="pointer-events-none absolute inset-0 z-0 rounded-2xl bg-slate-900/[0.025] opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 dark:bg-white/[0.08]" />
+                <div className="pointer-events-none absolute inset-0 z-0 rounded-2xl bg-text/[0.025] opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 dark:bg-white/[0.08]" />
             )}
 
             <div className="relative z-10 w-full flex flex-col">

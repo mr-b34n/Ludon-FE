@@ -165,7 +165,7 @@ export const AppModal: React.FC<AppModalProps> = ({
 
     const modalContent = (
         <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-fade-in font-sans"
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md animate-fade-in font-sans overscroll-contain"
             onClick={closeOnBackdrop ? onClose : undefined}
             aria-hidden={!isOpen}
         >
@@ -176,7 +176,7 @@ export const AppModal: React.FC<AppModalProps> = ({
                 aria-labelledby={titleId}
                 tabIndex={-1}
                 className={cn(
-                    "relative w-full bg-surface rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-text animate-modal outline-none",
+                    "relative w-full bg-surface rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-text animate-zoom-in outline-none",
                     maxWidthClasses[maxWidth],
                     panelClassName
                 )}
@@ -217,7 +217,7 @@ export const AppModal: React.FC<AppModalProps> = ({
                     )}
                 </div>
 
-                <div className={cn("px-6 pb-6 pt-2 overflow-y-auto custom-scrollbar space-y-4", bodyClassName)}>
+                <div className={cn("px-6 pb-6 pt-2 overflow-y-auto overscroll-contain space-y-4", bodyClassName)}>
                     {children}
                 </div>
 

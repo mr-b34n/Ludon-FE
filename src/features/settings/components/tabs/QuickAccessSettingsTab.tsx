@@ -347,6 +347,7 @@ export function QuickAccessSettingsTab({
             {isSteamLinked && (
                 <div className="space-y-3.5">
                     <SectionHeader
+                        headingAs="h2"
                         title={t('settings.quickAccess.pinnedList', { defaultValue: 'Vị trí ghim lối tắt' })}
                         subtitle={`${tempSelectedSlugs.length}/${MAX_SLOTS}`}
                         className="flex-wrap"
@@ -461,6 +462,7 @@ export function QuickAccessSettingsTab({
             <div className="space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <SectionHeader
+                        headingAs="h2"
                         title={t('settings.quickAccess.gameLibraryTitle', { defaultValue: 'Thư viện Steam của bạn' })}
                         subtitle={t('settings.quickAccess.gameLibraryDesc', {
                             defaultValue:

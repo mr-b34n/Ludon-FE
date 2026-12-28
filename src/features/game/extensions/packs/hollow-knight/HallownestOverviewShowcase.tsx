@@ -105,83 +105,43 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                         {t("game.screenshotsGameplayTitle")}
                     </h2>
                     <span
-                        className="hidden sm:inline text-[10.5px] uppercase tracking-[0.2em] select-none"
+                        className="hidden sm:inline text-[11px] uppercase tracking-[0.2em] select-none"
                         style={{ color: "var(--hk-gold)" }}
                     >
                         Memory Fragments
                     </span>
                 </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                    {hasMultiple && (
-                        <>
-                            <button
-                                type="button"
-                                aria-label={t("game.previousImage")}
-                                title={t("game.previousImage")}
-                                onClick={handlePrevMedia}
-                                className="w-7 h-7 rounded-sm text-text-muted hover:text-primary hover:bg-surface/60 inline-flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                            >
-                                <FontAwesomeIcon weight="bold" icon={faChevronLeft} className="text-xs" />
-                            </button>
-                            <button
-                                type="button"
-                                aria-label={t("game.nextImage")}
-                                title={t("game.nextImage")}
-                                onClick={handleNextMedia}
-                                className="w-7 h-7 rounded-sm text-text-muted hover:text-primary hover:bg-surface/60 inline-flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                            >
-                                <FontAwesomeIcon weight="bold" icon={faChevronRight} className="text-xs" />
-                            </button>
-                        </>
-                    )}
-
-                    <button
-                        type="button"
-                        aria-label={t("game.viewFullSize")}
-                        title={t("game.viewFullSize")}
-                        onClick={() => setLightboxIndex(safeMediaIndex)}
-                        className="w-7 h-7 rounded-sm text-text-muted hover:text-primary hover:bg-surface/60 inline-flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                    >
-                        <FontAwesomeIcon icon={faExpand} className="text-xs" />
-                    </button>
-                </div>
             </div>
 
             {/* 2. Artwork Frame & Minimal Thumbnail Strip */}
             <div data-hk-gallery="true" className="flex flex-col gap-3">
-                <div
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t("game.viewFullSize")}
-                    onClick={() => setLightboxIndex(safeMediaIndex)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setLightboxIndex(safeMediaIndex);
-                        }
-                    }}
-                    className="w-full aspect-video rounded-md overflow-hidden bg-surface-inner/60 border border-border/35 relative group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                    {!failedUrls[activeMedia.full] ? (
-                        <img
-                            key={activeMedia.full}
-                            src={activeMedia.full}
-                            alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
-                            width={1280}
-                            height={720}
-                            decoding="async"
-                            onError={() => markUrlFailed(activeMedia.full)}
-                            className="w-full h-full object-cover animate-fade-in transition-transform duration-500 ease-out group-hover:scale-[1.01]"
-                        />
-                    ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-muted bg-surface/40">
-                            <FontAwesomeIcon icon={faImageBroken} className="text-2xl opacity-50" />
-                            <span className="text-xs">
-                                {t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
-                            </span>
-                        </div>
-                    )}
+                <div className="w-full aspect-video rounded-md overflow-hidden bg-surface-inner/60 border border-border/35 relative group">
+                    <button
+                        type="button"
+                        aria-label={t("game.viewFullSize")}
+                        onClick={() => setLightboxIndex(safeMediaIndex)}
+                        className="block w-full h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                    >
+                        {!failedUrls[activeMedia.full] ? (
+                            <img
+                                key={activeMedia.full}
+                                src={activeMedia.full}
+                                alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
+                                width={1280}
+                                height={720}
+                                decoding="async"
+                                onError={() => markUrlFailed(activeMedia.full)}
+                                className="w-full h-full object-cover animate-fade-in transition-transform duration-500 ease-out group-hover:scale-[1.01]"
+                            />
+                        ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-muted bg-surface/40">
+                                <FontAwesomeIcon icon={faImageBroken} className="text-2xl opacity-50" />
+                                <span className="text-xs">
+                                    {t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
+                                </span>
+                            </div>
+                        )}
+                    </button>
 
                     <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 pointer-events-none" />
 
@@ -198,7 +158,7 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                                 title={t("game.previousImage")}
                                 onClick={handlePrevMedia}
                                 onKeyDown={(e) => e.stopPropagation()}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 backdrop-blur-sm text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:bg-black/70 active:scale-95 cursor-pointer"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 backdrop-blur-sm text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-200 hover:bg-black/70 active:scale-95 cursor-pointer"
                             >
                                 <FontAwesomeIcon weight="bold" icon={faChevronLeft} className="text-sm" />
                             </button>
@@ -208,7 +168,7 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                                 title={t("game.nextImage")}
                                 onClick={handleNextMedia}
                                 onKeyDown={(e) => e.stopPropagation()}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 backdrop-blur-sm text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:bg-black/70 active:scale-95 cursor-pointer"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 backdrop-blur-sm text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-200 hover:bg-black/70 active:scale-95 cursor-pointer"
                             >
                                 <FontAwesomeIcon weight="bold" icon={faChevronRight} className="text-sm" />
                             </button>
@@ -220,7 +180,7 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                 {hasMultiple && (
                     <div
                         ref={thumbStripRef}
-                        className="flex gap-2.5 overflow-x-auto pt-1 pb-2 px-0.5 scroll-px-1 scrollbar-gallery snap-x"
+                        className="flex gap-2.5 overflow-x-auto pt-1 pb-2 px-1.5 scroll-px-1.5 scrollbar-gallery snap-x"
                     >
                         {screenshotItems.map((item, idx) => {
                             const isActive = safeMediaIndex === idx;

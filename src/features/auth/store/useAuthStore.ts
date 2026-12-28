@@ -221,7 +221,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                                 queryClient.setQueryData(QUERY_KEYS.myProfile, profile);
                                 userObj = {
                                     id: profile.id,
-                                    email: (profile as { email?: string }).email || tokenEmail || `${profile.username || "user"}@ludon.com`,
+                                    email: (profile as { email?: string }).email || tokenEmail || `${profile.username || "user"}@ludon.games`,
                                     username: profile.username || "Gamer",
                                     name: profile.name || profile.username || "Gamer",
                                     avatar_url: profile.avatarUrl || undefined,
@@ -245,7 +245,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                                             queryClient.setQueryData(QUERY_KEYS.myProfile, profile);
                                             userObj = {
                                                 id: profile.id,
-                                                email: (profile as { email?: string }).email || refreshedTokenEmail || `${profile.username || "user"}@ludon.com`,
+                                                email: (profile as { email?: string }).email || refreshedTokenEmail || `${profile.username || "user"}@ludon.games`,
                                                 username: profile.username || "Gamer",
                                                 name: profile.name || profile.username || "Gamer",
                                                 avatar_url: profile.avatarUrl || undefined,

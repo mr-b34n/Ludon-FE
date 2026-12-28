@@ -220,7 +220,7 @@ export const CommunityHubRightRail = ({
                 <SectionHeader
                     title={t("hub.rightRailRules")}
                     action={
-                        <span className="text-[10px] font-mono text-text-faint font-semibold">
+                        <span className="text-[11px] font-mono text-text-faint font-semibold">
                             {formattedRules.length} {t("hub.rulesCountUnit")}
                         </span>
                     }
@@ -233,34 +233,38 @@ export const CommunityHubRightRail = ({
 
                         return (
                             <div key={rule.num} className="flex flex-col gap-1 text-xs">
-                                <div
-                                    className={`flex items-start justify-between gap-2 p-1 -mx-1 rounded transition-colors ${
-                                        hasDetail ? "cursor-pointer hover:bg-surface-hover/50" : ""
-                                    }`}
-                                    onClick={hasDetail ? () => toggleRuleDetail(rule.num) : undefined}
-                                >
-                                    <div className="flex items-start gap-2 min-w-0">
-                                        <span className="text-[10px] font-mono font-black text-primary/80 shrink-0 pt-0.5">
+                                {hasDetail ? (
+                                    <button
+                                        type="button"
+                                        aria-expanded={isDetailOpen}
+                                        onClick={() => toggleRuleDetail(rule.num)}
+                                        className="w-full text-left flex items-start justify-between gap-2 p-1 -mx-1 rounded transition-colors cursor-pointer hover:bg-surface-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    >
+                                        <span className="flex items-start gap-2 min-w-0">
+                                            <span className="text-[11px] font-mono font-black text-primary/80 shrink-0 pt-0.5">
+                                                {rule.num}
+                                            </span>
+                                            <span className="font-semibold text-text text-[11px] leading-tight">
+                                                {rule.title || rule.text}
+                                            </span>
+                                        </span>
+                                        <span
+                                            aria-hidden="true"
+                                            className="w-4 h-4 flex items-center justify-center text-text-faint transition-colors shrink-0 mt-0.5"
+                                        >
+                                            <FontAwesomeIcon weight="bold" icon={isDetailOpen ? faChevronUp : faChevronDown} className="text-[10px]" />
+                                        </span>
+                                    </button>
+                                ) : (
+                                    <div className="flex items-start gap-2 p-1 -mx-1 min-w-0">
+                                        <span className="text-[11px] font-mono font-black text-primary/80 shrink-0 pt-0.5">
                                             {rule.num}
                                         </span>
                                         <span className="font-semibold text-text text-[11px] leading-tight">
                                             {rule.title || rule.text}
                                         </span>
                                     </div>
-                                    {hasDetail && (
-                                        <button
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                toggleRuleDetail(rule.num);
-                                            }}
-                                            className="w-4 h-4 flex items-center justify-center text-text-faint hover:text-primary transition-colors cursor-pointer shrink-0 mt-0.5"
-                                            title={isDetailOpen ? t("hub.collapseDetail") : t("hub.expandDetail")}
-                                        >
-                                            <FontAwesomeIcon weight="bold" icon={isDetailOpen ? faChevronUp : faChevronDown} className="text-[9px]" />
-                                        </button>
-                                    )}
-                                </div>
+                                )}
 
                                 {hasDetail && isDetailOpen && (
                                     <div className="pl-5 pr-1 text-text-muted text-[11px] leading-snug animate-fade-in pb-1">

@@ -256,6 +256,7 @@ export function FeedbackSettingsTab({
             {(isLoadingMyFeedbacks || feedbackHistoryError || myFeedbacks.length > 0) && (
                 <div className="pt-6 border-t border-border/50 max-w-2xl space-y-3">
                     <SectionHeader
+                        headingAs="h2"
                         title={`${t('settings.feedback.historyTitle', { defaultValue: 'Phản hồi đã gửi của bạn' })} (${myFeedbacks.length})`}
                         action={isLoadingMyFeedbacks ? <Spinner size={14} className="text-primary" /> : undefined}
                     />

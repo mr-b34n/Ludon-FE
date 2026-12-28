@@ -491,7 +491,8 @@ describe("My Games UI Components & Store", () => {
             />
         );
 
-        expect(html.match(/w-3\.5 inline-flex justify-center shrink-0/g)).toHaveLength(5);
+        expect(html.match(/w-3\.5 inline-flex justify-center shrink-0/g)).toHaveLength(4);
+        expect(html).not.toContain(translate("game.paidFull"));
         expect(html).not.toContain("#00adef");
         expect(html).not.toContain("#fcc624");
     });

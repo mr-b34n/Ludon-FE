@@ -47,6 +47,7 @@ export function PasswordManagementCard({
             <form onSubmit={onChangePasswordSubmit} autoComplete="off" className="space-y-3.5 flex flex-col h-full justify-between">
                 <div className="space-y-3">
                     <SectionHeader
+                        headingAs="h2"
                         title={t("settings.account.changePasswordTitle", { defaultValue: "Đổi mật khẩu" })}
                     />
 

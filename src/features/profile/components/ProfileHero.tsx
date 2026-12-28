@@ -358,7 +358,7 @@ export const ProfileHero = ({
                                             maxLength={30}
                                             value={identity.name}
                                             onChange={(e) => onIdentityChange({ name: e.target.value })}
-                                            className={`h-9 px-3 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-white font-bold text-sm sm:text-base w-48 sm:w-60 focus:outline-none focus:ring-2 transition-all ${
+                                            className={`h-9 px-3 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-white font-bold text-sm sm:text-base w-48 sm:w-60 focus:outline-none focus:ring-2 transition-[background-color,color,border-color,box-shadow,transform] ${
                                                 displayNameErrorMessage
                                                     ? "ring-accent-400 focus:ring-accent-500"
                                                     : "ring-white/25 focus:ring-primary"
@@ -377,7 +377,7 @@ export const ProfileHero = ({
                                                         if (clean) onIdentityChange({ username: `@${clean}` });
                                                     }
                                                 }}
-                                                className={`h-9 px-3 pr-8 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-xs sm:text-sm text-white/90 font-medium w-36 sm:w-48 focus:outline-none transition-all ${
+                                                className={`h-9 px-3 pr-8 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-xs sm:text-sm text-white/90 font-medium w-36 sm:w-48 focus:outline-none transition-[background-color,color,border-color,box-shadow,transform] ${
                                                     emptyUsernameError || usernameCheck.status === "taken"
                                                         ? "ring-accent-400 focus:ring-accent-500"
                                                         : usernameCheck.status === "available"
@@ -552,7 +552,7 @@ export const ProfileHero = ({
                                             if (onDiscardEdit) onDiscardEdit();
                                             else if (onToggleCustomizeMode) onToggleCustomizeMode();
                                         }}
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/55 hover:bg-black/75 disabled:opacity-50 text-white/90 text-xs font-semibold backdrop-blur-md transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/55 hover:bg-black/75 disabled:opacity-50 text-white/90 text-xs font-semibold backdrop-blur-md transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <X weight="bold" className="size-3.5" />
                                         <span>{t("profile.cancel", { defaultValue: "Hủy" })}</span>
@@ -565,7 +565,7 @@ export const ProfileHero = ({
                                             if (onSaveEdit) onSaveEdit();
                                             else if (onToggleCustomizeMode) onToggleCustomizeMode();
                                         }}
-                                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                         title={
                                             displayNameErrorMessage ||
                                             emptyUsernameError ||
@@ -589,13 +589,13 @@ export const ProfileHero = ({
                                             if (onStartEditMode) onStartEditMode();
                                             else if (onToggleCustomizeMode) onToggleCustomizeMode();
                                         }}
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <PencilSimple className="size-3.5" />
                                         <span>{t("profile.editProfile", { defaultValue: "Chỉnh sửa hồ sơ" })}</span>
                                     </button>
                                     <label
-                                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-all cursor-pointer select-none active:scale-95"
+                                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer select-none active:scale-95"
                                         title={t("profile.editCoverPhoto", { defaultValue: "Đổi ảnh bìa" })}
                                     >
                                         <Camera className="size-3.5 text-white/90" />
@@ -620,7 +620,7 @@ export const ProfileHero = ({
                                 onClick={() =>
                                     handleProtectedAction(t("profile.unblock", { defaultValue: "bỏ chặn" }), onUnblock)
                                 }
-                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent-500/25 text-accent-400 hover:bg-accent-500/35 disabled:opacity-50 text-xs font-bold backdrop-blur-md transition-all cursor-pointer"
+                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent-500/25 text-accent-400 hover:bg-accent-500/35 disabled:opacity-50 text-xs font-bold backdrop-blur-md transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer"
                             >
                                 {isFriendActionLoading ? <Spinner size={14} /> : <Ban className="size-3.5" />}
                                 <span>{t("profile.unblock")}</span>
@@ -634,7 +634,7 @@ export const ProfileHero = ({
                                             onMessage?.();
                                         })
                                     }
-                                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white backdrop-blur-md text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white backdrop-blur-md text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                 >
                                     <MessageSquare className="size-3.5 text-primary" />
                                     <span>{t("profile.message", { defaultValue: "Nhắn tin" })}</span>
@@ -658,7 +658,7 @@ export const ProfileHero = ({
                                                 setShowFriendMenu((v) => !v);
                                             })
                                         }
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500/25 text-success-400 hover:bg-success-500/35 backdrop-blur-md text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500/25 text-success-400 hover:bg-success-500/35 backdrop-blur-md text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <UserCheck className="size-3.5" />
                                         <span>{t("profile.friendAdded", { defaultValue: "Bạn bè" })}</span>
@@ -673,7 +673,7 @@ export const ProfileHero = ({
                                                     onAcceptRequest?.()
                                                 )
                                             }
-                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500 hover:bg-success-400 text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500 hover:bg-success-400 text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                         >
                                             <UserCheck className="size-3.5" />
                                             <span>{t("profile.accept", { defaultValue: "Chấp nhận" })}</span>
@@ -686,7 +686,7 @@ export const ProfileHero = ({
                                                         onDeclineRequest()
                                                     )
                                                 }
-                                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white/90 backdrop-blur-md text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white/90 backdrop-blur-md text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                             >
                                                 <X weight="bold" className="size-3.5" />
                                                 <span>{t("profile.decline", { defaultValue: "Từ chối" })}</span>
@@ -701,7 +701,7 @@ export const ProfileHero = ({
                                                 onCancelRequest?.()
                                             )
                                         }
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/25 hover:bg-gold-500/35 text-gold-400 backdrop-blur-md text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/25 hover:bg-gold-500/35 text-gold-400 backdrop-blur-md text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                         title={t("profile.cancelFriendRequest", { defaultValue: "Nhấn để hủy lời mời" })}
                                     >
                                         <Clock className="size-3.5" />
@@ -713,7 +713,7 @@ export const ProfileHero = ({
                                         onClick={() =>
                                             handleProtectedAction(t("profile.addFriend", { defaultValue: "kết bạn" }), onAddFriend)
                                         }
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <UserPlus className="size-3.5" />
                                         <span>{t("profile.addFriend", { defaultValue: "Kết bạn" })}</span>
@@ -796,7 +796,7 @@ export const ProfileHero = ({
                                 onClick={onOpenShareModal}
                                 title={t("profile.shareProfile", { defaultValue: "Share Profile" })}
                                 aria-label={t("profile.shareProfile", { defaultValue: "Share Profile" })}
-                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                             >
                                 <ShareNetwork className="size-3.5 text-white/90" />
                                 <span className="hidden sm:inline">

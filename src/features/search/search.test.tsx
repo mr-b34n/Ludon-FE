@@ -173,7 +173,8 @@ describe("Search feature regression fixes", () => {
         expect(html).toContain(`aria-label="${translate("community.join")}"`);
         expect(html).toContain(translate("search.memberSingular", { count: "1" }));
         expect(html).toContain(translate("search.members", { count: "89" }));
-        expect(html).toContain('role="button"');
+        expect(html).not.toContain('role="button"');
+        expect(html).toContain('<button type="button" class="flex items-center gap-3 min-w-0 flex-1 text-left');
     });
 
     it("disables Next and avoids bogus range summary when currentPage exceeds totalPages", () => {

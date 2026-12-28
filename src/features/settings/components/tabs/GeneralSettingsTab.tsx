@@ -53,8 +53,8 @@ export function GeneralSettingsTab({
         },
         {
             id: 'dark' as const,
-            label: t('settings.general.darkMode', { defaultValue: 'Chế độ tối (Dark)' }),
-            shortDesc: t('settings.general.darkModeShortDesc', { defaultValue: 'Bảo vệ mắt, tối ưu ban đêm' }),
+            label: t('settings.general.darkMode', { defaultValue: 'Dark Mode' }),
+            shortDesc: t('settings.general.darkModeShortDesc', { defaultValue: 'Easy on the eyes for night play' }),
             preview: (
                 <div className="w-full h-22 rounded-xl overflow-hidden bg-[#000000] p-2.5 flex flex-col justify-between shadow-md select-none">
                     <div className="flex items-center justify-between">
@@ -73,8 +73,8 @@ export function GeneralSettingsTab({
         },
         {
             id: 'light' as const,
-            label: t('settings.general.lightMode', { defaultValue: 'Chế độ sáng (Light)' }),
-            shortDesc: t('settings.general.lightModeShortDesc', { defaultValue: 'Giao diện truyền thống ban ngày' }),
+            label: t('settings.general.lightMode', { defaultValue: 'Light Mode' }),
+            shortDesc: t('settings.general.lightModeShortDesc', { defaultValue: 'Crisp daytime appearance' }),
             preview: (
                 <div className="w-full h-22 rounded-xl overflow-hidden bg-[#F8FAFC] p-2.5 flex flex-col justify-between shadow-md select-none border border-slate-200">
                     <div className="flex items-center justify-between">
@@ -98,8 +98,9 @@ export function GeneralSettingsTab({
             {/* Theme Section */}
             <div className="space-y-3.5">
                 <SectionHeader
-                    title={t('settings.general.appearance', { defaultValue: 'Chủ đề giao diện' })}
-                    subtitle={t('settings.general.appearanceDesc', { defaultValue: 'Chọn chế độ màu sắc phù hợp với môi trường ánh sáng và thói quen của bạn.' })}
+                    headingAs="h2"
+                    title={t('settings.general.appearance', { defaultValue: 'Appearance' })}
+                    subtitle={t('settings.general.appearanceDesc', { defaultValue: 'Choose the color mode that fits your lighting and comfort.' })}
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -115,7 +116,7 @@ export function GeneralSettingsTab({
                                     if (!isSelected) onUpdateTheme(opt.id);
                                 }}
                                 className={cn(
-                                    "p-3.5 rounded-2xl text-left transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 relative select-none group",
+                                    "p-3.5 rounded-2xl text-left transition-[background-color,color,box-shadow] duration-200 cursor-pointer flex flex-col justify-between gap-3 relative select-none group",
                                     isSelected
                                         ? "bg-surface-inner ring-2 ring-primary text-text shadow-lg shadow-primary/10"
                                         : "bg-surface-inner/80 hover:bg-surface-hover text-text-muted hover:text-text shadow-sm"
@@ -141,8 +142,9 @@ export function GeneralSettingsTab({
             {ENABLE_LANGUAGE_SWITCH && (
             <div className="space-y-3.5">
                 <SectionHeader
-                    title={t('settings.general.languageLabel', { defaultValue: 'Ngôn ngữ hiển thị' })}
-                    subtitle={t('settings.general.languageDesc', { defaultValue: 'Lựa chọn ngôn ngữ sử dụng xuyên suốt toàn bộ nền tảng Ludon.' })}
+                    headingAs="h2"
+                    title={t('settings.general.languageLabel', { defaultValue: 'Display Language' })}
+                    subtitle={t('settings.general.languageDesc', { defaultValue: 'Choose the language used across Ludon.' })}
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -153,7 +155,7 @@ export function GeneralSettingsTab({
                             if (language !== 'en') onToggleLanguage();
                         }}
                         className={cn(
-                            "p-4 rounded-2xl flex items-center justify-between transition-all duration-150 cursor-pointer text-left select-none",
+                            "p-4 rounded-2xl flex items-center justify-between transition-[background-color,color,box-shadow] duration-150 cursor-pointer text-left select-none",
                             language === 'en'
                                 ? "bg-surface-inner ring-2 ring-primary text-text shadow-lg shadow-primary/10"
                                 : "bg-surface-inner/80 hover:bg-surface-hover text-text-muted hover:text-text shadow-sm"
@@ -164,7 +166,7 @@ export function GeneralSettingsTab({
                                 {t('settings.general.langEn', { defaultValue: 'English' })}
                             </div>
                             <div className="text-[11px] text-text-muted mt-0.5">
-                                {t('settings.general.langEnDesc', { defaultValue: 'English (Quốc tế)' })}
+                                {t('settings.general.langEnDesc', { defaultValue: 'English (International)' })}
                             </div>
                         </div>
 
@@ -172,7 +174,7 @@ export function GeneralSettingsTab({
                             <CheckCircle2 className="size-5 text-primary shrink-0" />
                         ) : (
                             <span className="text-[11px] font-semibold text-text-muted px-2.5 py-1 rounded-lg bg-surface hover:text-text">
-                                {t('settings.general.selectLang', { defaultValue: 'Chọn' })}
+                                {t('settings.general.selectLang', { defaultValue: 'Select' })}
                             </span>
                         )}
                     </button>

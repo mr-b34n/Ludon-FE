@@ -162,6 +162,13 @@ describe("profileHelpers", () => {
                     activeTab: "communities",
                 })
             ).toBe("posts");
+            expect(
+                resolveEffectiveProfileTab({
+                    ...base,
+                    passport: null,
+                    isPassportError: true,
+                })
+            ).toBe("posts");
         });
     });
 

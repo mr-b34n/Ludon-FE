@@ -70,6 +70,7 @@ export function PrivacySettingsTab({
             {/* Profile Visibility Cards */}
             <div className="space-y-3.5">
                 <SectionHeader
+                    headingAs="h2"
                     title={t('settings.privacy.profileVisibility', { defaultValue: 'Quyền xem Hồ sơ cá nhân' })}
                     subtitle={t('settings.privacy.profileVisibilityDesc', { defaultValue: 'Ai có quyền truy cập trang thông tin cá nhân của bạn' })}
                 />
@@ -187,6 +188,7 @@ export function PrivacySettingsTab({
             {/* Blocked Users Section - Seamlessly integrated at the footer of Privacy */}
             <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
                 <SectionHeader
+                    headingAs="h2"
                     icon={<UserX className="size-4 text-primary" />}
                     title={t('settings.blocked.title', { defaultValue: 'Danh sách người dùng đã chặn' })}
                     action={

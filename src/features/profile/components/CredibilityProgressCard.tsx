@@ -269,7 +269,7 @@ export function CredibilityProgressCard({
                     aria-label={t("profile.credibility.progress.progressLabel")}
                 >
                     <div
-                        className="h-full rounded-full transition-all duration-300"
+                        className="h-full rounded-full transition-[width] duration-300"
                         style={{
                             width: `${progressPercent}%`,
                             backgroundColor: rankConfig.color,

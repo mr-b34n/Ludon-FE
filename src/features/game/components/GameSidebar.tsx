@@ -110,18 +110,20 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
                         </div>
                     )}
 
-                    {/* Price */}
-                    <div data-game-detail-row="true" className="flex justify-between items-baseline gap-3">
-                        <span className="text-text-muted flex items-center gap-2 shrink-0">
-                            <span className="w-3.5 inline-flex justify-center shrink-0">
-                                <FontAwesomeIcon icon={faTag} className="text-[11px] text-text-muted/60" />
+                    {/* Price (only show when confirmed free; omit meaningless "Paid" label) */}
+                    {isFree === true && (
+                        <div data-game-detail-row="true" className="flex justify-between items-baseline gap-3">
+                            <span className="text-text-muted flex items-center gap-2 shrink-0">
+                                <span className="w-3.5 inline-flex justify-center shrink-0">
+                                    <FontAwesomeIcon icon={faTag} className="text-[11px] text-text-muted/60" />
+                                </span>
+                                <span>{t("game.price")}</span>
                             </span>
-                            <span>{t("game.price")}</span>
-                        </span>
-                        <span className="text-text font-medium text-right">
-                            {isFree === undefined ? "—" : isFree ? t("game.freeToPlay") : t("game.paidFull")}
-                        </span>
-                    </div>
+                            <span className="text-text font-medium text-right">
+                                {t("game.freeToPlay")}
+                            </span>
+                        </div>
+                    )}
 
                     {/* Supported Platforms */}
                     {game.platforms && game.platforms.length > 0 && (

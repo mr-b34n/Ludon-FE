@@ -18,12 +18,12 @@ interface GameCardProps {
 }
 
 const FALLBACK_GRADIENTS = [
-    "from-sky-100/90 via-slate-50 to-slate-100 dark:from-sky-950/90 dark:via-slate-900 dark:to-slate-950",
-    "from-indigo-100/90 via-slate-50 to-slate-100 dark:from-indigo-950/90 dark:via-slate-900 dark:to-slate-950",
-    "from-cyan-100/90 via-slate-50 to-slate-100 dark:from-cyan-950/90 dark:via-slate-900 dark:to-slate-950",
-    "from-emerald-100/85 via-slate-50 to-slate-100 dark:from-emerald-950/85 dark:via-slate-900 dark:to-slate-950",
-    "from-violet-100/85 via-slate-50 to-slate-100 dark:from-violet-950/85 dark:via-slate-900 dark:to-slate-950",
-    "from-amber-100/85 via-slate-50 to-slate-100 dark:from-amber-950/85 dark:via-slate-900 dark:to-slate-950",
+    "from-primary/15 via-surface-inner to-surface dark:from-primary/20 dark:via-surface-inner dark:to-surface",
+    "from-indigo-500/15 via-surface-inner to-surface dark:from-indigo-950/80 dark:via-surface-inner dark:to-surface",
+    "from-cyan-500/15 via-surface-inner to-surface dark:from-cyan-950/80 dark:via-surface-inner dark:to-surface",
+    "from-emerald-500/15 via-surface-inner to-surface dark:from-emerald-950/75 dark:via-surface-inner dark:to-surface",
+    "from-violet-500/15 via-surface-inner to-surface dark:from-violet-950/75 dark:via-surface-inner dark:to-surface",
+    "from-amber-500/15 via-surface-inner to-surface dark:from-amber-950/75 dark:via-surface-inner dark:to-surface",
 ] as const;
 
 function getGameFallbackGradient(name: string): string {
@@ -97,8 +97,8 @@ export const GameCard: React.FC<GameCardProps> = ({
                     />
                 ) : (
                     <div className={cn("w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center bg-gradient-to-br border border-border/40 dark:border-transparent", fallbackGradient)}>
-                        <Gamepad2 className="w-6 h-6 text-slate-400 dark:text-white/35 shrink-0" aria-hidden="true" />
-                        <span className="text-xs font-semibold text-slate-700 dark:text-white/80 line-clamp-2 leading-snug">
+                        <Gamepad2 className="w-6 h-6 text-text-faint shrink-0" aria-hidden="true" />
+                        <span className="text-xs font-semibold text-text/85 line-clamp-2 leading-snug">
                             {game.name}
                         </span>
                     </div>
@@ -108,7 +108,7 @@ export const GameCard: React.FC<GameCardProps> = ({
                 <div
                     className={cn(
                         "absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t to-transparent pointer-events-none",
-                        artworkUrl && !imageError ? "from-black/60" : "from-slate-900/10 dark:from-black/60"
+                        artworkUrl && !imageError ? "from-black/60" : "from-black/10 dark:from-black/50"
                     )}
                 />
 
@@ -136,12 +136,12 @@ export const GameCard: React.FC<GameCardProps> = ({
             <div className="pt-2.5 px-0.5 flex flex-col justify-between flex-1 gap-2">
                 <div className="flex flex-col min-w-0 gap-0.5">
                     {/* Title first for crisp scannability */}
-                    <h3
+                    <h2
                         className="text-sm sm:text-[15px] font-bold text-text group-hover:text-primary transition-colors line-clamp-1 leading-snug"
                         title={game.name}
                     >
                         {game.name}
-                    </h3>
+                    </h2>
 
                     {/* Real Developer & Year (only rendered when data exists) */}
                     {hasMetaLine && (

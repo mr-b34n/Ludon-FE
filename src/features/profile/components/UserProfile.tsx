@@ -809,6 +809,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         hasExplicitTabSelection,
         isOwnProfile,
         isPassportLoading,
+        isPassportError,
         rawTargetUserId,
         passport: profilePassport,
         profileBadgesEnabled: FEATURE_FLAGS.profileBadges,
@@ -1025,6 +1026,8 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     enableRichBio={FEATURE_FLAGS.profileRichBio}
                     enableGear={FEATURE_FLAGS.profileGear}
                     hiddenSections={hiddenSections}
+                    credibility={activeCredibilityData}
+                    onOpenCredibilityLedger={isOwnProfile ? () => setIsLedgerModalOpen(true) : undefined}
                     onToggleHideSection={handleToggleHideSection}
                     onGearChange={handleGearChange}
                     onGearRemove={handleGearRemove}

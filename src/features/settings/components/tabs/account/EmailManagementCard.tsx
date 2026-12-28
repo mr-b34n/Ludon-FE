@@ -86,6 +86,7 @@ export function EmailManagementCard({
         <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner flex flex-col justify-between space-y-4 shadow-sm">
             <div className="space-y-3.5">
                 <SectionHeader
+                    headingAs="h2"
                     title={t("settings.account.emailCardTitle", { defaultValue: "Email tài khoản" })}
                 />
 
@@ -178,6 +179,7 @@ export function EmailManagementCard({
 
             <div className="pt-3 border-t border-border/50 space-y-3">
                 <SectionHeader
+                    headingAs="h2"
                     title={t("settings.account.changeEmailTitle", { defaultValue: "Đổi địa chỉ Email" })}
                 />
 

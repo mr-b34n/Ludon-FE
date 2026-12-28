@@ -5,6 +5,11 @@ import type { TranslateFn } from "@/shared/hooks/useTranslate";
 import { BioEditor, BioRenderer, isBioEmpty, parseBio } from "../bio";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
 import { BattlestationLoadoutCard } from "./BattlestationLoadoutCard";
+import { CredibilityProgressCard } from "./CredibilityProgressCard";
+import type {
+    CredibilitySummaryDto,
+    MyCredibilityResponseDto,
+} from "@/shared/api/types/credibility.types";
 
 function extractPlainBioText(rawBio?: string | null): string {
     if (!rawBio || typeof rawBio !== "string") return "";
@@ -23,6 +28,8 @@ interface ProfileIdentityRailProps {
     enableRichBio?: boolean;
     enableGear?: boolean;
     hiddenSections: Record<string, boolean>;
+    credibility?: MyCredibilityResponseDto | CredibilitySummaryDto | null;
+    onOpenCredibilityLedger?: () => void;
     onToggleHideSection: (sectionId: string) => void;
     onGearChange: (key: string, value: string) => void;
     onGearRemove: (key: string) => void;
@@ -38,6 +45,8 @@ export const ProfileIdentityRail = ({
     enableRichBio = true,
     enableGear = true,
     hiddenSections,
+    credibility,
+    onOpenCredibilityLedger,
     onToggleHideSection,
     onGearChange,
     onGearRemove,
@@ -90,13 +99,13 @@ export const ProfileIdentityRail = ({
         <aside className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4 lg:sticky lg:top-3">
             {/* Bio Card */}
             {showBio && (
-                <div className={`bg-surface rounded-2xl p-5 flex flex-col gap-3 transition-all ${cardHiddenClass("playerIdentity")}`}>
+                <div className={`bg-surface rounded-2xl p-5 flex flex-col gap-3 transition-opacity ${cardHiddenClass("playerIdentity")}`}>
                     {isCustomizeMode && (
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                                 <AppIcon icon={User} className="text-primary text-sm" />
                                 <h2 className="text-sm font-bold text-text">
-                                    {t("profile.playerIdentityTitle", { defaultValue: "Giới thiệu" })}
+                                    {t("profile.playerIdentityTitle", { defaultValue: "About" })}
                                 </h2>
                             </div>
                             {renderVisibilityToggle("playerIdentity")}
@@ -158,6 +167,16 @@ export const ProfileIdentityRail = ({
                         </p>
                     )}
                 </div>
+            )}
+
+            {/* Credibility Rank Progress */}
+            {credibility && (
+                <CredibilityProgressCard
+                    credibility={credibility}
+                    isOwnProfile={isOwnProfile}
+                    onOpenLedger={onOpenCredibilityLedger}
+                    t={t}
+                />
             )}
 
             {/* Battlestation Gear Card */}

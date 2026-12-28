@@ -631,10 +631,9 @@ body {
     background: linear-gradient(90deg, #1597ff, #35a8ff);
 }
 
-.text-ludon-gradient {
-    background: linear-gradient(90deg, #1597ff, #35a8ff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+select option {
+    background-color: var(--app-surface);
+    color: var(--app-text);
 }
 
 .border-active-glow {

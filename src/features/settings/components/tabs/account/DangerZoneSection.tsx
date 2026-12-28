@@ -38,6 +38,7 @@ export function DangerZoneSection({
         <>
             <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
                 <SectionHeader
+                    headingAs="h2"
                     tone="danger"
                     title={t("settings.danger.title", { defaultValue: "Vùng nguy hiểm" })}
                 />

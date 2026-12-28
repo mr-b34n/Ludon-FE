@@ -30,7 +30,7 @@ const STATUS_COLOR_CLASSES: Record<AvatarPresenceStatus, string> = {
     idle: "bg-amber-400",
     busy: "bg-rose-500",
     dnd: "bg-rose-500",
-    offline: "bg-slate-400",
+    offline: "bg-text-faint",
 };
 
 /**

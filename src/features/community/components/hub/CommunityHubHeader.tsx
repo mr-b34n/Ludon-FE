@@ -245,7 +245,7 @@ export const CommunityHubHeader = ({
                 {/* Left: Community Title, Badges & Meta Stats */}
                 <div className="flex flex-col min-w-0 flex-1">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-text uppercase leading-tight truncate">
+                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-normal sm:tracking-tight text-text uppercase leading-tight truncate">
                             {name}
                         </h1>
 
@@ -295,7 +295,7 @@ export const CommunityHubHeader = ({
                         <button
                             type="button"
                             onClick={() => navigate({ to: `/game/${gameSlug}` as string })}
-                            className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover text-text border border-border/80 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                            className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover text-text border border-border/80 transition-[background-color,color,border-color,box-shadow] cursor-pointer flex items-center gap-1.5 shadow-xs"
                             title={t("hub.goToGamePage", { game: gameName || "" })}
                         >
                             <FontAwesomeIcon icon={faGamepad} className="text-xs text-primary" />
@@ -309,7 +309,7 @@ export const CommunityHubHeader = ({
                                 type="button"
                                 disabled={isJoining}
                                 onClick={() => setIsJoinedMenuOpen((prev) => !prev)}
-                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover disabled:opacity-60 text-text border border-border/80 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover disabled:opacity-60 text-text border border-border/80 transition-[background-color,color,border-color,box-shadow] cursor-pointer flex items-center gap-1.5 shadow-xs"
                             >
                                 <FontAwesomeIcon icon={faCheck} className="text-xs text-emerald-400" />
                                 <span>{t("hub.communityhubheader_25")}</span>
@@ -327,7 +327,7 @@ export const CommunityHubHeader = ({
                                 onClick={() => {
                                     if (onCancelPending) setPendingConfirm("cancelPending");
                                 }}
-                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 text-amber-300 border border-amber-500/40 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 text-amber-300 border border-amber-500/40 transition-[background-color,color,border-color,box-shadow] cursor-pointer flex items-center gap-1.5 shadow-xs"
                                 title={t("hub.cancelPendingTooltip", { defaultValue: "Nhấn để hủy yêu cầu tham gia" })}
                             >
                                 <FontAwesomeIcon icon={faClock} className="text-xs" />

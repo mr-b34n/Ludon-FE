@@ -101,6 +101,7 @@ export function NotificationsSettingsTab({
             {/* Global Notification Toggle Header */}
             <div className="p-4 rounded-2xl bg-surface-inner/80 shadow-xs">
                 <SectionHeader
+                    headingAs="h2"
                     title={t('settings.notifications.title', { defaultValue: 'Cài đặt Thông báo' })}
                     subtitle={t('settings.notifications.sub', { defaultValue: 'Tùy chọn tất cả thông báo tương tác, cộng đồng và kênh gửi' })}
                     action={
@@ -131,6 +132,7 @@ export function NotificationsSettingsTab({
             {/* Direct Interactions Group */}
             <div className="space-y-3">
                 <SectionHeader
+                    headingAs="h2"
                     title={t('settings.notifications.directSection', { defaultValue: 'Tương tác trực tiếp' })}
                     subtitle={t('settings.notifications.directSectionDesc', { defaultValue: 'Thông báo khi có người tương tác với bài viết, bình luận hoặc nhắc tên bạn' })}
                 />
@@ -161,6 +163,7 @@ export function NotificationsSettingsTab({
             {/* Community Activity Group */}
             <div className="space-y-3">
                 <SectionHeader
+                    headingAs="h2"
                     title={t('settings.notifications.communitySection', { defaultValue: 'Hoạt động Cộng đồng' })}
                     subtitle={t('settings.notifications.communitySectionDesc', { defaultValue: 'Thông báo về các cập nhật và thảo luận từ các cộng đồng đã tham gia' })}
                 />
@@ -191,6 +194,7 @@ export function NotificationsSettingsTab({
             {/* Delivery Channels Group */}
             <div className="space-y-3">
                 <SectionHeader
+                    headingAs="h2"
                     title={t('settings.notifications.deliverySection', { defaultValue: 'Kênh nhận thông báo' })}
                     subtitle={t('settings.notifications.deliverySectionDesc', { defaultValue: 'Lựa chọn các kênh bạn muốn Ludon gửi thông báo đến' })}
                 />

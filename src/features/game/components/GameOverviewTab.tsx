@@ -128,14 +128,14 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
 
                 <div className="relative text-[15px] sm:text-base text-text-muted leading-relaxed">
                     {!hideShortDescription && shortDescText && (
-                        <p className="text-[15px] sm:text-base text-text/95 font-normal leading-relaxed mb-5">
+                        <p className="max-w-[68ch] text-[15px] sm:text-base text-text/95 font-normal leading-relaxed mb-5">
                             {shortDescText}
                         </p>
                     )}
 
                     <div
                         ref={descRef}
-                        className={`prose prose-invert max-w-none text-text-muted font-normal leading-relaxed break-words [&_img]:max-w-full [&_img]:h-auto [&_h2]:font-sans [&_h2]:text-text [&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:tracking-normal [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h3]:text-text [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ul]:space-y-1.5 [&_li]:my-1 [&_p]:my-3 [&_strong]:text-text [&_strong]:font-semibold [&_br]:leading-relaxed ${
+                        className={`max-w-[68ch] text-text-muted font-normal leading-relaxed break-words [&_img]:max-w-full [&_img]:h-auto [&_h2]:font-sans [&_h2]:text-text [&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:tracking-normal [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h3]:text-text [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ul]:space-y-1.5 [&_li]:my-1 [&_p]:my-3 [&_strong]:text-text [&_strong]:font-semibold [&_br]:leading-relaxed ${
                             !showFullDesc && isDescOverflowing ? "max-h-[300px] overflow-hidden" : ""
                         }`}
                         dangerouslySetInnerHTML={{
@@ -143,7 +143,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                         }}
                     />
                     {!showFullDesc && isDescOverflowing && (
-                        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+                        <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-background to-transparent pointer-events-none" />
                     )}
                 </div>
 
@@ -170,36 +170,31 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                     </h2>
 
                     {/* Image Viewport */}
-                    <div
-                        role="button"
-                        tabIndex={0}
-                        aria-label={t("game.viewFullSize")}
-                        className="w-full aspect-video bg-surface/60 rounded-xl overflow-hidden cursor-pointer relative group ring-1 ring-border/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        onClick={() => setLightboxIndex(safeMediaIndex)}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setLightboxIndex(safeMediaIndex);
-                            }
-                        }}
-                    >
-                        {!failedUrls[activeMedia.full] ? (
-                            <img
-                                key={activeMedia.full}
-                                src={activeMedia.full}
-                                alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
-                                width={1280}
-                                height={720}
-                                decoding="async"
-                                onError={() => markUrlFailed(activeMedia.full)}
-                                className="w-full h-full object-cover animate-fade-in"
-                            />
-                        ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-muted bg-surface/40">
-                                <FontAwesomeIcon icon={faImageBroken} className="text-2xl opacity-50" />
-                                <span className="text-xs">{t("game.screenshotAlt", { index: safeMediaIndex + 1 })}</span>
-                            </div>
-                        )}
+                    <div className="w-full aspect-video bg-surface/60 rounded-xl overflow-hidden relative group ring-1 ring-border/25">
+                        <button
+                            type="button"
+                            aria-label={t("game.viewFullSize")}
+                            onClick={() => setLightboxIndex(safeMediaIndex)}
+                            className="block w-full h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                        >
+                            {!failedUrls[activeMedia.full] ? (
+                                <img
+                                    key={activeMedia.full}
+                                    src={activeMedia.full}
+                                    alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
+                                    width={1280}
+                                    height={720}
+                                    decoding="async"
+                                    onError={() => markUrlFailed(activeMedia.full)}
+                                    className="w-full h-full object-cover animate-fade-in"
+                                />
+                            ) : (
+                                <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-muted bg-surface/40">
+                                    <FontAwesomeIcon icon={faImageBroken} className="text-2xl opacity-50" />
+                                    <span className="text-xs">{t("game.screenshotAlt", { index: safeMediaIndex + 1 })}</span>
+                                </div>
+                            )}
+                        </button>
 
                         {/* Subtle bottom gradient for hover controls */}
                         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 pointer-events-none" />
@@ -218,7 +213,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                     aria-label={t("game.previousImage")}
                                     onClick={handlePrevMedia}
                                     onKeyDown={(e) => e.stopPropagation()}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:bg-black/75 hover:scale-105 active:scale-95 cursor-pointer"
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-200 hover:bg-black/75 hover:scale-105 active:scale-95 cursor-pointer"
                                     title={t("game.previousImage")}
                                 >
                                     <FontAwesomeIcon weight="bold" icon={faChevronLeft} className="text-sm" />
@@ -228,7 +223,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                     aria-label={t("game.nextImage")}
                                     onClick={handleNextMedia}
                                     onKeyDown={(e) => e.stopPropagation()}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:bg-black/75 hover:scale-105 active:scale-95 cursor-pointer"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-200 hover:bg-black/75 hover:scale-105 active:scale-95 cursor-pointer"
                                     title={t("game.nextImage")}
                                 >
                                     <FontAwesomeIcon weight="bold" icon={faChevronRight} className="text-sm" />
