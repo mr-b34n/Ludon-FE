@@ -410,6 +410,7 @@ export const en_settings = {
         emptyPromptTitle: "Enter keywords to search",
         emptyPromptDesc: "You can search for games, communities, discussions, guides, or other players.",
         followers: "{count} followers",
+        memberSingular: "{count} member",
         members: "{count} members",
         inCommunity: "in",
         viewProfile: "View Profile",

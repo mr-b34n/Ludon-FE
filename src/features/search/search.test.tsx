@@ -129,7 +129,7 @@ describe("Search feature regression fixes", () => {
         expect((html.match(/<button/g) || []).length).toBe(1);
     });
 
-    it("renders SearchCommunitiesSection with accessible join button and fallback logo", () => {
+    it("renders SearchCommunitiesSection with safe Access button for joined communities and singular/plural member counts", () => {
         const html = renderToStaticMarkup(
             <SearchCommunitiesSection
                 communities={[
@@ -140,14 +140,28 @@ describe("Search feature regression fixes", () => {
                         backdrop: "",
                         category: "RPG",
                         description: "RPG fans",
-                        members: 120,
-                        onlineNow: 5,
+                        members: 1,
+                        membersCount: 1,
+                        onlineNow: 0,
                         tags: [],
                         joined: true,
                     },
+                    {
+                        id: "c-2",
+                        name: "Hollow Knight",
+                        logo: "",
+                        backdrop: "",
+                        category: "Metroidvania",
+                        description: "HK fans",
+                        members: 89,
+                        membersCount: 89,
+                        onlineNow: 2,
+                        tags: [],
+                        joined: false,
+                    },
                 ]}
                 showViewAll={false}
-                totalCommunities={1}
+                totalCommunities={2}
                 onViewAll={vi.fn()}
                 onOpenCommunity={vi.fn()}
                 onToggleJoin={vi.fn()}
@@ -155,7 +169,10 @@ describe("Search feature regression fixes", () => {
             />
         );
 
-        expect(html).toContain(`aria-label="${translate("community.joinedButton")}"`);
+        expect(html).toContain(`aria-label="${translate("community.accessButton")}"`);
+        expect(html).toContain(`aria-label="${translate("community.join")}"`);
+        expect(html).toContain(translate("search.memberSingular", { count: "1" }));
+        expect(html).toContain(translate("search.members", { count: "89" }));
         expect(html).toContain('role="button"');
     });
 

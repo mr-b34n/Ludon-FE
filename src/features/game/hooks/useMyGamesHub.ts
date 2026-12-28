@@ -36,7 +36,7 @@ export function useMyGamesHub() {
     const followedSlugs = useGameStore((s) => s.followedSlugs);
     const quickAccessSlugs = useGameStore((s) => s.quickAccessSlugs);
 
-    const [activeTab, setActiveTab] = useState<MyGamesTabType>("library");
+    const [activeTab, setActiveTab] = useState<MyGamesTabType>("discover");
     const [searchQuery, setSearchQuery] = useState("");
     const [libraryFilter, setLibraryFilter] = useState<LibraryFilterType>("all");
     const [librarySort, setLibrarySort] = useState<LibrarySortType>("hours_desc");
@@ -69,7 +69,12 @@ export function useMyGamesHub() {
         isRawLibraryLoading || (isLoggedIn && isApiEnabled() && isSteamLoading && !steamStatus);
 
     // 2. Catalog metadata for artwork/community matching & Following resolution
-    const { data: apiGamesData } = useGamesQuery({ page: 1, limit: CATALOG_QUERY_LIMIT });
+    const {
+        data: apiGamesData,
+        isLoading: isCatalogLoading,
+        isError: isCatalogError,
+        refetch: refetchCatalog,
+    } = useGamesQuery({ page: 1, limit: CATALOG_QUERY_LIMIT });
 
     const catalogGames = useMemo<GameData[]>(() => {
         return extractGamesList(apiGamesData).map((item) => mapGameDtoToGameData(item));
@@ -127,6 +132,18 @@ export function useMyGamesHub() {
         [followedSlugs, allKnownCatalogGames, libraryGames, steamGamesList]
     );
 
+    const filteredCatalogGames = useMemo(
+        () =>
+            filterCatalogGames(catalogGames.length > 0 ? catalogGames : allKnownCatalogGames, {
+                search: searchQuery,
+                filter: catalogFilter,
+                sort: catalogSort,
+                followedSlugs,
+                quickAccessSlugs,
+            }),
+        [catalogGames, allKnownCatalogGames, searchQuery, catalogFilter, catalogSort, followedSlugs, quickAccessSlugs]
+    );
+
     const filteredFollowingGames = useMemo(
         () =>
             filterCatalogGames(followingGames, {
@@ -182,6 +199,10 @@ export function useMyGamesHub() {
         isLibraryError,
         refetchLibrary,
         catalogGames: allKnownCatalogGames,
+        filteredCatalogGames,
+        isCatalogLoading,
+        isCatalogError,
+        refetchCatalog,
         filteredFollowingGames,
     };
 }

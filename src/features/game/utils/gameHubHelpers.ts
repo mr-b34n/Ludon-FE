@@ -5,7 +5,7 @@ import { buildSteamArtworkCandidates, getSteamGameIconUrl, isLowResSteamIconUrl 
 import { GAME_APPID_MAP, getGameBySlug as fallbackGetGameBySlug } from "../constants";
 import type { GameData } from "../types";
 
-export type MyGamesTabType = "library" | "following";
+export type MyGamesTabType = "discover" | "library" | "following";
 export type LibraryFilterType = "all" | "playing" | "unplayed" | "completed" | "has_community";
 export type LibrarySortType = "hours_desc" | "name_asc" | "completion_desc";
 export type CatalogFilterType = "all" | "pinned" | "followed" | "has_community";

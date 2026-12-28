@@ -64,17 +64,17 @@ const sampleLibraryEntry: LibraryGameDto = {
 };
 
 describe("My Games UI Components & Store", () => {
-    it("renders MyGamesToolbar with Library and Following tabs (without Discover or Add Game button)", () => {
+    it("renders MyGamesToolbar with Discover, Library, and Following tabs (without Add Game button)", () => {
         const withTabsHtml = renderToStaticMarkup(
             <MyGamesToolbar
-                activeTab="library"
+                activeTab="discover"
                 onTabChange={vi.fn()}
             />
         );
 
+        expect(withTabsHtml).toContain(translate("game.myGames.tabDiscover"));
         expect(withTabsHtml).toContain(translate("game.myGames.tabLibrary"));
         expect(withTabsHtml).toContain(translate("game.myGames.tabFollowing"));
-        expect(withTabsHtml).not.toContain(translate("game.myGames.tabDiscover"));
         expect(withTabsHtml).not.toContain(translate("game.myGames.addGame"));
         expect(withTabsHtml).not.toContain("<input");
         expect(withTabsHtml).not.toContain("active:scale-95");

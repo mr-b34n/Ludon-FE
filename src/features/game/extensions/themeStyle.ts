@@ -46,6 +46,7 @@ export function buildExtensionThemeStyle(
 
     const style: CssCustomPropertyMap = {
         "--app-primary": tokens.primary,
+        "--app-primary-text": tokens.primary,
         "--color-primary": tokens.primary,
         "--app-primary-hover": tokens.primaryHover,
         "--color-primary-hover": tokens.primaryHover,

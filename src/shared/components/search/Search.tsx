@@ -388,7 +388,7 @@ export const Search = ({ autoFocus = false, onCloseMobile }: SearchProps = {}) =
                                                                 {comm.name}
                                                             </span>
                                                             <span className="text-[10px] text-text-muted">
-                                                                {t("search.members", { count: formatCompactNumber(comm.members), defaultValue: `${formatCompactNumber(comm.members)} thành viên` })} • {comm.category}
+                                                                {t((comm.membersCount ?? comm.members ?? 0) === 1 ? "search.memberSingular" : "search.members", { count: formatCompactNumber(comm.membersCount ?? comm.members ?? 0) })} • {comm.category}
                                                             </span>
                                                         </div>
                                                     </button>

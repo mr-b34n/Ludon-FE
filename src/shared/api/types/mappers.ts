@@ -110,7 +110,7 @@ export function mapCommunityDtoToCommunityData(dto: CommunityDto) {
     const resolvedBackdrop = dto.backdrop || (raw.bannerUrl as string) || (raw.coverUrl as string) || (raw.banner as string) || (raw.headerImg as string) || (raw.header as string) || DEFAULT_BG;
     // Fallback avatar/logo to header image / backdrop if logo/avatar is not specified
     const resolvedLogo = dto.logo || (raw.avatarUrl as string) || (raw.avatar as string) || (raw.icon as string) || (raw.logoUrl as string) || (raw.headerImg as string) || (raw.header as string) || resolvedBackdrop || DEFAULT_GAME_LOGO;
-    const resolvedMembers = dto.membersCount ?? dto.members ?? 1;
+    const resolvedMembers = dto.membersCount ?? dto.members ?? 0;
 
     const resolvedGameSlug = dto.gameSlug || (raw.gameSlug as string) || (typeof dto.game === "object" ? dto.game?.slug : undefined);
     const resolvedGameName = dto.gameName || (raw.gameName as string) || (typeof dto.game === "object" ? dto.game?.name : typeof dto.game === "string" ? dto.game : undefined);
@@ -128,7 +128,7 @@ export function mapCommunityDtoToCommunityData(dto: CommunityDto) {
         description: dto.description || "",
         members: resolvedMembers,
         membersCount: resolvedMembers,
-        onlineNow: dto.onlineNow ?? 1,
+        onlineNow: dto.onlineNow ?? 0,
         tags: dto.tags || [],
         privacy: dto.privacy || (raw.privacy as string | undefined),
         rules: dto.rules ?? (raw.rules as CommunityDto["rules"]),

@@ -1,5 +1,5 @@
 import React from "react";
-import { Books, BookmarkSimple } from "@phosphor-icons/react";
+import { Books, BookmarkSimple, Compass } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { TabBar } from "@/shared/components/ui/TabBar";
 import type { MyGamesTabType } from "../utils/gameHubHelpers";
@@ -19,6 +19,11 @@ export const MyGamesToolbar: React.FC<MyGamesToolbarProps> = ({
     if (!showTabs || !activeTab || !onTabChange) return null;
 
     const tabs: { id: MyGamesTabType; label: string; icon: React.ReactNode }[] = [
+        {
+            id: "discover",
+            label: t("game.myGames.tabDiscover"),
+            icon: <Compass className="w-3.5 h-3.5" />,
+        },
         {
             id: "library",
             label: t("game.myGames.tabLibrary"),

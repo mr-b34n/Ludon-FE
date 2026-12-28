@@ -410,6 +410,7 @@ export const vi_settings = {
         emptyPromptTitle: "Hãy nhập từ khóa để tìm kiếm",
         emptyPromptDesc: "Bạn có thể tìm kiếm tựa game, cộng đồng thảo luận, bài viết kinh nghiệm hoặc tài khoản người dùng trên hệ thống.",
         followers: "{count} theo dõi",
+        memberSingular: "{count} thành viên",
         members: "{count} thành viên",
         inCommunity: "trong",
         viewProfile: "Xem hồ sơ",

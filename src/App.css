@@ -497,6 +497,7 @@
     --app-text-disabled: #94A3B8;
 
     --app-primary: #0B6BCB;
+    --app-primary-text: #0B6BCB;
     --app-primary-hover: #0856A6;
     --app-primary-soft: #E3F0FF;
     --app-primary-glow: rgba(11, 107, 203, 0.14);
@@ -549,7 +550,7 @@
     --app-border-subtle: #1A1F27;
     --app-border-strong: #2F3745;
     --app-border-hover: #364050;
-    --app-border-active: #1688E8;
+    --app-border-active: #4DA8FF;
     --app-divider-primary: #1F252E;
     --app-divider-secondary: #181D25;
 
@@ -558,8 +559,9 @@
     --app-text-faint: #7E8896;
     --app-text-disabled: #49515E;
 
-    --app-primary: #1688E8;
-    --app-primary-hover: #2F98F2;
+    --app-primary: #0E70D4;
+    --app-primary-text: #4DA8FF;
+    --app-primary-hover: #0B5DB3;
     --app-primary-soft: #0e2740;
     --app-primary-glow: rgba(22, 136, 232, 0.14);
     --app-primary-foreground: #ffffff;
@@ -584,15 +586,15 @@
     --color-border-subtle: #1A1F27;
     --color-border-strong: #2F3745;
     --color-border-hover: #364050;
-    --color-border-active: #1688E8;
+    --color-border-active: #4DA8FF;
     --color-divider-primary: #1F252E;
     --color-divider-secondary: #181D25;
     --color-text: #EDF0F3;
     --color-text-muted: #959EA9;
     --color-text-faint: #7E8896;
     --color-text-disabled: #49515E;
-    --color-primary: #1688E8;
-    --color-primary-hover: #2F98F2;
+    --color-primary: #0E70D4;
+    --color-primary-hover: #0B5DB3;
     --color-primary-soft: #0e2740;
     --color-primary-glow: rgba(22, 136, 232, 0.14);
     --color-primary-foreground: #ffffff;
@@ -649,6 +651,14 @@ button.bg-primary,
 a.bg-primary,
 .bg-primary {
     -webkit-font-smoothing: antialiased;
+}
+
+.dark .text-primary:not([class*="dark:text-"]) {
+    color: var(--app-primary-text, var(--color-primary));
+}
+
+.dark .hover\:text-primary:not([class*="dark:hover:text-"]):hover {
+    color: var(--app-primary-text, var(--color-primary));
 }
 
 /* ── Custom Profile Bio Typography System ──────────────── */

@@ -12,7 +12,7 @@ import { useClickOutside } from '@/shared/hooks/useClickOutside';
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { Search } from '../search/Search';
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Bell as faBell, ChatCircleDots, List as faBars, GameController as faGamepad, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark } from "@phosphor-icons/react";
+import { Bell as faBell, ChatCircleDots, List as faBars, Fire as faFire, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark } from "@phosphor-icons/react";
 import { Sun, Moon, Monitor, Palette, ShieldWarning } from "@phosphor-icons/react";
 import { useAuthStore } from '@/features/auth';
 import { useMessagesStore } from '@/features/messages/store/useMessagesStore';
@@ -230,7 +230,7 @@ export const Header = () => {
                                     text-text-muted hover:text-text hover:bg-surface-hover
                                     transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
-                                <FontAwesomeIcon icon={faGamepad} className="text-sm" />
+                                <FontAwesomeIcon icon={faFire} className="text-sm" />
                             </button>
                         )}
 
