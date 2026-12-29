@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
     ArrowClockwise,
     BookmarkSimple,
+    Compass,
     GameController as Gamepad2,
     SignIn,
 } from "@phosphor-icons/react";
@@ -12,7 +13,7 @@ import { EmptyState, ErrorState } from "@/shared/components/ui";
 import { useMyGamesHub } from "../hooks/useMyGamesHub";
 import type { GameData } from "../types";
 import { GameCard } from "./GameCard";
-import { LibraryListSkeleton } from "./GameCardSkeleton";
+import { GameGridSkeleton, LibraryListSkeleton } from "./GameCardSkeleton";
 import { LibraryGameCard } from "./LibraryGameCard";
 import { MyGamesToolbar } from "./MyGamesToolbar";
 
@@ -64,6 +65,25 @@ export const GamesHubPage: React.FC = () => {
                 onTabChange={hub.handleTabChange}
             />
 
+            {hub.activeTab === "discover" && (
+                <>
+                    {hub.isCatalogLoading && hub.filteredCatalogGames.length === 0 ? (
+                        <GameGridSkeleton count={6} />
+                    ) : hub.isCatalogError && hub.filteredCatalogGames.length === 0 ? (
+                        <ErrorState
+                            variant="default"
+                            message={t("game.myGames.loadErrorTitle")}
+                            onRetry={() => void hub.refetchCatalog()}
+                            retryLabel={t("game.myGames.retry")}
+                        />
+                    ) : hub.filteredCatalogGames.length === 0 ? (
+                        renderEmptySearch()
+                    ) : (
+                        renderCatalogCards(hub.filteredCatalogGames)
+                    )}
+                </>
+            )}
+
             {hub.activeTab === "library" && (
                 <>
                     {!hub.isLoggedIn ? (
@@ -73,14 +93,24 @@ export const GamesHubPage: React.FC = () => {
                             title={t("game.myGames.guestLibraryTitle")}
                             description={t("game.myGames.guestLibraryDesc")}
                             action={
-                                <button
-                                    type="button"
-                                    onClick={() => navigate({ to: "/auth" })}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer"
-                                >
-                                    <SignIn weight="bold" className="w-4 h-4" />
-                                    <span>{t("authenticate.login")}</span>
-                                </button>
+                                <div className="flex flex-wrap items-center justify-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate({ to: "/auth" })}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    >
+                                        <SignIn weight="bold" className="w-4 h-4" />
+                                        <span>{t("authenticate.login")}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => hub.handleTabChange("discover")}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface hover:bg-surface-hover text-text text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    >
+                                        <Compass className="w-4 h-4" />
+                                        <span>{t("game.myGames.browseCatalog")}</span>
+                                    </button>
+                                </div>
                             }
                         />
                     ) : hub.isLibraryLoading && hub.libraryGames.length === 0 ? (
@@ -127,6 +157,16 @@ export const GamesHubPage: React.FC = () => {
                             icon={<BookmarkSimple />}
                             title={t("game.myGames.emptyFollowingTitle")}
                             description={t("game.myGames.emptyFollowingDesc")}
+                            action={
+                                <button
+                                    type="button"
+                                    onClick={() => hub.handleTabChange("discover")}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface hover:bg-surface-hover text-text text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                >
+                                    <Compass className="w-4 h-4" />
+                                    <span>{t("game.myGames.browseCatalog")}</span>
+                                </button>
+                            }
                         />
                     ) : hub.filteredFollowingGames.length === 0 ? (
                         renderEmptySearch()

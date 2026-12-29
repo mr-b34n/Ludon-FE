@@ -1,0 +1,420 @@
+/* ── Hallownest — The Forgotten Kingdom (Scoped Theme) ── */
+
+[data-game-extension="hollow-knight"] {
+    /* Archival daylight defaults */
+    --hk-bg-secondary: #e8edf4;
+    --hk-soul: #1f4a6e;
+    --hk-dream: #675494;
+    --hk-gold: #665632;
+    --hk-amber: #9a6324;
+    --hk-score-high: #1e6b52;
+    --hk-score-mid: #7a5c22;
+    --hk-score-low: #8f3434;
+
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+    /* Hollow Knight Old Nail cursor (default) */
+    cursor: url("./assets/cursor-nail.png") 1 1, auto;
+    cursor: image-set(
+        url("./assets/cursor-nail.png") 1x,
+        url("./assets/cursor-nail-2x.png") 2x
+    ) 1 1, auto;
+}
+
+.dark [data-game-extension="hollow-knight"] {
+    --app-text: #e4e7ee;
+    --color-text: #e4e7ee;
+    --app-text-muted: #8995a8;
+    --color-text-muted: #8995a8;
+    --hk-bg-secondary: #111c2d;
+    --hk-soul: #a8d8e8;
+    --hk-dream: #c5b4e8;
+    --hk-gold: #b9a77a;
+    --hk-amber: #d4a36a;
+    --hk-score-high: #74c2a6;
+    --hk-score-mid: #c9b17b;
+    --hk-score-low: #d48585;
+}
+
+[data-game-extension="hollow-knight"] .cursor-default {
+    cursor: url("./assets/cursor-nail.png") 1 1, default;
+    cursor: image-set(
+        url("./assets/cursor-nail.png") 1x,
+        url("./assets/cursor-nail-2x.png") 2x
+    ) 1 1, default;
+}
+
+[data-game-extension="hollow-knight"] :is(a, button, [role="button"], .cursor-pointer):not(:disabled) {
+    /* Hollow Knight head & cloak cursor (pointer) */
+    cursor: url("./assets/cursor-knight.png") 16 14, pointer;
+    cursor: image-set(
+        url("./assets/cursor-knight.png") 1x,
+        url("./assets/cursor-knight-2x.png") 2x
+    ) 16 14, pointer;
+}
+
+[data-game-extension="hollow-knight"] :is(:disabled, .cursor-not-allowed) {
+    cursor: not-allowed;
+}
+
+/* ── Typography ── */
+
+.hk-font-display {
+    font-family: "Cinzel", Georgia, serif;
+}
+
+[data-game-extension="hollow-knight"] [data-hk-metascore="high"] {
+    color: var(--hk-score-high);
+}
+
+[data-game-extension="hollow-knight"] [data-hk-metascore="mid"] {
+    color: var(--hk-score-mid);
+}
+
+[data-game-extension="hollow-knight"] [data-hk-metascore="low"] {
+    color: var(--hk-score-low);
+}
+
+/* Serif headings strictly on Hollow Knight editorial sections (never Steam HTML h2, never Related Games) */
+[data-game-extension="hollow-knight"] #game-about-details h2[data-game-section-heading="true"],
+[data-game-extension="hollow-knight"] #game-stage-requirements h2[data-game-section-heading="true"],
+[data-game-extension="hollow-knight"] [data-game-updates-section="true"] > div:first-child h2 {
+    font-family: "Cinzel", Georgia, serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+/* Vietnamese diacritics: use Merriweather (with full vietnamese subset) instead of Cinzel latin-only */
+[data-game-extension="hollow-knight"][data-game-lang="vi"] .hk-font-display,
+[data-game-extension="hollow-knight"][data-game-lang="vi"] #game-about-details h2[data-game-section-heading="true"],
+[data-game-extension="hollow-knight"][data-game-lang="vi"] #game-stage-requirements h2[data-game-section-heading="true"],
+[data-game-extension="hollow-knight"][data-game-lang="vi"] [data-game-updates-section="true"] > div:first-child h2 {
+    font-family: "Merriweather", Georgia, serif;
+    letter-spacing: 0.02em;
+}
+
+[data-game-extension="hollow-knight"][data-game-lang="vi"] [data-game-slot="hollow-knight-title-ornament"] .hk-font-display {
+    letter-spacing: 0.14em;
+}
+
+/* ── Editorial About Section ── */
+
+[data-game-extension="hollow-knight"] #game-about-details > div:first-child {
+    border-bottom: 1px solid color-mix(in oklab, var(--color-border) 55%, transparent);
+    padding-bottom: 0.65rem;
+    margin-bottom: 1.25rem;
+}
+
+[data-game-extension="hollow-knight"] #game-about-details > div:nth-child(2) > p:first-child {
+    border-left: 2px solid color-mix(in oklab, var(--hk-gold) 45%, transparent);
+    padding-left: 1rem;
+    color: var(--color-text);
+    line-height: 1.75;
+    margin-bottom: 1.5rem;
+}
+
+[data-game-extension="hollow-knight"] #game-about-details [data-game-about-body="true"] {
+    line-height: 1.78;
+}
+
+[data-game-extension="hollow-knight"] #game-about-details [data-game-about-body="true"] img {
+    border: 1px solid color-mix(in oklab, var(--color-border) 45%, transparent);
+}
+
+/* ── Archive Sidebar Feature Notch Indicator ── */
+
+[data-game-extension="hollow-knight"] .hk-feature-notch {
+    border-color: color-mix(in oklab, var(--hk-gold) 72%, transparent);
+    background: color-mix(in oklab, var(--hk-gold) 18%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-game-feature-badge="true"]:hover .hk-feature-notch {
+    border-color: var(--hk-soul);
+    background: color-mix(in oklab, var(--hk-soul) 28%, transparent);
+}
+
+/* ── Restrained 'Open Hub' Action ── */
+
+[data-game-extension="hollow-knight"] .hk-hub-btn {
+    border: 1px solid color-mix(in oklab, var(--color-border-strong) 75%, transparent);
+    background: color-mix(in oklab, var(--hk-bg-secondary) 72%, transparent);
+}
+
+[data-game-extension="hollow-knight"] .hk-hub-btn:hover {
+    border-color: color-mix(in oklab, var(--hk-soul) 55%, transparent);
+    background: color-mix(in oklab, var(--hk-soul) 12%, var(--hk-bg-secondary));
+}
+
+/* ── Stage Rail Tooltip ── */
+
+[data-game-extension="hollow-knight"] .hk-stage-tooltip {
+    border: 1px solid color-mix(in oklab, var(--color-border) 70%, transparent);
+    background: color-mix(in oklab, var(--hk-bg-secondary) 92%, transparent);
+}
+
+/* ── Custom Thin Gallery Scrollbar ── */
+
+[data-game-extension="hollow-knight"] [data-hk-gallery="true"] .scrollbar-gallery {
+    scrollbar-width: thin;
+    scrollbar-color:
+        color-mix(in oklab, var(--hk-soul) 40%, transparent)
+        color-mix(in oklab, var(--hk-bg-secondary) 65%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-hk-gallery="true"] .scrollbar-gallery::-webkit-scrollbar {
+    height: 6px;
+}
+
+[data-game-extension="hollow-knight"] [data-hk-gallery="true"] .scrollbar-gallery::-webkit-scrollbar-track {
+    background: color-mix(in oklab, var(--hk-bg-secondary) 65%, transparent);
+    border-radius: 9999px;
+}
+
+[data-game-extension="hollow-knight"] [data-hk-gallery="true"] .scrollbar-gallery::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--hk-soul) 42%, transparent);
+    border-radius: 9999px;
+}
+
+[data-game-extension="hollow-knight"] [data-hk-gallery="true"] .scrollbar-gallery::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--hk-soul) 70%, transparent);
+}
+
+/* ── Historical Updates Timeline ── */
+
+[data-game-extension="hollow-knight"] [data-game-updates-section="true"] > div:first-child {
+    border-bottom-color: color-mix(in oklab, var(--color-border) 55%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-game-updates-timeline="true"] {
+    border-left-width: 1px;
+    border-left-color: color-mix(in oklab, var(--hk-gold) 36%, var(--color-border));
+}
+
+[data-game-extension="hollow-knight"] [data-game-updates-timeline="true"] article {
+    border-radius: 0.375rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-border) 42%, transparent);
+    padding-top: 1.1rem;
+    padding-bottom: 1.35rem;
+}
+
+[data-game-extension="hollow-knight"] [data-game-updates-timeline="true"] article:last-child {
+    border-bottom: none;
+}
+
+[data-game-extension="hollow-knight"] [data-game-updates-timeline="true"] article:hover {
+    background-color: color-mix(in oklab, var(--hk-bg-secondary) 68%, transparent);
+}
+
+/* Category-specific restrained timeline accents (no heavy glow) */
+[data-game-extension="hollow-knight"] [data-patch-node="true"][data-patch-type="major"] {
+    color: var(--hk-gold);
+    border-color: color-mix(in oklab, var(--hk-gold) 52%, transparent);
+}
+[data-game-extension="hollow-knight"] [data-patch-type-badge="major"] {
+    color: var(--hk-gold);
+    border-color: color-mix(in oklab, var(--hk-gold) 34%, transparent);
+    background-color: color-mix(in oklab, var(--hk-gold) 10%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-patch-node="true"][data-patch-type="patch"] {
+    color: var(--hk-soul);
+    border-color: color-mix(in oklab, var(--hk-soul) 48%, transparent);
+}
+[data-game-extension="hollow-knight"] [data-patch-type-badge="patch"] {
+    color: var(--hk-soul);
+    border-color: color-mix(in oklab, var(--hk-soul) 32%, transparent);
+    background-color: color-mix(in oklab, var(--hk-soul) 10%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-patch-node="true"][data-patch-type="hotfix"] {
+    color: var(--hk-amber);
+    border-color: color-mix(in oklab, var(--hk-amber) 50%, transparent);
+}
+[data-game-extension="hollow-knight"] [data-patch-type-badge="hotfix"] {
+    color: var(--hk-amber);
+    border-color: color-mix(in oklab, var(--hk-amber) 34%, transparent);
+    background-color: color-mix(in oklab, var(--hk-amber) 10%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-patch-node="true"][data-patch-type="event"] {
+    color: var(--hk-dream);
+    border-color: color-mix(in oklab, var(--hk-dream) 50%, transparent);
+}
+[data-game-extension="hollow-knight"] [data-patch-type-badge="event"] {
+    color: var(--hk-dream);
+    border-color: color-mix(in oklab, var(--hk-dream) 34%, transparent);
+    background-color: color-mix(in oklab, var(--hk-dream) 10%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-patch-list="true"] [data-patch-bullet="true"] {
+    width: 5px;
+    height: 5px;
+    margin-top: 9.5px;
+    border-radius: 1px;
+    transform: rotate(45deg);
+    background-color: color-mix(in oklab, var(--hk-gold) 68%, transparent);
+}
+
+/* ── Discussions — Social Identity with Subtle Hallownest Accents ── */
+
+[data-game-extension="hollow-knight"] [data-game-discussions-section="true"] > div:first-child {
+    border-bottom-color: color-mix(in oklab, var(--color-border) 50%, transparent);
+}
+
+.dark [data-game-extension="hollow-knight"] [data-game-discussions-section="true"] article > div:first-child {
+    background-color: color-mix(in oklab, var(--hk-bg-secondary) 70%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-game-discussions-section="true"] [data-post-tags="true"] button:hover {
+    color: var(--hk-soul);
+}
+
+[data-game-extension="hollow-knight"] [data-game-discussions-section="true"] [data-post-vote-capsule="true"][data-vote-state="none"] {
+    background-color: color-mix(in oklab, var(--hk-bg-secondary) 55%, transparent);
+    border-color: color-mix(in oklab, var(--color-border) 62%, transparent);
+}
+
+[data-game-extension="hollow-knight"] [data-game-discussions-section="true"] [data-post-vote-capsule="true"][data-vote-state="none"]:hover {
+    border-color: color-mix(in oklab, var(--hk-soul) 35%, var(--color-border));
+}
+
+/* ── Related Games — Neutral Ludon Core Discovery Shelf ── */
+
+[data-game-extension="hollow-knight"] #game-stage-related {
+    border-top: 1px solid color-mix(in oklab, var(--color-border) 45%, transparent);
+    padding-top: 2rem;
+}
+
+[data-game-extension="hollow-knight"] #game-stage-related h2[data-game-section-heading="true"] {
+    font-family: var(--font-display, inherit);
+    letter-spacing: -0.015em;
+}
+
+/* ── Title Ornament Line Draw ── */
+
+@keyframes hk-ornament-draw {
+    from {
+        stroke-dashoffset: 1;
+        opacity: 0;
+    }
+    to {
+        stroke-dashoffset: 0;
+        opacity: 1;
+    }
+}
+
+.hk-ornament-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: hk-ornament-draw 700ms ease-out both;
+}
+
+/* ── Subtle City of Tears Ambient Motion (Hero Only) ── */
+
+@keyframes hk-ember-rise {
+    0% {
+        transform: translate3d(0, 12px, 0) scale(0.9);
+        opacity: 0;
+    }
+    24% {
+        opacity: var(--hk-peak, 0.32);
+    }
+    55% {
+        transform: translate3d(var(--hk-sway, 12px), -54px, 0) scale(1.04);
+        opacity: calc(var(--hk-peak, 0.32) * 0.85);
+    }
+    82% {
+        opacity: calc(var(--hk-peak, 0.32) * 0.4);
+    }
+    100% {
+        transform: translate3d(calc(var(--hk-sway, 12px) * -0.4), -120px, 0) scale(0.65);
+        opacity: 0;
+    }
+}
+
+.hk-ember {
+    position: absolute;
+    border-radius: 9999px;
+    background: radial-gradient(circle, #f4f7fb 0%, var(--hk-soul) 60%, transparent 100%);
+    opacity: 0;
+    animation: hk-ember-rise var(--hk-duration, 14s) ease-in-out var(--hk-delay, 0s) infinite;
+    will-change: transform, opacity;
+}
+
+.hk-ember[data-depth="far"] {
+    filter: blur(0.4px);
+}
+
+.hk-ember[data-depth="mid"] {
+    box-shadow: 0 0 6px 1px color-mix(in oklab, var(--hk-soul) 28%, transparent);
+}
+
+.hk-ember[data-depth="near"] {
+    filter: blur(1.6px);
+}
+
+@keyframes hk-rain-fall {
+    0% {
+        transform: translate3d(0, -140px, 0) rotate(12deg);
+        opacity: 0;
+    }
+    15% {
+        opacity: var(--hk-rain-opacity, 0.08);
+    }
+    85% {
+        opacity: var(--hk-rain-opacity, 0.08);
+    }
+    100% {
+        transform: translate3d(-115px, 620px, 0) rotate(12deg);
+        opacity: 0;
+    }
+}
+
+.hk-rain {
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: var(--hk-rain-len, 68px);
+    background: linear-gradient(
+        180deg,
+        transparent 0%,
+        var(--hk-soul) 60%,
+        transparent 100%
+    );
+    opacity: 0;
+    animation: hk-rain-fall var(--hk-duration, 3.4s) linear var(--hk-delay, 0s) infinite;
+    will-change: transform, opacity;
+}
+
+@keyframes hk-lantern-breathe {
+    0%, 100% {
+        opacity: 0.78;
+        transform: scale(0.97);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
+
+.hk-lantern-glow {
+    animation: hk-lantern-breathe 5.2s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+/* ── Reduced Motion Support ── */
+
+@media (prefers-reduced-motion: reduce) {
+    .hk-ember {
+        animation: none !important;
+        opacity: 0.14 !important;
+    }
+    .hk-rain {
+        animation: none !important;
+        opacity: 0 !important;
+    }
+    .hk-ornament-line,
+    .hk-lantern-glow {
+        animation: none !important;
+        stroke-dashoffset: 0 !important;
+    }
+}

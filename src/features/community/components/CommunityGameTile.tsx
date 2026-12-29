@@ -105,9 +105,9 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                         className="w-full h-full object-cover"
                     />
                 ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center bg-gradient-to-br from-sky-100/90 via-slate-50 to-slate-100 dark:from-sky-950/80 dark:via-slate-900 dark:to-slate-950 select-none">
-                        <Gamepad2 className="w-6 h-6 text-slate-400 dark:text-white/35 shrink-0" aria-hidden="true" />
-                        <span className="text-xs font-semibold text-slate-700 dark:text-white/80 line-clamp-2">
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center bg-gradient-to-br from-primary/15 via-surface-inner to-surface select-none">
+                        <Gamepad2 className="w-6 h-6 text-text-faint shrink-0" aria-hidden="true" />
+                        <span className="text-xs font-semibold text-text/85 line-clamp-2">
                             {community.name}
                         </span>
                     </div>
@@ -138,7 +138,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
             </Link>
 
             {/* 2. Content Body - High-contrast typography & vibrant tags */}
-            <div className="pt-2.5 px-0.5 flex flex-col justify-between flex-1 gap-2">
+            <div className="pt-2.5 flex flex-col justify-between flex-1 gap-2">
                 <div className="flex flex-col min-w-0">
                     {hasDistinctGameContext && (
                         <span className="text-xs font-medium text-text-faint truncate pb-0.5">
@@ -151,12 +151,12 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                         params={communityParams}
                         className="block w-fit max-w-full rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
-                        <h3
+                        <h2
                             className="text-sm sm:text-base font-semibold text-text line-clamp-1 leading-snug"
                             title={community.name}
                         >
                             {community.name}
-                        </h3>
+                        </h2>
                     </Link>
 
                     {/* Vibrant accent hashtags */}
@@ -165,7 +165,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                             {tagsList.slice(0, 4).map((tag, idx) => (
                                 <span
                                     key={`${tag}-${idx}`}
-                                    className="text-xs text-primary dark:text-sky-400 hover:text-primary-hover dark:hover:text-sky-300 font-medium transition-colors"
+                                    className="text-xs text-text-faint font-medium"
                                 >
                                     #{tag}
                                 </span>
@@ -213,7 +213,7 @@ export const CommunityGameTile: React.FC<CommunityGameTileProps> = ({ community 
                                 type="button"
                                 disabled={isJoining}
                                 onClick={handleActionClick}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-primary hover:bg-primary-hover disabled:opacity-60 rounded-full cursor-pointer shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-text bg-surface-inner border border-border/70 hover:bg-primary hover:text-white hover:border-primary disabled:opacity-60 rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
                                 <Plus weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{t("community.join")}</span>

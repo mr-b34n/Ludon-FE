@@ -205,7 +205,7 @@ describe("Squad UI Components", () => {
             />
         );
 
-        expect(html).toContain('<span class="font-semibold text-slate-700 dark:text-white/75">Guest User</span>');
+        expect(html).toContain('<span class="font-semibold text-text/80">Guest User</span>');
     });
 
     it("renders SquadToolbar with selected game label, My Squads tab, and active filter pills", () => {

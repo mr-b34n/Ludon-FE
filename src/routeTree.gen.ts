@@ -10,10 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
-import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutMessagesRouteImport } from './routes/_layout/messages'
 import { Route as LayoutSearchRouteImport } from './routes/_layout/search'
 import { Route as LayoutSquadRouteImport } from './routes/_layout/squad'
@@ -31,6 +31,11 @@ const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/admin.lazy').then((d) => d.Route))
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -46,16 +51,13 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutAdminRoute = LayoutAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => LayoutRoute,
-} as any)
 const LayoutMessagesRoute = LayoutMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
   getParentRoute: () => LayoutRoute,
-} as any)
+} as any).lazy(() =>
+  import('./routes/_layout/messages.lazy').then((d) => d.Route),
+)
 const LayoutSearchRoute = LayoutSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -67,7 +69,7 @@ const LayoutSquadRoute = LayoutSquadRouteImport.update({
   id: '/squad',
   path: '/squad',
   getParentRoute: () => LayoutRoute,
-} as any)
+} as any).lazy(() => import('./routes/_layout/squad.lazy').then((d) => d.Route))
 const LayoutVerifyEmailRoute = LayoutVerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
@@ -131,9 +133,9 @@ const LayoutSettingsIndexRoute = LayoutSettingsIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/admin': typeof LayoutAdminRoute
   '/messages': typeof LayoutMessagesRoute
   '/search': typeof LayoutSearchRoute
   '/squad': typeof LayoutSquadRoute
@@ -148,9 +150,9 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof LayoutSettingsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/admin': typeof LayoutAdminRoute
   '/messages': typeof LayoutMessagesRoute
   '/search': typeof LayoutSearchRoute
   '/squad': typeof LayoutSquadRoute
@@ -168,9 +170,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/messages': typeof LayoutMessagesRoute
   '/_layout/search': typeof LayoutSearchRoute
   '/_layout/squad': typeof LayoutSquadRoute
@@ -189,9 +191,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/auth'
     | '/reset-password'
-    | '/admin'
     | '/messages'
     | '/search'
     | '/squad'
@@ -206,9 +208,9 @@ export interface FileRouteTypes {
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/admin'
     | '/auth'
     | '/reset-password'
-    | '/admin'
     | '/messages'
     | '/search'
     | '/squad'
@@ -225,9 +227,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_layout'
+    | '/admin'
     | '/auth'
     | '/reset-password'
-    | '/_layout/admin'
     | '/_layout/messages'
     | '/_layout/search'
     | '/_layout/squad'
@@ -245,6 +247,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
@@ -256,6 +259,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -277,13 +287,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof LayoutIndexRouteImport
-      parentRoute: typeof LayoutRoute
-    }
-    '/_layout/admin': {
-      id: '/_layout/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof LayoutAdminRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/messages': {
@@ -374,7 +377,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface LayoutRouteChildren {
-  LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutMessagesRoute: typeof LayoutMessagesRoute
   LayoutSearchRoute: typeof LayoutSearchRoute
   LayoutSquadRoute: typeof LayoutSquadRoute
@@ -391,7 +393,6 @@ interface LayoutRouteChildren {
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
-  LayoutAdminRoute: LayoutAdminRoute,
   LayoutMessagesRoute: LayoutMessagesRoute,
   LayoutSearchRoute: LayoutSearchRoute,
   LayoutSquadRoute: LayoutSquadRoute,
@@ -412,6 +413,7 @@ const LayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
 }

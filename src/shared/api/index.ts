@@ -8,6 +8,7 @@ export * from "./endpoints/post.api";
 export * from "./endpoints/game.api";
 export * from "./endpoints/social.api";
 export * from "./endpoints/platform.api";
+export * from "./endpoints/credibility.api";
 
 export {
     uploadImageToR2,

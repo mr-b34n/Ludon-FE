@@ -404,6 +404,8 @@ export const RightBar = ({
                                                     <img
                                                         src={avatarSrc}
                                                         alt=""
+                                                        width={16}
+                                                        height={16}
                                                         loading="lazy"
                                                         decoding="async"
                                                         className="w-4 h-4 rounded-full object-cover shrink-0 ring-1 ring-border/60"

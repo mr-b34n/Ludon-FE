@@ -3,7 +3,7 @@ import {
     CheckCircle as CheckCircle2,
     WarningCircle as AlertCircle,
 } from "@phosphor-icons/react";
-import { PasswordRequirements } from "@/features/auth";
+import { PasswordRequirements } from "@/features/auth/components/PasswordRequirements";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import {
     Button,
@@ -47,6 +47,7 @@ export function PasswordManagementCard({
             <form onSubmit={onChangePasswordSubmit} autoComplete="off" className="space-y-3.5 flex flex-col h-full justify-between">
                 <div className="space-y-3">
                     <SectionHeader
+                        headingAs="h2"
                         title={t("settings.account.changePasswordTitle", { defaultValue: "Đổi mật khẩu" })}
                     />
 

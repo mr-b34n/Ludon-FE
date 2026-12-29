@@ -29,7 +29,7 @@ export const vi_common = {
         create: "Tạo mới",
         close: "Đóng",
         submit: "Gửi",
-        loading: "Đang tải...",
+        loading: "Đang tải…",
         viewMore: "Xem thêm",
         showLess: "Thu gọn",
         search: "Tìm kiếm",
@@ -106,7 +106,7 @@ export const vi_common = {
         general: "Chung",
         messageUser: "Nhắn tin cho {name}",
         closeDialog: "Đóng hộp thoại",
-        backendWaking: "Máy chủ đang khởi động lại (khoảng 15–30 giây), vui lòng đợi...",
+        backendWaking: "Máy chủ đang khởi động lại (khoảng 15–30 giây), vui lòng đợi…",
         cropTargetAlt: "Ảnh cần cắt",
         imageIndexAlt: "Hình ảnh {index}",
         zoomOut: "Thu nhỏ",
@@ -147,7 +147,7 @@ export const vi_common = {
         lastPage: "Trang cuối"
     },
     editor: {
-        placeholder: "Nhập nội dung...",
+        placeholder: "Nhập nội dung…",
         enterUrlPrompt: "Nhập đường dẫn liên kết (URL):",
         textStyle: "Kiểu văn bản",
         normalText: "Văn bản thường",

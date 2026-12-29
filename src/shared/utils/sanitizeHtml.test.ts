@@ -78,12 +78,25 @@ describe("sanitizeHtml", () => {
         const clean = sanitizeHtml(malicious);
 
         expect(clean).toContain('src="https://cdn.example.com/pic.jpg"');
+        expect(clean).toContain('alt=""');
         expect(clean).toContain('loading="lazy"');
+        expect(clean).toContain('decoding="async"');
         expect(clean).not.toContain("onerror");
         expect(clean).not.toContain("onclick");
         expect(clean).not.toContain("onmouseover");
         expect(clean).not.toContain("javascript:");
         expect(clean).not.toContain('alt="bad"');
+    });
+
+    it("adds empty alt and async decoding to images missing alt while preserving explicit alt", () => {
+        const html =
+            `<img src="https://cdn.example.com/no-alt.jpg">` +
+            `<img src="https://cdn.example.com/with-alt.jpg" alt="Screenshot">`;
+
+        const clean = sanitizeHtml(html);
+
+        expect(clean).toContain('<img src="https://cdn.example.com/no-alt.jpg" alt="" loading="lazy" decoding="async">');
+        expect(clean).toContain('<img src="https://cdn.example.com/with-alt.jpg" alt="Screenshot" loading="lazy" decoding="async">');
     });
 
     it("returns empty string for null or empty inputs", () => {

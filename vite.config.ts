@@ -2,6 +2,7 @@ import path from "path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { tanstackRouterGenerator } from "@tanstack/router-plugin/vite";
 import {
 	searchApiPlugin,
@@ -11,6 +12,11 @@ import {
 import { phosphorSolidPlugin } from "./vite/plugins/phosphor-solid.ts";
 
 const isMockApiEnabled = process.env.VITE_MOCK_API === "true";
+const isSentryUploadEnabled = Boolean(
+	process.env.SENTRY_AUTH_TOKEN &&
+		process.env.SENTRY_ORG &&
+		process.env.SENTRY_PROJECT,
+);
 
 export default defineConfig({
 	server: {
@@ -59,6 +65,18 @@ export default defineConfig({
 		}),
 		react(),
 		tailwindcss(),
+		...(isSentryUploadEnabled
+			? [
+					sentryVitePlugin({
+						org: process.env.SENTRY_ORG,
+						project: process.env.SENTRY_PROJECT,
+						authToken: process.env.SENTRY_AUTH_TOKEN,
+						sourcemaps: {
+							filesToDeleteAfterUpload: ["./dist/**/*.map"],
+						},
+					}),
+				]
+			: []),
 	],
 	resolve: {
 		alias: {
@@ -74,10 +92,12 @@ export default defineConfig({
 		},
 	},
 	build: {
+		...(isSentryUploadEnabled ? { sourcemap: "hidden" as const } : {}),
 		rollupOptions: {
 			output: {
 				manualChunks(id) {
 					if (!id.includes("node_modules")) return;
+					if (id.includes("node_modules/@sentry/")) return "vendor-sentry";
 					if (
 						id.includes("node_modules/react/") ||
 						id.includes("node_modules/react-dom/") ||

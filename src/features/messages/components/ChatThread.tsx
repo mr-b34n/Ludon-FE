@@ -9,9 +9,12 @@ import {
     ClockCounterClockwise,
     UsersThree,
     Prohibit,
+    Image as ImageIcon,
+    X,
 } from "@phosphor-icons/react";
 import type { ConversationDto, DirectMessageDto, SquadDto } from "@/shared/api/types";
 import { UserAvatar, Spinner, EmptyState } from "@/shared/components/ui";
+import { Lightbox } from "@/shared/components/ui/Lightbox";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { cn } from "@/shared/utils/cn";
@@ -75,6 +78,9 @@ interface ChatThreadProps {
     draft: string;
     sending: boolean;
     sendingInvite?: boolean;
+    uploadingImage?: boolean;
+    pendingImageFile?: File | null;
+    pendingImagePreviewUrl?: string | null;
     errorMsg: string | null;
     isDossierOpen: boolean;
     quickFriends: QuickStartFriend[];
@@ -87,6 +93,8 @@ interface ChatThreadProps {
     onLoadOlder: () => Promise<boolean | void>;
     onDraftChange: (value: string) => void;
     onSend: () => void;
+    onSelectImage?: (file: File) => void;
+    onClearImage?: () => void;
     onSendSquadInvite: (squadId: string) => void;
     onJoinSquad: (squadId: string) => void;
     onOpenInvitePicker?: () => void;
@@ -108,6 +116,9 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
     draft,
     sending,
     sendingInvite = false,
+    uploadingImage = false,
+    pendingImageFile = null,
+    pendingImagePreviewUrl = null,
     errorMsg,
     isDossierOpen,
     quickFriends,
@@ -120,6 +131,8 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
     onLoadOlder,
     onDraftChange,
     onSend,
+    onSelectImage,
+    onClearImage,
     onSendSquadInvite,
     onJoinSquad,
     onOpenInvitePicker,
@@ -132,6 +145,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const invitePickerRef = useRef<HTMLDivElement>(null);
+    const imageInputRef = useRef<HTMLInputElement>(null);
 
     const prevConvIdRef = useRef<string | null>(null);
     const prevLastMsgIdRef = useRef<string | null>(null);
@@ -142,6 +156,7 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
     const [hasUnseenBelow, setHasUnseenBelow] = useState(false);
     const [invitePickerConvId, setInvitePickerConvId] = useState<string | null>(null);
     const [activeMobileTimeMsgId, setActiveMobileTimeMsgId] = useState<string | null>(null);
+    const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
     const isInvitePickerOpen = Boolean(selectedConv && invitePickerConvId === selectedConv.id);
 
     const closeInvitePicker = useCallback(() => {
@@ -271,11 +286,29 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
         setHasUnseenBelow(false);
     };
 
+    const canSend = Boolean(draft.trim() || pendingImageFile) && !uploadingImage;
+
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            if (draft.trim()) {
+            if (canSend) {
                 onSend();
+            }
+        }
+    };
+
+    const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+        if (!onSelectImage) return;
+        const items = e.clipboardData?.items;
+        if (!items) return;
+        for (const item of Array.from(items)) {
+            if (item.type.startsWith("image/")) {
+                const file = item.getAsFile();
+                if (file) {
+                    e.preventDefault();
+                    onSelectImage(file);
+                    return;
+                }
             }
         }
     };
@@ -587,14 +620,48 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                                                 )
                                                             }
                                                             className={cn(
-                                                                "px-3.5 py-2 text-[14px] leading-[1.45] break-words whitespace-pre-wrap",
+                                                                "text-[14px] leading-[1.45] break-words whitespace-pre-wrap overflow-hidden",
+                                                                msg.imageUrl ? "p-1.5" : "px-3.5 py-2",
                                                                 getMessengerBubbleRadius(isMine, position),
                                                                 isMine
                                                                     ? "bg-primary text-white"
                                                                     : "bg-surface dark:bg-surface-inner shadow-none text-text ring-1 ring-border/75 dark:ring-white/[0.06]"
                                                             )}
                                                         >
-                                                            {renderMessageContent(msg.content, isMine)}
+                                                            {(() => {
+                                                                const safeImg = msg.imageUrl
+                                                                    ? sanitizeUrl(msg.imageUrl, true)
+                                                                    : null;
+                                                                return (
+                                                                    <>
+                                                                        {safeImg && (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    setLightboxImageUrl(safeImg);
+                                                                                }}
+                                                                                className="block rounded-2xl overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                                                                            >
+                                                                                <img
+                                                                                    src={safeImg}
+                                                                                    alt={
+                                                                                        msg.content ||
+                                                                                        t("messages.thread.imageAlt")
+                                                                                    }
+                                                                                    loading="lazy"
+                                                                                    className="max-w-[260px] sm:max-w-[300px] max-h-[320px] w-auto h-auto object-cover block"
+                                                                                />
+                                                                            </button>
+                                                                        )}
+                                                                        {msg.content && (
+                                                                            <div className={safeImg ? "px-2 pt-1.5 pb-0.5" : undefined}>
+                                                                                {renderMessageContent(msg.content, isMine)}
+                                                                            </div>
+                                                                        )}
+                                                                    </>
+                                                                );
+                                                            })()}
                                                         </div>
                                                     )}
 
@@ -727,15 +794,41 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
-                            if (draft.trim()) {
+                            if (canSend) {
                                 onSend();
                             }
                         }}
-                        className="pointer-events-auto max-w-3xl mx-auto w-full flex items-end gap-2.5 relative"
+                        className="pointer-events-auto max-w-3xl mx-auto w-full flex flex-col gap-2 relative"
                     >
+                        {pendingImagePreviewUrl && (
+                            <div className="self-start ml-1 relative rounded-2xl bg-surface/95 dark:bg-surface-inner/95 p-1.5 ring-1 ring-border dark:ring-white/[0.10] shadow-md">
+                                <img
+                                    src={pendingImagePreviewUrl}
+                                    alt={t("messages.thread.imageAlt")}
+                                    className="h-20 w-auto max-w-[160px] rounded-xl object-cover block"
+                                />
+                                {uploadingImage && (
+                                    <div className="absolute inset-1.5 rounded-xl bg-black/50 flex items-center justify-center">
+                                        <Spinner size="sm" className="text-white" />
+                                    </div>
+                                )}
+                                {!uploadingImage && onClearImage && (
+                                    <button
+                                        type="button"
+                                        onClick={onClearImage}
+                                        aria-label={t("messages.thread.removeImageAria")}
+                                        className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-surface text-text ring-1 ring-border shadow hover:bg-surface-hover flex items-center justify-center cursor-pointer"
+                                    >
+                                        <X weight="bold" className="size-3" />
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="w-full flex items-end gap-2.5 relative">
                         <div
                             ref={invitePickerRef}
-                            className="flex-1 rounded-[26px] bg-surface/95 dark:bg-surface/92 backdrop-blur-xl pl-2 pr-4 py-1.5 flex items-end gap-2 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_30px_-8px_rgba(0,0,0,0.75)] ring-1 ring-border dark:ring-white/[0.10] focus-within:ring-primary/70 relative"
+                            className="flex-1 rounded-[26px] bg-surface/95 dark:bg-surface/92 backdrop-blur-xl pl-2 pr-4 py-1.5 flex items-end gap-1.5 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_30px_-8px_rgba(0,0,0,0.75)] ring-1 ring-border dark:ring-white/[0.10] focus-within:ring-primary/70 relative"
                         >
                             {/* Squad Lobby Invite Picker Popover */}
                             {isInvitePickerOpen && (
@@ -816,12 +909,39 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
                                 <UsersThree className="size-[19px]" />
                             </button>
 
+                            {onSelectImage && (
+                                <>
+                                    <input
+                                        ref={imageInputRef}
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            e.target.value = "";
+                                            if (file) onSelectImage(file);
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        disabled={uploadingImage}
+                                        onClick={() => imageInputRef.current?.click()}
+                                        aria-label={t("messages.thread.attachImageAria")}
+                                        title={t("messages.thread.attachImageTitle")}
+                                        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mb-0.5 cursor-pointer text-text-muted hover:text-text hover:bg-surface-hover disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    >
+                                        <ImageIcon className="size-[19px]" />
+                                    </button>
+                                </>
+                            )}
+
                             <textarea
                                 ref={textareaRef}
                                 rows={1}
                                 value={draft}
                                 onChange={(e) => onDraftChange(e.target.value)}
                                 onKeyDown={handleKeyDown}
+                                onPaste={handlePaste}
                                 maxLength={2000}
                                 placeholder={t("messages.thread.composerPlaceholder", { name: selectedConv.peer.name })}
                                 aria-label={t("messages.thread.composerAria", { name: selectedConv.peer.name })}
@@ -844,19 +964,28 @@ export const ChatThread: React.FC<ChatThreadProps> = ({
 
                         <button
                             type="submit"
-                            disabled={!draft.trim()}
+                            disabled={!canSend}
                             aria-label={t("messages.thread.sendAria")}
                             className="w-11 h-11 rounded-full bg-primary hover:bg-primary-hover text-white shadow-md shadow-primary/20 disabled:bg-surface-inner disabled:text-text-disabled disabled:shadow-none disabled:ring-1 disabled:ring-border/80 dark:disabled:ring-white/[0.08] disabled:cursor-not-allowed flex items-center justify-center cursor-pointer shrink-0 mb-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
-                            {sending ? (
+                            {sending || uploadingImage ? (
                                 <Spinner size="sm" />
                             ) : (
                                 <PaperPlaneRight className="size-4" weight="fill" />
                             )}
                         </button>
+                        </div>
                     </form>
                 )}
             </div>
+
+            {lightboxImageUrl && (
+                <Lightbox
+                    images={[lightboxImageUrl]}
+                    initialIndex={0}
+                    onClose={() => setLightboxImageUrl(null)}
+                />
+            )}
         </section>
     );
 };

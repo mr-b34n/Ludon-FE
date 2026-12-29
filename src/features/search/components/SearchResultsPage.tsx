@@ -23,7 +23,7 @@ import {
     useCancelFriendRequestMutation,
     useUnfriendMutation,
 } from "@/shared/api/useQueries";
-import { EmptyState, ErrorState, Pagination, Skeleton, TabBar } from "@/shared/components/ui";
+import { EmptyState, ErrorState, Pagination, SearchInput, Skeleton, TabBar } from "@/shared/components/ui";
 import { SearchGamesSection } from "./results/SearchGamesSection";
 import { SearchCommunitiesSection } from "./results/SearchCommunitiesSection";
 import { SearchUsersSection } from "./results/SearchUsersSection";
@@ -209,6 +209,37 @@ export const SearchResultsPage = () => {
     const pageSize = Math.min(50, Math.max(1, Number(searchParams.size) || DEFAULT_PAGE_SIZE));
 
     const [, startTransition] = useTransition();
+
+    const [draftQuery, setDraftQuery] = useState(initialQuery);
+    const [prevInitialQuery, setPrevInitialQuery] = useState(initialQuery);
+    if (initialQuery !== prevInitialQuery) {
+        setPrevInitialQuery(initialQuery);
+        setDraftQuery(initialQuery);
+    }
+
+    const handleSearchSubmit = useCallback(
+        (e: React.FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            const trimmed = draftQuery.trim();
+            startTransition(() => {
+                navigate({
+                    to: "/search",
+                    search: { q: trimmed, tab: activeTab, type: activeTab, page: 1, size: pageSize },
+                });
+            });
+        },
+        [draftQuery, activeTab, pageSize, navigate]
+    );
+
+    const handleSearchClear = useCallback(() => {
+        setDraftQuery("");
+        startTransition(() => {
+            navigate({
+                to: "/search",
+                search: { q: "", tab: "all", type: "all", page: 1, size: pageSize },
+            });
+        });
+    }, [pageSize, navigate]);
 
     // Data stores for client fallback context & live UI state
     const posts = usePostsStore((state) => state.posts);
@@ -540,6 +571,28 @@ export const SearchResultsPage = () => {
 
     return (
         <div className="flex flex-col gap-6 w-full max-w-5xl mx-auto py-4 sm:py-6 px-3 sm:px-6">
+            {/* Page Heading + Inline Search Input (always visible when empty, mobile-only when query is active) */}
+            <div className="flex flex-col gap-3">
+                <h1 className="text-lg sm:text-xl font-bold text-text tracking-tight break-words">
+                    {cleanQuery
+                        ? `${t("search.resultsFor")} "${cleanQuery}"`
+                        : t("common.search", { defaultValue: "Search" })}
+                </h1>
+                <form
+                    onSubmit={handleSearchSubmit}
+                    role="search"
+                    className={cleanQuery ? "sm:hidden w-full" : "w-full max-w-lg"}
+                >
+                    <SearchInput
+                        value={draftQuery}
+                        onChange={setDraftQuery}
+                        onClear={handleSearchClear}
+                        placeholder={t("search.placeholder", { defaultValue: "Search..." })}
+                        ariaLabel={t("common.search", { defaultValue: "Search" })}
+                    />
+                </form>
+            </div>
+
             {/* Segmented Category Filter Tabs - Only shown when there is a valid search query */}
             {cleanQuery.length >= 2 && (
                 <div className="flex items-center">

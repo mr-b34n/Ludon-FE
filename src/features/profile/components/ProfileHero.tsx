@@ -16,15 +16,26 @@ import {
     MapPin,
     PencilSimple,
     CalendarBlank,
+    ShareNetwork,
+    Medal,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth";
 import { AppIcon } from "@/shared/components/ui/Icon";
 import { Spinner, UserAvatar } from "@/shared/components/ui";
+import { RankPill } from "@/shared/components/ui/RankPill";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
+import { useThemeStore } from "@/shared/store/useThemeStore";
+import { getDttProgress, getRankByLevel } from "@/shared/constants/credibilityRanks";
+import type { UserBadgeDto } from "@/shared/api/types/credibility.types";
 import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
 import { getProfileCoverGradient, getDisplayNameError } from "../utils/profileHelpers";
-import type { Badge, ProfileIdentity } from "../types";
+import {
+    getCredibilityBadgeMeta,
+    orderPinnedBadges,
+} from "../utils/credibilityBadgeHelpers";
+import { AvatarLevelRing } from "./AvatarLevelRing";
+import type { ProfileIdentity } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 
 interface ProfileHeroProps {
@@ -34,7 +45,10 @@ interface ProfileHeroProps {
     identity: ProfileIdentity;
     originalUsername?: string;
     onIdentityChange: (next: Partial<ProfileIdentity>) => void;
-    equippedBadge?: Badge;
+    dttBalance?: number;
+    rankLevel?: number;
+    onOpenCredibilityLedger?: () => void;
+    pinnedBadges?: UserBadgeDto[];
     forumRankNode?: React.ReactNode;
     isFriend: boolean;
     isBlocked: boolean;
@@ -60,6 +74,7 @@ interface ProfileHeroProps {
     onBlock: () => void;
     onUnblock: () => void;
     onMessage?: () => void;
+    onOpenShareModal?: () => void;
     location?: string;
     joinedDate?: string;
     t: TranslateFn;
@@ -72,7 +87,10 @@ export const ProfileHero = ({
     identity,
     originalUsername,
     onIdentityChange,
-    equippedBadge,
+    dttBalance,
+    rankLevel,
+    onOpenCredibilityLedger,
+    pinnedBadges,
     forumRankNode,
     isFriend,
     isBlocked,
@@ -98,6 +116,7 @@ export const ProfileHero = ({
     onBlock,
     onUnblock,
     onMessage,
+    onOpenShareModal,
     location,
     joinedDate,
     t,
@@ -174,12 +193,52 @@ export const ProfileHero = ({
     );
 
     const fallbackGradient = getProfileCoverGradient(identity.name || identity.username);
+    const language = useThemeStore((state) => state.language);
 
-    const hasLevelData = typeof identity.level === "number" && identity.level > 0 && typeof identity.currentXp === "number";
-    const level = identity.level || 1;
-    const currentXp = identity.currentXp || 0;
-    const maxXp = identity.maxXp || 1000;
-    const xpPercent = maxXp > 0 ? Math.min(100, Math.round((currentXp / maxXp) * 100)) : 0;
+    const resolvedDttBalance =
+        typeof dttBalance === "number" && Number.isFinite(dttBalance)
+            ? Math.max(0, Math.floor(dttBalance))
+            : typeof identity.dttBalance === "number" && Number.isFinite(identity.dttBalance)
+            ? Math.max(0, Math.floor(identity.dttBalance))
+            : undefined;
+    const resolvedRankLevel =
+        typeof rankLevel === "number" && Number.isFinite(rankLevel)
+            ? rankLevel
+            : identity.currentRank;
+
+    const hasCredibilityData =
+        resolvedDttBalance !== undefined || resolvedRankLevel !== undefined;
+    const dttProgress = getDttProgress(resolvedDttBalance ?? 0);
+    const resolvedRankConfig =
+        resolvedRankLevel !== undefined
+            ? getRankByLevel(resolvedRankLevel)
+            : dttProgress.currentRank;
+    const currentRankName = t(`profile.credibility.ranks.${resolvedRankConfig.slug}`, {
+        defaultValue:
+            language === "vi"
+                ? resolvedRankConfig.nameVi
+                : resolvedRankConfig.nameEn,
+    });
+    const nextRankName = dttProgress.nextRank
+        ? t(`profile.credibility.ranks.${dttProgress.nextRank.slug}`, {
+              defaultValue:
+                  language === "vi"
+                      ? dttProgress.nextRank.nameVi
+                      : dttProgress.nextRank.nameEn,
+          })
+        : null;
+    const credibilityTitle =
+        dttProgress.nextRank && nextRankName && dttProgress.dttToNextRank !== null
+            ? `${currentRankName} · ${t("profile.credibility.nextRankProgress", {
+                  remaining: dttProgress.dttToNextRank.toLocaleString(),
+                  nextRank: nextRankName,
+              })}`
+            : `${currentRankName} · ${t("profile.credibility.maxRankReached")}`;
+
+    const featuredPinnedBadges = useMemo(
+        () => orderPinnedBadges(pinnedBadges ?? []),
+        [pinnedBadges]
+    );
 
     const hasBottomBanner = Boolean(identity.isBanned || identity.archived);
 
@@ -215,11 +274,18 @@ export const ProfileHero = ({
 
                 {/* Content Layer */}
                 <div className="relative z-20 px-4 sm:px-6 pb-5 sm:pb-6 pt-16 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                    {/* Left: Avatar + Identity + Integrated Level/XP */}
-                    <div className="flex items-end gap-4 min-w-0 flex-1">
+                    {/* Left: Avatar + Circular EXP Ring + Identity */}
+                    <div className="flex items-end gap-4 sm:gap-5 min-w-0 flex-1">
                         {/* Avatar */}
-                        <div className="relative shrink-0 group">
-                            <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-surface ring-4 ring-black/45 shadow-2xl flex items-center justify-center">
+                        {hasCredibilityData ? (
+                            <AvatarLevelRing
+                                rank={resolvedRankConfig.rank}
+                                rankColor={resolvedRankConfig.color}
+                                progressPercent={dttProgress.progressPercent}
+                                isMaxRank={!dttProgress.nextRank}
+                                title={credibilityTitle}
+                                onClick={isOwnProfile ? onOpenCredibilityLedger : undefined}
+                            >
                                 <UserAvatar
                                     src={avatarUrl}
                                     name={identity.name || identity.username}
@@ -227,28 +293,60 @@ export const ProfileHero = ({
                                     className="w-full h-full"
                                     textClassName="text-2xl sm:text-3xl font-extrabold"
                                 />
-                            </div>
 
-                            {isOwnProfile && !isEditing && (
-                                <label
-                                    className="absolute inset-0 rounded-full bg-black/65 backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer select-none"
-                                    title={t("profile.changeAvatar")}
-                                >
-                                    <Camera className="size-5 mb-0.5" />
-                                    <span className="text-[10px] font-bold">{t("profile.changeAvatarShort")}</span>
-                                    <input
-                                        type="file"
-                                        accept="image/jpeg,image/png,image/webp"
-                                        className="hidden"
-                                        onChange={(e) => {
-                                            const f = e.target.files?.[0];
-                                            if (f) onSelectAvatarFile(f);
-                                            e.target.value = "";
-                                        }}
+                                {isOwnProfile && !isEditing && (
+                                    <label
+                                        className="absolute inset-0 rounded-full bg-black/65 backdrop-blur-xs opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer select-none"
+                                        title={t("profile.changeAvatar")}
+                                    >
+                                        <Camera className="size-5 mb-0.5" />
+                                        <span className="text-[10px] font-bold">{t("profile.changeAvatarShort")}</span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                if (f) onSelectAvatarFile(f);
+                                                e.target.value = "";
+                                            }}
+                                        />
+                                    </label>
+                                )}
+                            </AvatarLevelRing>
+                        ) : (
+                            <div className="relative shrink-0 group/avatar">
+                                <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-surface flex items-center justify-center ring-4 ring-black/45 shadow-2xl">
+                                    <UserAvatar
+                                        src={avatarUrl}
+                                        name={identity.name || identity.username}
+                                        alt={identity.name}
+                                        className="w-full h-full"
+                                        textClassName="text-2xl sm:text-3xl font-extrabold"
                                     />
-                                </label>
-                            )}
-                        </div>
+                                </div>
+
+                                {isOwnProfile && !isEditing && (
+                                    <label
+                                        className="absolute inset-0 rounded-full bg-black/65 backdrop-blur-xs opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white cursor-pointer select-none"
+                                        title={t("profile.changeAvatar")}
+                                    >
+                                        <Camera className="size-5 mb-0.5" />
+                                        <span className="text-[10px] font-bold">{t("profile.changeAvatarShort")}</span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+                                                if (f) onSelectAvatarFile(f);
+                                                e.target.value = "";
+                                            }}
+                                        />
+                                    </label>
+                                )}
+                            </div>
+                        )}
 
                         {/* Identity Text Block */}
                         <div className="flex flex-col gap-1.5 min-w-0 flex-1 pb-0.5">
@@ -260,7 +358,7 @@ export const ProfileHero = ({
                                             maxLength={30}
                                             value={identity.name}
                                             onChange={(e) => onIdentityChange({ name: e.target.value })}
-                                            className={`h-9 px-3 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-white font-bold text-sm sm:text-base w-48 sm:w-60 focus:outline-none focus:ring-2 transition-all ${
+                                            className={`h-9 px-3 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-white font-bold text-sm sm:text-base w-48 sm:w-60 focus:outline-none focus:ring-2 transition-[background-color,color,border-color,box-shadow,transform] ${
                                                 displayNameErrorMessage
                                                     ? "ring-accent-400 focus:ring-accent-500"
                                                     : "ring-white/25 focus:ring-primary"
@@ -279,7 +377,7 @@ export const ProfileHero = ({
                                                         if (clean) onIdentityChange({ username: `@${clean}` });
                                                     }
                                                 }}
-                                                className={`h-9 px-3 pr-8 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-xs sm:text-sm text-white/90 font-medium w-36 sm:w-48 focus:outline-none transition-all ${
+                                                className={`h-9 px-3 pr-8 rounded-xl bg-black/55 backdrop-blur-md ring-1 text-xs sm:text-sm text-white/90 font-medium w-36 sm:w-48 focus:outline-none transition-[background-color,color,border-color,box-shadow,transform] ${
                                                     emptyUsernameError || usernameCheck.status === "taken"
                                                         ? "ring-accent-400 focus:ring-accent-500"
                                                         : usernameCheck.status === "available"
@@ -330,20 +428,66 @@ export const ProfileHero = ({
                                             {identity.name}
                                         </h1>
 
-                                        {equippedBadge && (
-                                            <button
-                                                type="button"
-                                                onClick={() => isOwnProfile && onOpenBadgeSelector?.()}
-                                                disabled={!isOwnProfile}
-                                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/12 backdrop-blur-md text-white/95 text-[11px] font-semibold transition-colors ${
-                                                    isOwnProfile ? "hover:bg-white/20 cursor-pointer" : "cursor-default"
-                                                }`}
-                                                title={isOwnProfile ? t("profile.equippedBadgeTitle") : equippedBadge.title}
-                                            >
-                                                <AppIcon icon={equippedBadge.icon} className="text-gold-400 text-xs" />
-                                                <span>{equippedBadge.badgeText}</span>
-                                            </button>
+                                        {featuredPinnedBadges.length > 0 && (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {featuredPinnedBadges.map((badge) => {
+                                                    const meta = getCredibilityBadgeMeta(
+                                                        badge.badgeId,
+                                                        t,
+                                                        language
+                                                    );
+                                                    return (
+                                                        <button
+                                                            key={badge.id || badge.badgeId}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                isOwnProfile && onOpenBadgeSelector?.()
+                                                            }
+                                                            disabled={!isOwnProfile || !onOpenBadgeSelector}
+                                                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/12 backdrop-blur-md text-white/95 text-[11px] font-semibold transition-colors ${
+                                                                isOwnProfile && onOpenBadgeSelector
+                                                                    ? "hover:bg-white/20 cursor-pointer"
+                                                                    : "cursor-default"
+                                                            }`}
+                                                            title={
+                                                                isOwnProfile && onOpenBadgeSelector
+                                                                    ? t("profile.credibility.badges.editShowcase", {
+                                                                          defaultValue: "Customize Badges",
+                                                                      })
+                                                                    : meta.name
+                                                            }
+                                                        >
+                                                            <AppIcon
+                                                                icon={meta.icon}
+                                                                className="text-xs"
+                                                                style={{ color: meta.color }}
+                                                            />
+                                                            <span>{meta.name}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
                                         )}
+
+                                        {isOwnProfile &&
+                                            onOpenBadgeSelector &&
+                                            featuredPinnedBadges.length === 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={onOpenBadgeSelector}
+                                                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white/85 text-[11px] font-semibold transition-colors cursor-pointer"
+                                                    title={t("profile.credibility.badges.editShowcase", {
+                                                        defaultValue: "Customize Badges",
+                                                    })}
+                                                >
+                                                    <AppIcon icon={Medal} className="text-gold-400 text-xs" />
+                                                    <span>
+                                                        {t("profile.credibility.badges.editShowcase", {
+                                                            defaultValue: "Customize Badges",
+                                                        })}
+                                                    </span>
+                                                </button>
+                                            )}
 
                                         {identity.isBanned && (
                                             <span className="px-2 py-0.5 rounded-full bg-accent-500/25 text-accent-400 text-[11px] font-bold flex items-center gap-1">
@@ -362,22 +506,13 @@ export const ProfileHero = ({
                                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/80">
                                         <span className="font-medium text-white/85">{identity.username}</span>
 
-                                        {/* Compact Integrated Level + XP (only rendered when backend provides real progression data) */}
-                                        {hasLevelData && (
-                                            <div
-                                                className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-black/40 backdrop-blur-md tabular-nums"
-                                                title={`${currentXp.toLocaleString()} / ${maxXp.toLocaleString()} XP`}
-                                            >
-                                                <span className="text-[11px] font-bold text-primary">
-                                                    {t("profile.levelShort")} {level}
-                                                </span>
-                                                <div className="w-16 h-1.5 bg-white/20 rounded-full overflow-hidden">
-                                                    <div
-                                                        className="h-full bg-primary rounded-full transition-all duration-300"
-                                                        style={{ width: `${xpPercent}%` }}
-                                                    />
-                                                </div>
-                                            </div>
+                                        {hasCredibilityData && (
+                                            <RankPill
+                                                rankLevel={resolvedRankConfig.rank}
+                                                size="sm"
+                                                t={t}
+                                                className="backdrop-blur-md"
+                                            />
                                         )}
 
                                         {location && (
@@ -417,7 +552,7 @@ export const ProfileHero = ({
                                             if (onDiscardEdit) onDiscardEdit();
                                             else if (onToggleCustomizeMode) onToggleCustomizeMode();
                                         }}
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/55 hover:bg-black/75 disabled:opacity-50 text-white/90 text-xs font-semibold backdrop-blur-md transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/55 hover:bg-black/75 disabled:opacity-50 text-white/90 text-xs font-semibold backdrop-blur-md transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <X weight="bold" className="size-3.5" />
                                         <span>{t("profile.cancel", { defaultValue: "Hủy" })}</span>
@@ -430,7 +565,7 @@ export const ProfileHero = ({
                                             if (onSaveEdit) onSaveEdit();
                                             else if (onToggleCustomizeMode) onToggleCustomizeMode();
                                         }}
-                                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                         title={
                                             displayNameErrorMessage ||
                                             emptyUsernameError ||
@@ -454,13 +589,13 @@ export const ProfileHero = ({
                                             if (onStartEditMode) onStartEditMode();
                                             else if (onToggleCustomizeMode) onToggleCustomizeMode();
                                         }}
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <PencilSimple className="size-3.5" />
                                         <span>{t("profile.editProfile", { defaultValue: "Chỉnh sửa hồ sơ" })}</span>
                                     </button>
                                     <label
-                                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-all cursor-pointer select-none active:scale-95"
+                                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer select-none active:scale-95"
                                         title={t("profile.editCoverPhoto", { defaultValue: "Đổi ảnh bìa" })}
                                     >
                                         <Camera className="size-3.5 text-white/90" />
@@ -485,7 +620,7 @@ export const ProfileHero = ({
                                 onClick={() =>
                                     handleProtectedAction(t("profile.unblock", { defaultValue: "bỏ chặn" }), onUnblock)
                                 }
-                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent-500/25 text-accent-400 hover:bg-accent-500/35 disabled:opacity-50 text-xs font-bold backdrop-blur-md transition-all cursor-pointer"
+                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent-500/25 text-accent-400 hover:bg-accent-500/35 disabled:opacity-50 text-xs font-bold backdrop-blur-md transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer"
                             >
                                 {isFriendActionLoading ? <Spinner size={14} /> : <Ban className="size-3.5" />}
                                 <span>{t("profile.unblock")}</span>
@@ -499,7 +634,7 @@ export const ProfileHero = ({
                                             onMessage?.();
                                         })
                                     }
-                                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white backdrop-blur-md text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white backdrop-blur-md text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                 >
                                     <MessageSquare className="size-3.5 text-primary" />
                                     <span>{t("profile.message", { defaultValue: "Nhắn tin" })}</span>
@@ -523,7 +658,7 @@ export const ProfileHero = ({
                                                 setShowFriendMenu((v) => !v);
                                             })
                                         }
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500/25 text-success-400 hover:bg-success-500/35 backdrop-blur-md text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500/25 text-success-400 hover:bg-success-500/35 backdrop-blur-md text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <UserCheck className="size-3.5" />
                                         <span>{t("profile.friendAdded", { defaultValue: "Bạn bè" })}</span>
@@ -538,7 +673,7 @@ export const ProfileHero = ({
                                                     onAcceptRequest?.()
                                                 )
                                             }
-                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500 hover:bg-success-400 text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-success-500 hover:bg-success-400 text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                         >
                                             <UserCheck className="size-3.5" />
                                             <span>{t("profile.accept", { defaultValue: "Chấp nhận" })}</span>
@@ -551,7 +686,7 @@ export const ProfileHero = ({
                                                         onDeclineRequest()
                                                     )
                                                 }
-                                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white/90 backdrop-blur-md text-xs font-semibold transition-all cursor-pointer active:scale-95"
+                                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 text-white/90 backdrop-blur-md text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                             >
                                                 <X weight="bold" className="size-3.5" />
                                                 <span>{t("profile.decline", { defaultValue: "Từ chối" })}</span>
@@ -566,7 +701,7 @@ export const ProfileHero = ({
                                                 onCancelRequest?.()
                                             )
                                         }
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/25 hover:bg-gold-500/35 text-gold-400 backdrop-blur-md text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/25 hover:bg-gold-500/35 text-gold-400 backdrop-blur-md text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                         title={t("profile.cancelFriendRequest", { defaultValue: "Nhấn để hủy lời mời" })}
                                     >
                                         <Clock className="size-3.5" />
@@ -578,7 +713,7 @@ export const ProfileHero = ({
                                         onClick={() =>
                                             handleProtectedAction(t("profile.addFriend", { defaultValue: "kết bạn" }), onAddFriend)
                                         }
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
                                     >
                                         <UserPlus className="size-3.5" />
                                         <span>{t("profile.addFriend", { defaultValue: "Kết bạn" })}</span>
@@ -654,6 +789,20 @@ export const ProfileHero = ({
                                     </div>
                                 )}
                             </div>
+                        )}
+                        {onOpenShareModal && !isEditing && !identity.isBanned && (
+                            <button
+                                type="button"
+                                onClick={onOpenShareModal}
+                                title={t("profile.shareProfile", { defaultValue: "Share Profile" })}
+                                aria-label={t("profile.shareProfile", { defaultValue: "Share Profile" })}
+                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-semibold transition-[background-color,color,border-color,box-shadow,transform] cursor-pointer active:scale-95"
+                            >
+                                <ShareNetwork className="size-3.5 text-white/90" />
+                                <span className="hidden sm:inline">
+                                    {t("profile.share.button", { defaultValue: "Share" })}
+                                </span>
+                            </button>
                         )}
                     </div>
                 </div>

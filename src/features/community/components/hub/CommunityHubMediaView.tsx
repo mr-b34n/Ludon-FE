@@ -1,7 +1,8 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useState } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { EmptyState, Lightbox } from "@/shared/components/ui";
+import { EmptyState } from "@/shared/components/ui";
+import { Lightbox } from "@/shared/components/ui/Lightbox";
 import { Chat as faComment, ArrowUp as faArrowUp, ArrowDown as faArrowDown, ArrowsOut as faExpand, ImageBroken as faImageBroken } from "@phosphor-icons/react";
 import { useAuthStore } from "@/features/auth";
 import { useVotePostMutation, useDeleteVotePostMutation } from "@/shared/api/useQueries";

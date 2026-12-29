@@ -8,6 +8,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 // 1. Hooks for Posts
 // -------------------------------------------------------------
 export function usePostsQuery(params?: {
+    feed?: "all" | "following";
     authorId?: string;
     communityId?: string;
     title?: string;
@@ -26,6 +27,7 @@ export function usePostsQuery(params?: {
 
 export function useInfinitePostsQuery(
     params?: {
+        feed?: "all" | "following";
         authorId?: string;
         communityId?: string;
         title?: string;

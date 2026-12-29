@@ -11,6 +11,7 @@ import type {
     ChangeEmailDto,
     ChangePasswordDto,
     CheckUsernameResponseDto,
+    ProfilePassportDto,
     SteamInitLinkDto,
     SteamInitLinkResponseDto,
     SteamStatusResponseDto,
@@ -129,9 +130,47 @@ export const authApi = {
 // =========================================================================
 // 2. USER & SESSION SERVICES (/users/*)
 // =========================================================================
+export interface AdminUsersQueryParams {
+    page?: number;
+    limit?: number;
+    search?: string;
+    role?: "admin" | "moderator" | "user";
+}
+
+export interface AdminUserListItem {
+    id: string;
+    email: string;
+    role: string;
+    emailVerifiedAt?: string | null;
+    pendingEmail?: string | null;
+    createdAt?: string;
+}
+
+export interface AdminUsersPageResponse {
+    data: AdminUserListItem[];
+    meta: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+    };
+}
+
 export const usersApi = {
-    getAll: () =>
-        apiRequest<UserProfileDto[]>("/users", { method: "GET" }),
+    getAll: (params?: AdminUsersQueryParams) =>
+        apiRequest<AdminUsersPageResponse | UserProfileDto[]>("/users", {
+            method: "GET",
+            params: params
+                ? {
+                      page: params.page,
+                      limit: params.limit,
+                      search: params.search,
+                      role: params.role,
+                  }
+                : undefined,
+        }),
 
     getById: (id: string) =>
         apiRequest<UserProfileDto>(`/users/${encodeURIComponent(id)}`, { method: "GET" }),
@@ -270,6 +309,14 @@ export const profilesApi = {
             method: "GET",
             params: { username },
         }),
+
+    getPassport: (userIdOrUsername: string): Promise<ProfilePassportDto> => {
+        const clean = userIdOrUsername.trim();
+        const path = clean.startsWith("@")
+            ? `/profiles/@${encodeURIComponent(clean.slice(1))}/passport`
+            : `/profiles/${encodeURIComponent(clean)}/passport`;
+        return apiRequest<ProfilePassportDto>(path, { method: "GET" });
+    },
 };
 
 // =========================================================================

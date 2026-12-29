@@ -9,6 +9,8 @@ import { useAuthStore } from "@/features/auth";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { toast } from "@/shared/store/useToastStore";
+import { uploadImageToR2 } from "@/shared/services/upload-service";
+import { validateImageFile } from "@/shared/utils/image-processor";
 import { useMessagesStore } from "../store/useMessagesStore";
 import { emitDmTyping } from "@/features/notification/hooks/useNotificationSocket";
 import { usePeerDossier } from "../hooks/usePeerDossier";
@@ -53,9 +55,16 @@ export function MessagesPage() {
     const [hasMoreMessages, setHasMoreMessages] = useState(false);
     const [loadingOlder, setLoadingOlder] = useState(false);
 
-    // Per-conversation drafts, sending locks, and errors
+    // Per-conversation drafts, pending images, sending locks, and errors
     const [draftsByConv, setDraftsByConv] = useState<Record<string, string>>({});
     const draftsByConvRef = useRef<Record<string, string>>({});
+    const [pendingImageByConv, setPendingImageByConv] = useState<
+        Record<string, { file: File; previewUrl: string }>
+    >({});
+    const pendingImageByConvRef = useRef<
+        Record<string, { file: File; previewUrl: string }>
+    >({});
+    const [uploadingImageByConv, setUploadingImageByConv] = useState<Record<string, boolean>>({});
     const [sendingCountByConv, setSendingCountByConv] = useState<Record<string, number>>({});
     const [sendingInvite, setSendingInvite] = useState(false);
     const sendingInviteRef = useRef(false);
@@ -123,6 +132,16 @@ export function MessagesPage() {
         setActiveConversationId(selectedConvId);
         return () => setActiveConversationId(null);
     }, [selectedConvId, setActiveConversationId]);
+
+    // Revoke any remaining preview object URLs on unmount
+    useEffect(() => {
+        const refMap = pendingImageByConvRef.current;
+        return () => {
+            Object.values(refMap).forEach((entry) => {
+                URL.revokeObjectURL(entry.previewUrl);
+            });
+        };
+    }, []);
 
     // Load conversation list
     useEffect(() => {
@@ -620,15 +639,67 @@ export function MessagesPage() {
         [selectedConv, isPeerBlocked, stopTypingNow]
     );
 
+    const handleSelectImage = useCallback(
+        (file: File) => {
+            const convId = selectedConvIdRef.current;
+            if (!convId) return;
+            try {
+                validateImageFile(file, "direct-message");
+            } catch (err: unknown) {
+                const msg =
+                    err instanceof Error ? err.message : t("messages.errors.uploadImage");
+                setErrorMsg(msg);
+                toast.error(msg);
+                return;
+            }
+            const existing = pendingImageByConvRef.current[convId];
+            if (existing) {
+                URL.revokeObjectURL(existing.previewUrl);
+            }
+            const previewUrl = URL.createObjectURL(file);
+            pendingImageByConvRef.current[convId] = { file, previewUrl };
+            setPendingImageByConv((prev) => ({ ...prev, [convId]: { file, previewUrl } }));
+            setErrorMsg(null);
+        },
+        [t]
+    );
+
+    const handleClearImage = useCallback(() => {
+        const convId = selectedConvIdRef.current;
+        if (!convId) return;
+        const existing = pendingImageByConvRef.current[convId];
+        if (existing) {
+            URL.revokeObjectURL(existing.previewUrl);
+            delete pendingImageByConvRef.current[convId];
+        }
+        setPendingImageByConv((prev) => {
+            if (!prev[convId]) return prev;
+            const copy = { ...prev };
+            delete copy[convId];
+            return copy;
+        });
+    }, []);
+
     const handleSend = useCallback(() => {
         const convId = selectedConvIdRef.current;
         if (!convId) return;
         const content = (draftsByConvRef.current[convId] ?? "").trim();
-        if (!content) return;
+        const pendingImage = pendingImageByConvRef.current[convId] ?? null;
+        if (!content && !pendingImage) return;
 
         stopTypingNow();
         draftsByConvRef.current[convId] = "";
         setDraftsByConv((prev) => ({ ...prev, [convId]: "" }));
+        if (pendingImage) {
+            delete pendingImageByConvRef.current[convId];
+            setPendingImageByConv((prev) => {
+                if (!prev[convId]) return prev;
+                const copy = { ...prev };
+                delete copy[convId];
+                return copy;
+            });
+            setUploadingImageByConv((prev) => ({ ...prev, [convId]: true }));
+        }
         setErrorMsg(null);
         setSendingCountByConv((prev) => ({ ...prev, [convId]: (prev[convId] ?? 0) + 1 }));
 
@@ -637,7 +708,22 @@ export function MessagesPage() {
             .catch(() => undefined)
             .then(async () => {
                 try {
-                    const saved = await messagesApi.sendMessage(convId, content);
+                    let imageUrl: string | undefined;
+                    if (pendingImage) {
+                        const uploaded = await uploadImageToR2({
+                            file: pendingImage.file,
+                            type: "direct-message",
+                        });
+                        imageUrl = uploaded.imageUrl || uploaded.url;
+                        if (!imageUrl) {
+                            throw new Error(t("messages.errors.uploadImage"));
+                        }
+                    }
+                    const saved = await messagesApi.sendMessage(
+                        convId,
+                        content,
+                        imageUrl ? { imageUrl } : undefined
+                    );
                     if (selectedConvIdRef.current === convId) {
                         setMessages((prev) => appendUniqueMessage(prev, saved));
                     }
@@ -651,13 +737,27 @@ export function MessagesPage() {
                         };
                         return [updated, ...prev.filter((c) => c.id !== convId)];
                     });
+                    if (pendingImage) {
+                        URL.revokeObjectURL(pendingImage.previewUrl);
+                    }
                 } catch (err: unknown) {
-                    const currentNewDraft = draftsByConvRef.current[convId] ?? "";
-                    const restored = currentNewDraft.trim()
-                        ? `${content}\n${currentNewDraft}`
-                        : content;
-                    draftsByConvRef.current[convId] = restored;
-                    setDraftsByConv((prev) => ({ ...prev, [convId]: restored }));
+                    if (content) {
+                        const currentNewDraft = draftsByConvRef.current[convId] ?? "";
+                        const restored = currentNewDraft.trim()
+                            ? `${content}\n${currentNewDraft}`
+                            : content;
+                        draftsByConvRef.current[convId] = restored;
+                        setDraftsByConv((prev) => ({ ...prev, [convId]: restored }));
+                    }
+                    if (pendingImage && !pendingImageByConvRef.current[convId]) {
+                        pendingImageByConvRef.current[convId] = pendingImage;
+                        setPendingImageByConv((prev) => ({
+                            ...prev,
+                            [convId]: pendingImage,
+                        }));
+                    } else if (pendingImage) {
+                        URL.revokeObjectURL(pendingImage.previewUrl);
+                    }
 
                     const errText =
                         err instanceof Error ? err.message : t("messages.errors.sendMessage");
@@ -673,6 +773,14 @@ export function MessagesPage() {
                         });
                     }
                 } finally {
+                    if (pendingImage) {
+                        setUploadingImageByConv((prev) => {
+                            if (!prev[convId]) return prev;
+                            const copy = { ...prev };
+                            delete copy[convId];
+                            return copy;
+                        });
+                    }
                     setSendingCountByConv((prev) => {
                         const nextCount = Math.max(0, (prev[convId] ?? 1) - 1);
                         if (nextCount === 0) {
@@ -826,6 +934,8 @@ export function MessagesPage() {
         selectedConv && typingByConversation[selectedConv.id] === selectedConv.peer.id
     );
     const activeDraft = selectedConvId ? (draftsByConv[selectedConvId] ?? "") : "";
+    const activePendingImage = selectedConvId ? (pendingImageByConv[selectedConvId] ?? null) : null;
+    const isUploadingSelectedImage = Boolean(selectedConvId && uploadingImageByConv[selectedConvId]);
     const isSendingSelected =
         Boolean(selectedConvId && (sendingCountByConv[selectedConvId] ?? 0) > 0) || sendingInvite;
 
@@ -865,6 +975,9 @@ export function MessagesPage() {
                 draft={activeDraft}
                 sending={isSendingSelected}
                 sendingInvite={sendingInvite}
+                uploadingImage={isUploadingSelectedImage}
+                pendingImageFile={activePendingImage?.file ?? null}
+                pendingImagePreviewUrl={activePendingImage?.previewUrl ?? null}
                 errorMsg={errorMsg}
                 isDossierOpen={isDossierOpen}
                 quickFriends={quickFriends}
@@ -881,6 +994,8 @@ export function MessagesPage() {
                 onLoadOlder={handleLoadOlder}
                 onDraftChange={handleDraftChange}
                 onSend={handleSend}
+                onSelectImage={handleSelectImage}
+                onClearImage={handleClearImage}
                 onSendSquadInvite={(squadId) => void handleSendSquadInvite(squadId)}
                 onJoinSquad={(squadId) => void handleJoinSquad(squadId)}
                 onOpenInvitePicker={() => void refetchMySquads()}

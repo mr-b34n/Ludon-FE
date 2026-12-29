@@ -29,7 +29,7 @@ export const en_common = {
         create: "Create",
         close: "Close",
         submit: "Submit",
-        loading: "Loading...",
+        loading: "Loading…",
         viewMore: "View more",
         showLess: "Show less",
         search: "Search",
@@ -106,7 +106,7 @@ export const en_common = {
         general: "General",
         messageUser: "Message {name}",
         closeDialog: "Close dialog",
-        backendWaking: "Waking up server (free tier cold start, ~15–30s)...",
+        backendWaking: "Waking up server (free tier cold start, ~15–30s)…",
         cropTargetAlt: "Crop target",
         imageIndexAlt: "Image {index}",
         zoomOut: "Zoom out",
@@ -147,7 +147,7 @@ export const en_common = {
         lastPage: "Last page"
     },
     editor: {
-        placeholder: "Write something...",
+        placeholder: "Write something…",
         enterUrlPrompt: "Enter URL:",
         textStyle: "Text style",
         normalText: "Normal text",

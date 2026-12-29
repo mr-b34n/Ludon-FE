@@ -55,18 +55,13 @@ export function SearchGamesSection({
                     return (
                         <div
                             key={game.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => onOpenGame(game.slug)}
-                            onKeyDown={(e) => {
-                                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                                    e.preventDefault();
-                                    onOpenGame(game.slug);
-                                }
-                            }}
-                            className="group flex items-center justify-between p-2.5 rounded-xl bg-surface hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            className="group flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface hover:bg-surface-hover transition-colors"
                         >
-                            <div className="flex items-center gap-3 min-w-0">
+                            <button
+                                type="button"
+                                onClick={() => onOpenGame(game.slug)}
+                                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
                                 <div className="w-14 h-9 sm:w-16 sm:h-10 rounded-lg overflow-hidden shrink-0 bg-surface-inner">
                                     <img
                                         src={game.headerImage || game.bannerUrl || game.capsuleImage || game.logoUrl || DEFAULT_GAME_LOGO}
@@ -100,23 +95,20 @@ export function SearchGamesSection({
                                         )}
                                     </div>
                                 </div>
-                            </div>
+                            </button>
 
                             <button
                                 type="button"
                                 aria-label={followLabel}
                                 title={followLabel}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onToggleFollow(game.slug);
-                                }}
-                                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                                onClick={() => onToggleFollow(game.slug)}
+                                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
                                     isFollowed
                                         ? "bg-surface-inner text-text-muted hover:text-rose-400"
                                         : "bg-surface-inner hover:bg-surface-hover text-text"
                                 }`}
                             >
-                                {isFollowed ? <Check weight="bold" className="w-3 h-3" /> : <Plus weight="bold" className="w-3 h-3" />}
+                                {isFollowed ? <Check weight="bold" className="w-3 h-3" aria-hidden="true" /> : <Plus weight="bold" className="w-3 h-3" aria-hidden="true" />}
                                 <span className="hidden sm:inline">
                                     {followLabel}
                                 </span>

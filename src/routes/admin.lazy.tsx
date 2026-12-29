@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createLazyFileRoute } from "@tanstack/react-router";
 import { AdminDashboardPage } from "@/features/admin/components/AdminDashboardPage";
 
-export const Route = createFileRoute("/_layout/admin")({
+export const Route = createLazyFileRoute("/admin")({
     component: AdminDashboardPage,
 });

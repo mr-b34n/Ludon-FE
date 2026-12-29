@@ -62,6 +62,28 @@
         display: none;
     }
 
+    /* Custom sleek horizontal scrollbar for media thumbnail strips */
+    .scrollbar-gallery {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--app-text-muted) 45%, transparent)
+            color-mix(in srgb, var(--app-surface) 75%, transparent);
+    }
+    .scrollbar-gallery::-webkit-scrollbar {
+        height: 6px;
+    }
+    .scrollbar-gallery::-webkit-scrollbar-track {
+        background: color-mix(in srgb, var(--app-surface) 75%, transparent);
+        border-radius: 9999px;
+    }
+    .scrollbar-gallery::-webkit-scrollbar-thumb {
+        background-color: color-mix(in srgb, var(--app-text-muted) 45%, transparent);
+        border-radius: 9999px;
+        transition: background-color 0.2s ease;
+    }
+    .scrollbar-gallery::-webkit-scrollbar-thumb:hover {
+        background-color: var(--app-primary);
+    }
+
     /* Scroll Affordance Fade Mask for Overflow Navigation */
     .scroll-fade-mask {
         mask-image: linear-gradient(to right, black calc(100% - 32px), transparent 100%);
@@ -99,6 +121,14 @@
 
     .animate-progress-fill {
         animation: progress-fill 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-hud-sheen {
+        animation: hud-sheen 3.4s ease-in-out infinite;
+    }
+
+    .animate-hud-aura {
+        animation: hud-aura 2.8s ease-in-out infinite;
     }
 
     .animate-button-shimmer {
@@ -337,8 +367,13 @@
     .animate-slide-down,
     .animate-zoom-in,
     .animate-warp-gate,
+    .animate-hud-sheen,
+    .animate-hud-aura,
     .skeleton-fb {
         animation: none !important;
+    }
+    .animate-admin-drawer {
+        animation-name: fade-in;
     }
 }
 
@@ -371,6 +406,18 @@
 @keyframes button-shimmer {
     0% { transform: translateX(-150%); }
     100% { transform: translateX(150%); }
+}
+
+@keyframes hud-sheen {
+    0%, 18% { transform: translateX(-115%); opacity: 0; }
+    30% { opacity: 0.9; }
+    52% { opacity: 0.9; }
+    64%, 100% { transform: translateX(115%); opacity: 0; }
+}
+
+@keyframes hud-aura {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
 }
 
 @theme {
@@ -426,6 +473,7 @@
     --color-primary-hover: var(--app-primary-hover);
     --color-primary-soft: var(--app-primary-soft);
     --color-primary-glow: var(--app-primary-glow);
+    --color-primary-foreground: var(--app-primary-foreground);
 
     --color-like: #ef4444;
     --color-like-soft: rgba(239, 68, 68, 0.15);
@@ -434,6 +482,8 @@
 /* Light Mode (default when .dark is NOT present) */
 :root {
     --app-bg: #F4F6F8;
+    --admin-sidebar-bg: #FAFBFD;
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --app-surface: #FFFFFF;
     --app-surface-hover: #E9EEF4;
     --app-surface-inner: #F1F4F8;
@@ -452,9 +502,11 @@
     --app-text-disabled: #94A3B8;
 
     --app-primary: #0B6BCB;
+    --app-primary-text: #0B6BCB;
     --app-primary-hover: #0856A6;
     --app-primary-soft: #E3F0FF;
     --app-primary-glow: rgba(11, 107, 203, 0.14);
+    --app-primary-foreground: #ffffff;
 
     --app-skeleton-base: #dfe4ec;
     --app-skeleton-highlight: #f2f4f8;
@@ -486,6 +538,7 @@
     --color-primary-hover: #0856A6;
     --color-primary-soft: #E3F0FF;
     --color-primary-glow: rgba(11, 107, 203, 0.14);
+    --color-primary-foreground: #ffffff;
 
     color-scheme: light;
 }
@@ -493,6 +546,7 @@
 /* Dark Mode (when html has class .dark) */
 .dark {
     --app-bg: #090B0E;
+    --admin-sidebar-bg: #0C0F14;
     --app-surface: #111419;
     --app-surface-hover: #1C212A;
     --app-surface-inner: #171B22;
@@ -502,7 +556,7 @@
     --app-border-subtle: #1A1F27;
     --app-border-strong: #2F3745;
     --app-border-hover: #364050;
-    --app-border-active: #1688E8;
+    --app-border-active: #4DA8FF;
     --app-divider-primary: #1F252E;
     --app-divider-secondary: #181D25;
 
@@ -511,10 +565,12 @@
     --app-text-faint: #7E8896;
     --app-text-disabled: #49515E;
 
-    --app-primary: #1688E8;
-    --app-primary-hover: #2F98F2;
+    --app-primary: #0E70D4;
+    --app-primary-text: #4DA8FF;
+    --app-primary-hover: #0B5DB3;
     --app-primary-soft: #0e2740;
     --app-primary-glow: rgba(22, 136, 232, 0.14);
+    --app-primary-foreground: #ffffff;
 
     --app-skeleton-base: rgba(255, 255, 255, 0.055);
     --app-skeleton-highlight: rgba(255, 255, 255, 0.14);
@@ -536,17 +592,18 @@
     --color-border-subtle: #1A1F27;
     --color-border-strong: #2F3745;
     --color-border-hover: #364050;
-    --color-border-active: #1688E8;
+    --color-border-active: #4DA8FF;
     --color-divider-primary: #1F252E;
     --color-divider-secondary: #181D25;
     --color-text: #EDF0F3;
     --color-text-muted: #959EA9;
     --color-text-faint: #7E8896;
     --color-text-disabled: #49515E;
-    --color-primary: #1688E8;
-    --color-primary-hover: #2F98F2;
+    --color-primary: #0E70D4;
+    --color-primary-hover: #0B5DB3;
     --color-primary-soft: #0e2740;
     --color-primary-glow: rgba(22, 136, 232, 0.14);
+    --color-primary-foreground: #ffffff;
 
     color-scheme: dark;
 }
@@ -564,15 +621,49 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-.dark .bg-surface,
-.dark .bg-surface\/95,
-.dark .bg-surface\/90,
-.dark .bg-surface\/80 {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+@layer components {
+    .dark .bg-surface:not(.dark\:bg-transparent),
+    .dark .bg-surface\/95:not(.dark\:bg-transparent),
+    .dark .bg-surface\/90:not(.dark\:bg-transparent),
+    .dark .bg-surface\/80:not(.dark\:bg-transparent) {
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+    }
+
+    :root:not(.dark) .bg-surface {
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Admin Console: declare elevation strictly once via 1px hairline borders + surface contrast (no blurry drop shadows) */
+    :root:not(.dark) .admin-console .bg-surface,
+    .dark .admin-console .bg-surface,
+    .dark .admin-console .bg-surface\/95,
+    .dark .admin-console .bg-surface\/90,
+    .dark .admin-console .bg-surface\/80 {
+        box-shadow: none;
+    }
 }
 
-:root:not(.dark) .bg-surface {
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+:root:has(.admin-console) {
+    scrollbar-gutter: stable;
+}
+
+.admin-sidebar {
+    background-color: var(--admin-sidebar-bg);
+}
+
+@keyframes admin-drawer-in {
+    from {
+        opacity: 0;
+        transform: translateX(-16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.animate-admin-drawer {
+    animation: admin-drawer-in 220ms var(--ease-drawer) both;
 }
 
 /* Ludon Signature XP & Action Gradient */
@@ -580,10 +671,9 @@ body {
     background: linear-gradient(90deg, #1597ff, #35a8ff);
 }
 
-.text-ludon-gradient {
-    background: linear-gradient(90deg, #1597ff, #35a8ff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+select option {
+    background-color: var(--app-surface);
+    color: var(--app-text);
 }
 
 .border-active-glow {
@@ -593,13 +683,21 @@ body {
 
 /* Crisp primary buttons without heavy text-shadow */
 .bg-primary {
-    color: #ffffff;
+    color: var(--color-primary-foreground, #ffffff);
 }
 
 button.bg-primary,
 a.bg-primary,
 .bg-primary {
     -webkit-font-smoothing: antialiased;
+}
+
+.dark .text-primary:not([class*="dark:text-"]) {
+    color: var(--app-primary-text, var(--color-primary));
+}
+
+.dark .hover\:text-primary:not([class*="dark:hover:text-"]):hover {
+    color: var(--app-primary-text, var(--color-primary));
 }
 
 /* ── Custom Profile Bio Typography System ──────────────── */

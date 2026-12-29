@@ -6,7 +6,8 @@ import { useAuthStore } from "@/features/auth";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { usePostsStore, getCurrentAuthor } from "@/features/post";
 import { AppIcon } from "@/shared/components/ui/Icon";
-import { EmptyState, ErrorState, ImageCropperModal } from "@/shared/components/ui";
+import { EmptyState, ErrorState } from "@/shared/components/ui";
+import { ImageCropperModal } from "@/shared/components/ui/ImageCropperModal";
 import { Warning } from "@phosphor-icons/react";
 import { toast } from "@/shared/store/useToastStore";
 import { FEATURE_FLAGS } from "@/shared/config/featureFlags";
@@ -16,11 +17,17 @@ import { ProfileIdentityRail } from "./ProfileIdentityRail";
 import { ProfileTabBar } from "./ProfileTabBar";
 import { ProfileSkeleton } from "./ProfileSkeleton";
 
-import { DEFAULT_COVER, COMMUNITY_REPUTATIONS, getBadgeCatalogue } from "../constants";
+import { DEFAULT_COVER, COMMUNITY_REPUTATIONS } from "../constants";
+import { mapCredibilityBadgesToDisplay } from "../utils/credibilityBadgeHelpers";
 import type { ProfileTab, ProfileIdentity } from "../types";
 import { MAX_BIO_CHAR_LIMIT } from "../bio/constants";
 import { getBioCharacterCount, parseBio } from "../bio/bioDocument";
-import { getDisplayNameError, sanitizeGearRecord } from "../utils/profileHelpers";
+import {
+    getDisplayNameError,
+    parseInitialProfileTab,
+    resolveEffectiveProfileTab,
+    sanitizeGearRecord,
+} from "../utils/profileHelpers";
 import { useProfileIdentity } from "../hooks/useProfileIdentity";
 import { useProfileFriendships } from "../hooks/useProfileFriendships";
 import { useProfileGuestbookAndLibrary } from "../hooks/useProfileGuestbookAndLibrary";
@@ -31,18 +38,29 @@ import { FriendsTab } from "./tabs/FriendsTab";
 import { AchievementsTab } from "./tabs/AchievementsTab";
 import { GuestbookTab } from "./tabs/GuestbookTab";
 import { BadgeSelectorModal } from "./BadgeSelectorModal";
+import { CredibilityLedgerModal } from "./CredibilityLedgerModal";
+import { ShareProfileModal } from "./passport/ShareProfileModal";
+import {
+    buildProfileShareUrl,
+    type PassportCardRenderData,
+} from "./passport/passportCanvasRenderer";
 import { BookmarkList } from "@/features/bookmark";
 import { ReportModal } from "@/features/report";
 import { useQueryClient } from "@tanstack/react-query";
 import {
     useMyProfileQuery,
     useUserProfileQuery,
+    useProfilePassportQuery,
     useUpdateProfileMutation,
     usePostsQuery,
     useCommunitiesQuery,
     useMySteamStatusQuery,
     useUserSteamLibraryQuery,
     useRefreshSteamStatusMutation,
+    useMyCredibilityQuery,
+    useUserCredibilityQuery,
+    useBadgeCatalogQuery,
+    useUserBadgesQuery,
 } from "@/shared/api/useQueries";
 import { useSteamCallbackFeedback } from "@/features/steam/hooks/useSteamCallbackFeedback";
 import { useSteamLinkAction } from "@/features/steam/hooks/useSteamLinkAction";
@@ -280,30 +298,21 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
 
     useDocumentTitle(profilePageTitle);
 
-    const [activeTab, setActiveTab] = useState<ProfileTab>(() => {
-        if (typeof window === "undefined") return "posts";
-        const tabParam = new URLSearchParams(window.location.search).get("tab");
-        const allowed: ProfileTab[] = ["posts", "games", "communities", "friends", "achievements", "bookmarks", "guestbook"];
-        return tabParam && allowed.includes(tabParam as ProfileTab) ? (tabParam as ProfileTab) : "posts";
-    });
+    const initialTabState = useMemo(() => parseInitialProfileTab(), []);
+    const [activeTab, setActiveTab] = useState<ProfileTab>(initialTabState.tab);
+    const [hasExplicitTabSelection, setHasExplicitTabSelection] = useState<boolean>(
+        initialTabState.explicit
+    );
+    const handleSelectTab = (tab: ProfileTab) => {
+        setActiveTab(tab);
+        setHasExplicitTabSelection(true);
+    };
     const [rawAvatarSrc, setRawAvatarSrc] = useState<string | null>(null);
     const [rawCoverSrc, setRawCoverSrc] = useState<string | null>(null);
     const [customBg, setCustomBg] = useState<string>(DEFAULT_COVER);
     const [isBadgeSelectorOpen, setIsBadgeSelectorOpen] = useState(false);
-    const badgeStorageKey = isOwnProfile && user?.id ? `profile_equipped_badge_${user.id}` : null;
-    const [selectedBadgeId, setSelectedBadgeId] = useState<string>(() => {
-        if (!badgeStorageKey) return "founder";
-        try {
-            return localStorage.getItem(badgeStorageKey) || "founder";
-        } catch {
-            return "founder";
-        }
-    });
-    const badges = useMemo(() => getBadgeCatalogue(t), [t]);
-    const equippedBadge = useMemo(
-        () => badges.find((b) => b.id === selectedBadgeId) || badges[0],
-        [badges, selectedBadgeId]
-    );
+    const [isLedgerModalOpen, setIsLedgerModalOpen] = useState(false);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const profileLocation = "";
     const effectiveCover = identity.coverUrl || customBg;
 
@@ -355,7 +364,9 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
     if (prevProfileScopeKey !== profileScopeKey) {
         setPrevProfileScopeKey(profileScopeKey);
         setCustomGear(null);
-        setActiveTab("posts");
+        const nextTabState = parseInitialProfileTab();
+        setActiveTab(nextTabState.tab);
+        setHasExplicitTabSelection(nextTabState.explicit);
         setIsCustomizeMode(false);
         setSnapshotIdentity(null);
         setSnapshotGear(null);
@@ -364,25 +375,13 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         setRawAvatarSrc(null);
         setRawCoverSrc(null);
         setIsBadgeSelectorOpen(false);
+        setIsLedgerModalOpen(false);
+        setIsShareModalOpen(false);
         try {
             const saved = localStorage.getItem(`profile_hidden_sections_${userId || "me"}`);
             setHiddenSections(saved ? JSON.parse(saved) : {});
         } catch {
             setHiddenSections({});
-        }
-    }
-
-    const [prevBadgeStorageKey, setPrevBadgeStorageKey] = useState(badgeStorageKey);
-    if (prevBadgeStorageKey !== badgeStorageKey) {
-        setPrevBadgeStorageKey(badgeStorageKey);
-        if (!badgeStorageKey) {
-            setSelectedBadgeId("founder");
-        } else {
-            try {
-                setSelectedBadgeId(localStorage.getItem(badgeStorageKey) || "founder");
-            } catch {
-                setSelectedBadgeId("founder");
-            }
         }
     }
 
@@ -602,12 +601,12 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
 
     const switchTabIfNoModal = (tab: ProfileTab) => {
         if (typeof document !== "undefined" && document.querySelector('[role="dialog"]')) return;
-        setActiveTab(tab);
+        handleSelectTab(tab);
     };
 
     // Quick tab switching: 1 - 7
-    useHotkeys(["1"], () => switchTabIfNoModal("posts"));
-    useHotkeys(["2"], () => switchTabIfNoModal("games"));
+    useHotkeys(["1"], () => switchTabIfNoModal("games"));
+    useHotkeys(["2"], () => switchTabIfNoModal("posts"));
     useHotkeys(["3"], () => {
         if (isOwnProfile) switchTabIfNoModal("communities");
     });
@@ -629,6 +628,33 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         ? myProfileData?.id || user?.id
         : otherUserProfileData?.id || remoteProfile?.id;
     const profileUserId = isUuid(resolvedProfileUserId) ? resolvedProfileUserId : undefined;
+
+    const { data: myCredibilityData } = useMyCredibilityQuery({
+        enabled: isOwnProfile && isLoggedIn,
+    });
+    const { data: otherCredibilityData } = useUserCredibilityQuery(
+        profileUserId,
+        { enabled: !isOwnProfile && Boolean(profileUserId) }
+    );
+    const activeCredibilityData = isOwnProfile ? myCredibilityData : otherCredibilityData;
+
+    const { data: userBadgesData, isLoading: isUserBadgesLoading } = useUserBadgesQuery(profileUserId, {
+        enabled: FEATURE_FLAGS.profileBadges && Boolean(profileUserId),
+    });
+    const { data: badgeCatalogData, isLoading: isBadgeCatalogLoading } = useBadgeCatalogQuery({
+        enabled: FEATURE_FLAGS.profileBadges,
+    });
+    const badges = useMemo(
+        () =>
+            mapCredibilityBadgesToDisplay({
+                catalogBadges: badgeCatalogData?.badges,
+                userBadges: userBadgesData?.badges,
+                t,
+                language,
+            }),
+        [badgeCatalogData, userBadgesData, t, language]
+    );
+    const heroPinnedBadges = userBadgesData?.pinnedBadges ?? identity.pinnedBadges ?? [];
 
     const [showReportModal, setShowReportModal] = useState(false);
 
@@ -769,14 +795,39 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         enabled: isOwnProfile && isLoggedIn && !authLoading,
     });
 
+    const {
+        data: profilePassport,
+        isLoading: isPassportLoading,
+        isError: isPassportError,
+    } = useProfilePassportQuery(
+        rawTargetUserId,
+        Boolean(rawTargetUserId && isUuid(rawTargetUserId))
+    );
+
+    const effectiveActiveTab = resolveEffectiveProfileTab({
+        activeTab,
+        hasExplicitTabSelection,
+        isOwnProfile,
+        isPassportLoading,
+        isPassportError,
+        rawTargetUserId,
+        passport: profilePassport,
+        profileBadgesEnabled: FEATURE_FLAGS.profileBadges,
+        profileGuestbookEnabled: FEATURE_FLAGS.profileGuestbook,
+    });
+
     const { data: mySteamStatus, isLoading: isMySteamStatusLoading } = useMySteamStatusQuery({
-        enabled: isOwnProfile && isLoggedIn && activeTab === "games",
+        enabled: isOwnProfile && isLoggedIn && effectiveActiveTab === "games",
         includeGames: true,
     });
     const { data: otherSteamStatus, isLoading: isOtherSteamStatusLoading } = useUserSteamLibraryQuery(
         rawTargetUserId,
         {
-            enabled: !isOwnProfile && Boolean(rawTargetUserId && isUuid(rawTargetUserId)) && activeTab === "games",
+            enabled:
+                !isOwnProfile &&
+                Boolean(rawTargetUserId && isUuid(rawTargetUserId)) &&
+                effectiveActiveTab === "games" &&
+                Boolean(profilePassport?.linked),
         }
     );
     const effectiveSteamStatus = isOwnProfile ? mySteamStatus : otherSteamStatus;
@@ -811,6 +862,53 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         isOwnProfile && customAvatar
             ? customAvatar
             : identity.avatarUrl || ((identity as unknown as Record<string, unknown>).avatar as string | undefined) || "";
+
+    const shareCardData = useMemo<PassportCardRenderData>(() => {
+        const cleanShareUsername = (identity.username || "").replace(/^@+/, "");
+        const profileUrl = buildProfileShareUrl(cleanShareUsername, rawTargetUserId);
+        return {
+            name:
+                identity.name ||
+                cleanShareUsername ||
+                t("profile.defaultGamerName", { defaultValue: "Gamer" }),
+            username: cleanShareUsername,
+            avatarUrl: avatarUrl || undefined,
+            linked: Boolean(profilePassport?.linked),
+            isPrivateOrEmpty: Boolean(profilePassport?.isPrivateOrEmpty),
+            stats: profilePassport?.stats ?? null,
+            topGames: (profilePassport?.topGames ?? []).slice(0, 3).map((game) => ({
+                name: game.name,
+                playtimeHours: game.playtimeHours,
+                achievements: game.achievements,
+                totalAchievements: game.totalAchievements,
+            })),
+            profileUrl,
+            labels: {
+                verifiedSteam: t("profile.passport.verifiedSteam", {
+                    defaultValue: "Verified Steam",
+                }),
+                hours: t("profile.passport.hoursLabel", {
+                    defaultValue: "Total Hours",
+                }),
+                games: t("profile.passport.gamesLabel", {
+                    defaultValue: "Owned Games",
+                }),
+                achievements: t("profile.passport.achievementsLabel", {
+                    defaultValue: "Steam Achievements",
+                }),
+                topGames: t("profile.share.cardTopGames", {
+                    defaultValue: "Top Games",
+                }),
+                privateSteam: t("profile.share.cardPrivateSteam", {
+                    defaultValue:
+                        "This Steam library is private, empty, or temporarily unavailable.",
+                }),
+                unlinkedSubtitle: t("profile.share.cardUnlinkedSubtitle", {
+                    defaultValue: "View this gamer profile, posts, and library on Ludon.",
+                }),
+            },
+        };
+    }, [identity.name, identity.username, rawTargetUserId, avatarUrl, profilePassport, t]);
 
     const handleMessageUser = () => {
         const targetId = rawTargetUserId || cleanUsername;
@@ -862,13 +960,6 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
         );
     }
 
-    const effectiveActiveTab: ProfileTab =
-        (!FEATURE_FLAGS.profileBadges && activeTab === "achievements") ||
-        (!FEATURE_FLAGS.profileGuestbook && activeTab === "guestbook") ||
-        (!isOwnProfile && activeTab === "communities")
-            ? "posts"
-            : activeTab;
-
     return (
         <div className="w-full max-w-7xl mx-auto flex flex-col gap-5 pb-20 animate-fade-in">
             {/* Atmospheric Gamer Hero */}
@@ -902,6 +993,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 onBlock={() => handleBlockFriend()}
                 onUnblock={() => handleUnblockUser()}
                 onMessage={handleMessageUser}
+                onOpenShareModal={() => setIsShareModalOpen(true)}
                 location={profileLocation}
                 joinedDate={
                     identity.createdAt
@@ -911,8 +1003,15 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                           )
                         : undefined
                 }
-                equippedBadge={FEATURE_FLAGS.profileBadges ? equippedBadge : undefined}
-                onOpenBadgeSelector={FEATURE_FLAGS.profileBadges ? () => setIsBadgeSelectorOpen(true) : undefined}
+                dttBalance={activeCredibilityData?.dttBalance ?? identity.dttBalance}
+                rankLevel={activeCredibilityData?.currentRank?.rank ?? identity.currentRank}
+                onOpenCredibilityLedger={isOwnProfile ? () => setIsLedgerModalOpen(true) : undefined}
+                pinnedBadges={FEATURE_FLAGS.profileBadges ? heroPinnedBadges : undefined}
+                onOpenBadgeSelector={
+                    FEATURE_FLAGS.profileBadges && isOwnProfile && profileUserId
+                        ? () => setIsBadgeSelectorOpen(true)
+                        : undefined
+                }
                 t={t}
             />
 
@@ -927,6 +1026,8 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     enableRichBio={FEATURE_FLAGS.profileRichBio}
                     enableGear={FEATURE_FLAGS.profileGear}
                     hiddenSections={hiddenSections}
+                    credibility={activeCredibilityData}
+                    onOpenCredibilityLedger={isOwnProfile ? () => setIsLedgerModalOpen(true) : undefined}
                     onToggleHideSection={handleToggleHideSection}
                     onGearChange={handleGearChange}
                     onGearRemove={handleGearRemove}
@@ -938,7 +1039,7 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 <div className="flex-1 min-w-0 w-full flex flex-col gap-4">
                     <ProfileTabBar
                         activeTab={effectiveActiveTab}
-                        onChange={setActiveTab}
+                        onChange={handleSelectTab}
                         showCommunities={isOwnProfile}
                         showAchievements={FEATURE_FLAGS.profileBadges}
                         showGuestbook={FEATURE_FLAGS.profileGuestbook}
@@ -964,6 +1065,9 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                                 isLoading={isLibraryGamesLoading}
                                 isOwnProfile={isOwnProfile}
                                 currentUserId={user?.id}
+                                passport={profilePassport}
+                                isPassportLoading={isPassportLoading}
+                                isPassportError={isPassportError}
                                 steamStatus={effectiveSteamStatus}
                                 isSteamLoading={isSteamStatusLoading}
                                 isSteamLinking={isSteamLinking}
@@ -990,7 +1094,11 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                         )}
 
                         {FEATURE_FLAGS.profileBadges && effectiveActiveTab === "achievements" && (
-                            <AchievementsTab badges={badges} t={t} />
+                            <AchievementsTab
+                                badges={badges}
+                                isLoading={isBadgeCatalogLoading || isUserBadgesLoading}
+                                t={t}
+                            />
                         )}
 
                         {effectiveActiveTab === "friends" && (
@@ -1067,22 +1175,17 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                 />
             )}
 
-            {FEATURE_FLAGS.profileBadges && isBadgeSelectorOpen && (
+            {FEATURE_FLAGS.profileBadges && isBadgeSelectorOpen && profileUserId && (
                 <BadgeSelectorModal
-                    badges={badges}
-                    selectedBadgeId={selectedBadgeId}
-                    onSelect={(id) => {
-                        setSelectedBadgeId(id);
-                        if (badgeStorageKey) {
-                            try {
-                                localStorage.setItem(badgeStorageKey, id);
-                            } catch {
-                                // Ignore storage error
-                            }
-                        }
-                        setIsBadgeSelectorOpen(false);
-                    }}
+                    userId={profileUserId}
                     onClose={() => setIsBadgeSelectorOpen(false)}
+                    t={t}
+                />
+            )}
+            {isOwnProfile && isLedgerModalOpen && (
+                <CredibilityLedgerModal
+                    isOpen={isLedgerModalOpen}
+                    onClose={() => setIsLedgerModalOpen(false)}
                     t={t}
                 />
             )}
@@ -1092,6 +1195,14 @@ export const UserProfile = ({ userId }: UserProfileProps) => {
                     targetId={profileUserId}
                     author={identity.name || identity.username}
                     onClose={() => setShowReportModal(false)}
+                />
+            )}
+            {isShareModalOpen && (
+                <ShareProfileModal
+                    isOpen={isShareModalOpen}
+                    onClose={() => setIsShareModalOpen(false)}
+                    data={shareCardData}
+                    t={t}
                 />
             )}
         </div>

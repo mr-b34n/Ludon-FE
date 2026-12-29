@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { Keyboard as faKeyboard, Compass as faCompass, Globe as faGlobe, Newspaper as faNewspaper, Images as faImages, Bell as faBell } from "@phosphor-icons/react";
-import { AppModal } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useShortcutsStore } from "@/shared/store/useShortcutsStore";
 import { ENABLE_LANGUAGE_SWITCH } from "@/shared/store/useThemeStore";
@@ -35,7 +35,7 @@ export const ShortcutsCheatsheetModal = () => {
             titleKey: "shortcuts.groups.global",
             items: [
                 {
-                    keys: [["\\"]],
+                    keys: [["?"], ["\\"]],
                     descriptionKey: "shortcuts.items.toggleCheatsheet",
                 },
                 {
@@ -55,13 +55,13 @@ export const ShortcutsCheatsheetModal = () => {
                     descriptionKey: "shortcuts.items.closeOverlay",
                 },
                 {
-                    keys: [["T"]],
+                    keys: [["Alt", "T"]],
                     descriptionKey: "shortcuts.items.toggleTheme",
                 },
                 ...(ENABLE_LANGUAGE_SWITCH
                     ? [
                         {
-                            keys: [["L"]],
+                            keys: [["Alt", "L"]],
                             descriptionKey: "shortcuts.items.toggleLanguage",
                         },
                     ]

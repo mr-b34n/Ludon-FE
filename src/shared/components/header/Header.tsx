@@ -12,16 +12,17 @@ import { useClickOutside } from '@/shared/hooks/useClickOutside';
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { Search } from '../search/Search';
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { Bell as faBell, ChatCircleDots, List as faBars, GameController as faGamepad, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark } from "@phosphor-icons/react";
+import { Bell as faBell, ChatCircleDots, List as faBars, Fire as faFire, User as faUser, Gear as faGear, SignOut as faRightFromBracket, CaretDown as faChevronDown, Shield as faShieldHalved, MagnifyingGlass as faMagnifyingGlass, X as faXmark } from "@phosphor-icons/react";
 import { Sun, Moon, Monitor, Palette, ShieldWarning } from "@phosphor-icons/react";
 import { useAuthStore } from '@/features/auth';
 import { useMessagesStore } from '@/features/messages/store/useMessagesStore';
-import { useThemeStore, type ThemeMode } from '@/shared/store/useThemeStore';
+import { ENABLE_LANGUAGE_SWITCH, useThemeStore, type ThemeMode } from '@/shared/store/useThemeStore';
 import { getCurrentAuthor, useFeedNavigationStore } from "@/features/post";
 import { useReportsQuery, useUpdateUserSettingsMutation } from "@/shared/api/useQueries";
 import { extractReportList } from "@/shared/api";
 import { LudonLogo } from "@/shared/components/logo/LudonLogo";
 import { TabBar, UserAvatar } from "@/shared/components/ui";
+import { getAdminAppUrl, isMainProductionHost } from "@/shared/config/adminHost";
 
 export const Header = () => {
     const { t } = useTranslation();
@@ -35,6 +36,8 @@ export const Header = () => {
     const theme = useThemeStore((state) => state.theme);
     const themeMode = useThemeStore((state) => state.mode);
     const setThemeMode = useThemeStore((state) => state.setThemeMode);
+    const language = useThemeStore((state) => state.language);
+    const toggleLanguage = useThemeStore((state) => state.toggleLanguage);
     const updateUserSettingsMutation = useUpdateUserSettingsMutation();
     const isUnverified = Boolean(user && !user.isVerified);
     const requireVerifiedEmail = useAuthStore((state) => state.requireVerifiedEmail);
@@ -45,7 +48,6 @@ export const Header = () => {
     const hideSidebars = 
         pathname.startsWith('/settings') || 
         pathname.startsWith('/messages') ||
-        pathname.startsWith('/admin') ||
         pathname.startsWith('/profile') || 
         (pathname.startsWith('/game') && pathname !== '/game') ||
         (pathname.startsWith('/community') && pathname !== '/community');
@@ -93,7 +95,9 @@ export const Header = () => {
         (user?.user_metadata?.avatar_url as string | undefined) ||
         "";
 
-    const isAdmin = user?.role === "admin";
+    const normalizedRole = user?.role?.toLowerCase();
+    const isAdmin = normalizedRole === "admin";
+    const canAccessStaffModeration = isAdmin || normalizedRole === "moderator";
 
     const { data: reportsData } = useReportsQuery({ status: "pending", limit: 50 }, { enabled: isAdmin });
     const pendingReportsCount = useMemo(() => {
@@ -230,7 +234,7 @@ export const Header = () => {
                                     text-text-muted hover:text-text hover:bg-surface-hover
                                     transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                             >
-                                <FontAwesomeIcon icon={faGamepad} className="text-sm" />
+                                <FontAwesomeIcon icon={faFire} className="text-sm" />
                             </button>
                         )}
 
@@ -334,21 +338,31 @@ export const Header = () => {
                                     </div>
 
                                     <div className="py-1">
-                                        {isAdmin && (
+                                        {canAccessStaffModeration && (
                                             <button
                                                 type="button"
                                                 role="menuitem"
                                                 onClick={() => {
                                                     setShowUserMenu(false);
-                                                    navigate({ to: "/admin" });
+                                                    if (isMainProductionHost()) {
+                                                        window.location.assign(
+                                                            getAdminAppUrl(isAdmin ? undefined : "credibility")
+                                                        );
+                                                        return;
+                                                    }
+                                                    navigate(
+                                                        isAdmin
+                                                            ? { to: "/admin" }
+                                                            : { to: "/admin", search: { tab: "credibility" } as Record<string, unknown> }
+                                                    );
                                                 }}
-                                                className="w-full px-4 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 flex items-center justify-between transition-colors cursor-pointer"
+                                                className="w-full px-4 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:bg-rose-500/10 flex items-center justify-between transition-colors cursor-pointer"
                                             >
                                                 <div className="flex items-center gap-2.5 min-w-0">
                                                     <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 text-rose-400 shrink-0" />
                                                     <span className="truncate">{t('common.adminDashboard', { defaultValue: 'Quản trị hệ thống' })}</span>
                                                 </div>
-                                                {pendingReportsCount > 0 && (
+                                                {isAdmin && pendingReportsCount > 0 && (
                                                     <span className="px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-400 text-[10px] font-mono font-bold">
                                                         {pendingReportsCount}
                                                     </span>
@@ -363,7 +377,7 @@ export const Header = () => {
                                                 setShowUserMenu(false);
                                                 navigate({ to: "/profile/$userId", params: { userId: "me" } });
                                             }}
-                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
+                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faUser} className="w-3.5 text-text-muted" />
                                             <span>{t('common.viewProfile', { defaultValue: 'Trang cá nhân' })}</span>
@@ -376,7 +390,7 @@ export const Header = () => {
                                                 setShowUserMenu(false);
                                                 navigate({ to: "/settings" });
                                             }}
-                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
+                                            className="w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface-hover flex items-center gap-2.5 transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faGear} className="w-3.5 text-text-muted" />
                                             <span>{t('common.settings', { defaultValue: 'Cài đặt' })}</span>
@@ -388,7 +402,7 @@ export const Header = () => {
                                                 type="button"
                                                 role="menuitem"
                                                 onClick={handleCycleThemeMode}
-                                                className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:text-text transition-colors text-left"
+                                                className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:text-text focus-visible:outline-none focus-visible:text-text rounded transition-colors text-left"
                                                 title={t("common.cycleThemeTooltip")}
                                             >
                                                 <Palette className="w-3.5 h-3.5 text-text-muted shrink-0" />
@@ -433,7 +447,7 @@ export const Header = () => {
                                             type="button"
                                             role="menuitem"
                                             onClick={handleLogout}
-                                            className="w-full px-4 py-2 text-xs font-bold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors cursor-pointer"
+                                            className="w-full px-4 py-2 text-xs font-bold text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:bg-rose-500/10 flex items-center gap-2.5 transition-colors cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faRightFromBracket} className="w-3.5" />
                                             <span>{t('common.logout', { defaultValue: 'Đăng xuất' })}</span>
@@ -445,6 +459,17 @@ export const Header = () => {
                     </>
                 ) : (
                     <div className="flex items-center gap-1.5 shrink-0">
+                        {ENABLE_LANGUAGE_SWITCH && (
+                            <button
+                                type="button"
+                                onClick={toggleLanguage}
+                                title={language === 'en' ? 'Switch to Vietnamese (Alt+L)' : 'Switch to English (Alt+L)'}
+                                aria-label={language === 'en' ? 'Switch language to Vietnamese' : 'Switch language to English'}
+                                className="h-9 min-w-[36px] px-2 rounded-full flex items-center justify-center text-xs font-bold text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
+                                {language.toUpperCase()}
+                            </button>
+                        )}
                         <button
                             type="button"
                             onClick={() => applyThemeMode(theme === 'dark' ? 'light' : 'dark')}
@@ -457,9 +482,9 @@ export const Header = () => {
                         <button
                             type="button"
                             onClick={() => navigate({ to: "/auth" })}
-                            className="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer shadow-sm shadow-primary/20 outline-none"
+                            className="px-4 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors cursor-pointer shadow-sm shadow-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                         >
-                            {t('authenticate.login', { defaultValue: 'Đăng nhập' })}
+                            {t('authenticate.login', { defaultValue: 'Log in' })}
                         </button>
                     </div>
                 )}

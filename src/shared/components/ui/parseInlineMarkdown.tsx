@@ -48,7 +48,7 @@ function isValidAutolinkHref(rawUrl: string): string | null {
 /**
  * Searches for the earliest inline token in a substring.
  */
-function findNextInlineToken(str: string): InlineMatch | null {
+function findNextInlineToken(str: string, insideLink = false): InlineMatch | null {
     let earliest: InlineMatch | null = null;
 
     const consider = (match: InlineMatch | null) => {
@@ -69,34 +69,36 @@ function findNextInlineToken(str: string): InlineMatch | null {
         });
     }
 
-    // 2. Links: [title](url)
-    const linkMatch = str.match(/\[([^\]\n]+)\]\(([^)\s\n]+)\)/);
-    if (linkMatch && linkMatch.index !== undefined) {
-        consider({
-            type: "link",
-            index: linkMatch.index,
-            length: linkMatch[0].length,
-            text: linkMatch[1],
-            extra: linkMatch[2],
-        });
-    }
-
-    // 2b. Bare autolinks: https://..., http://..., www....
-    const autoLinkMatch = str.match(/(?:^|[\s(])((?:https?:\/\/|www\.)[^\s<>"'`]+)/i);
-    if (autoLinkMatch && autoLinkMatch.index !== undefined) {
-        const full = autoLinkMatch[0];
-        const rawUrl = autoLinkMatch[1];
-        const trimmedUrl = trimAutolinkUrl(rawUrl);
-        const safeHref = isValidAutolinkHref(trimmedUrl);
-        if (safeHref) {
-            const offset = full.indexOf(rawUrl);
+    if (!insideLink) {
+        // 2. Links: [title](url)
+        const linkMatch = str.match(/\[([^\]\n]+)\]\(([^)\s\n]+)\)/);
+        if (linkMatch && linkMatch.index !== undefined) {
             consider({
-                type: "autolink",
-                index: autoLinkMatch.index + offset,
-                length: trimmedUrl.length,
-                text: trimmedUrl,
-                extra: safeHref,
+                type: "link",
+                index: linkMatch.index,
+                length: linkMatch[0].length,
+                text: linkMatch[1],
+                extra: linkMatch[2],
             });
+        }
+
+        // 2b. Bare autolinks: https://..., http://..., www....
+        const autoLinkMatch = str.match(/(?:^|[\s(])((?:https?:\/\/|www\.)[^\s<>"'`]+)/i);
+        if (autoLinkMatch && autoLinkMatch.index !== undefined) {
+            const full = autoLinkMatch[0];
+            const rawUrl = autoLinkMatch[1];
+            const trimmedUrl = trimAutolinkUrl(rawUrl);
+            const safeHref = isValidAutolinkHref(trimmedUrl);
+            if (safeHref) {
+                const offset = full.indexOf(rawUrl);
+                consider({
+                    type: "autolink",
+                    index: autoLinkMatch.index + offset,
+                    length: trimmedUrl.length,
+                    text: trimmedUrl,
+                    extra: safeHref,
+                });
+            }
         }
     }
 
@@ -138,32 +140,34 @@ function findNextInlineToken(str: string): InlineMatch | null {
         });
     }
 
-    // 6. Mention: @username
-    const mentionMatch = str.match(/(?:^|[\s(])(@[a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]+)/);
-    if (mentionMatch && mentionMatch.index !== undefined) {
-        const full = mentionMatch[0];
-        const tag = mentionMatch[1];
-        const offset = full.indexOf(tag);
-        consider({
-            type: "mention",
-            index: mentionMatch.index + offset,
-            length: tag.length,
-            text: tag,
-        });
-    }
+    if (!insideLink) {
+        // 6. Mention: @username
+        const mentionMatch = str.match(/(?:^|[\s(])(@[a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]+)/);
+        if (mentionMatch && mentionMatch.index !== undefined) {
+            const full = mentionMatch[0];
+            const tag = mentionMatch[1];
+            const offset = full.indexOf(tag);
+            consider({
+                type: "mention",
+                index: mentionMatch.index + offset,
+                length: tag.length,
+                text: tag,
+            });
+        }
 
-    // 7. Hashtag: #tag
-    const hashMatch = str.match(/(?:^|[\s(])(#[a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]+)/);
-    if (hashMatch && hashMatch.index !== undefined) {
-        const full = hashMatch[0];
-        const tag = hashMatch[1];
-        const offset = full.indexOf(tag);
-        consider({
-            type: "hashtag",
-            index: hashMatch.index + offset,
-            length: tag.length,
-            text: tag,
-        });
+        // 7. Hashtag: #tag
+        const hashMatch = str.match(/(?:^|[\s(])(#[a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]+)/);
+        if (hashMatch && hashMatch.index !== undefined) {
+            const full = hashMatch[0];
+            const tag = hashMatch[1];
+            const offset = full.indexOf(tag);
+            consider({
+                type: "hashtag",
+                index: hashMatch.index + offset,
+                length: tag.length,
+                text: tag,
+            });
+        }
     }
 
     return earliest;
@@ -172,7 +176,11 @@ function findNextInlineToken(str: string): InlineMatch | null {
 /**
  * Parses inline formatting tags into safe React elements.
  */
-export function parseInlineMarkdown(text: string, keyPrefix = "inline"): React.ReactNode[] {
+export function parseInlineMarkdown(
+    text: string,
+    keyPrefix = "inline",
+    insideLink = false
+): React.ReactNode[] {
     if (!text) return [];
 
     const nodes: React.ReactNode[] = [];
@@ -180,7 +188,7 @@ export function parseInlineMarkdown(text: string, keyPrefix = "inline"): React.R
     let nodeIndex = 0;
 
     while (remaining.length > 0) {
-        const match = findNextInlineToken(remaining);
+        const match = findNextInlineToken(remaining, insideLink);
         if (!match) {
             nodes.push(remaining);
             break;
@@ -196,21 +204,21 @@ export function parseInlineMarkdown(text: string, keyPrefix = "inline"): React.R
             case "bold":
                 nodes.push(
                     <strong key={key} className="font-bold text-text">
-                        {parseInlineMarkdown(match.text, `${key}-b`)}
+                        {parseInlineMarkdown(match.text, `${key}-b`, insideLink)}
                     </strong>
                 );
                 break;
             case "italic":
                 nodes.push(
                     <em key={key} className="italic text-text/95">
-                        {parseInlineMarkdown(match.text, `${key}-i`)}
+                        {parseInlineMarkdown(match.text, `${key}-i`, insideLink)}
                     </em>
                 );
                 break;
             case "strike":
                 nodes.push(
                     <del key={key} className="line-through text-text-muted/80">
-                        {parseInlineMarkdown(match.text, `${key}-s`)}
+                        {parseInlineMarkdown(match.text, `${key}-s`, insideLink)}
                     </del>
                 );
                 break;
@@ -242,7 +250,7 @@ export function parseInlineMarkdown(text: string, keyPrefix = "inline"): React.R
                         }}
                         className="text-primary hover:underline font-semibold transition-colors break-all"
                     >
-                        {parseInlineMarkdown(match.text, `${key}-a`)}
+                        {parseInlineMarkdown(match.text, `${key}-a`, true)}
                     </a>
                 );
                 break;

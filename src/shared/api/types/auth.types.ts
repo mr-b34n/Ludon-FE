@@ -1,3 +1,5 @@
+import type { UserBadgeDto } from "./credibility.types";
+
 export interface AuthRegisterDto {
     email: string;
     password: string;
@@ -46,11 +48,17 @@ export interface UserProfileDto {
     bio?: string | Record<string, unknown> | unknown[];
     gear?: Record<string, string>;
     rank?: string;
+    dttBalance?: number;
+    currentRank?: number;
+    lifetimeDttEarned?: number | string;
+    pinnedBadges?: UserBadgeDto[];
     status?: string;
     archived?: boolean;
     platformStatus?: number;
     isVerified?: boolean;
     isEmailVerified?: boolean;
+    email?: string;
+    role?: "admin" | "moderator" | "user";
     createdAt?: string;
     updatedAt?: string;
 }
@@ -153,6 +161,7 @@ export interface UserSettingsPrivacyDto {
     onlineStatus?: boolean;
     allowMessages?: boolean;
     allowMentions?: boolean;
+    showSteamProfileLink?: boolean;
 }
 
 export interface UserSettingsContentDto {
@@ -233,3 +242,42 @@ export type SteamStatusResponseDto =
           isPrivateOrEmpty: boolean;
           games: SteamOwnedGameDto[];
       };
+
+export interface PassportStatsDto {
+    totalGames: number;
+    totalHours: number;
+    hours2Weeks: number;
+    totalAchievementsUnlocked: number;
+    totalAchievementsTracked: number;
+    achievementCompletionPct: number | null;
+    perfectGamesCount: number;
+}
+
+export interface PassportGameItemDto {
+    appid: number;
+    name: string;
+    playtimeHours: number;
+    playtime2WeeksHours: number | null;
+    logoUrl: string;
+    iconUrl: string | null;
+    achievements: number | null;
+    totalAchievements: number | null;
+}
+
+export interface PassportSteamIdentityDto {
+    displayName: string | null;
+    avatarUrl: string | null;
+    profileUrl: string | null;
+    linkedAt: string;
+}
+
+export interface ProfilePassportDto {
+    userId: string;
+    linked: boolean;
+    isPrivateOrEmpty: boolean;
+    steam: PassportSteamIdentityDto | null;
+    stats: PassportStatsDto | null;
+    recentlyPlayed: PassportGameItemDto[];
+    topGames: PassportGameItemDto[];
+    topAchievementGames: PassportGameItemDto[];
+}

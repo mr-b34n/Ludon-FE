@@ -16,7 +16,7 @@ export const PostTitle = memo(({
     isSpoiler = false,
     isNsfw = false,
     centered = false,
-    className = "mb-2",
+    className = "mb-1.5",
 }: PostTitleProps) => {
     const { t } = useTranslation();
     if (!title) return null;

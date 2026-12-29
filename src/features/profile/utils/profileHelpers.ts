@@ -31,6 +31,95 @@ export function getStatusDotClass(status?: ProfileStatus | string | null): strin
     }
 }
 
+export interface InitialProfileTabState {
+    tab: ProfileTab;
+    explicit: boolean;
+}
+
+const ALLOWED_PROFILE_TABS: readonly ProfileTab[] = [
+    "games",
+    "posts",
+    "communities",
+    "friends",
+    "achievements",
+    "bookmarks",
+    "guestbook",
+];
+
+/**
+ * Parses the `?tab=` query param into the initial profile tab state.
+ * Defaults to `"games"` (Passport tab) when absent or invalid.
+ * Supports `?tab=passport` as an alias for `"games"`.
+ */
+export function parseInitialProfileTab(search?: string): InitialProfileTabState {
+    const rawSearch =
+        search !== undefined
+            ? search
+            : typeof window !== "undefined"
+              ? window.location.search
+              : "";
+    const tabParam = new URLSearchParams(rawSearch).get("tab");
+    if (tabParam === "passport") {
+        return { tab: "games", explicit: true };
+    }
+    if (tabParam && ALLOWED_PROFILE_TABS.includes(tabParam as ProfileTab)) {
+        return { tab: tabParam as ProfileTab, explicit: true };
+    }
+    return { tab: "games", explicit: false };
+}
+
+export interface ResolveEffectiveProfileTabInput {
+    activeTab: ProfileTab;
+    hasExplicitTabSelection: boolean;
+    isOwnProfile: boolean;
+    isPassportLoading: boolean;
+    isPassportError?: boolean;
+    rawTargetUserId?: string;
+    passport?: { userId: string; linked: boolean } | null;
+    profileBadgesEnabled: boolean;
+    profileGuestbookEnabled: boolean;
+}
+
+/**
+ * Resolves the tab to render, automatically falling back to `"posts"` when
+ * visiting another user whose matching passport confirms Steam is unlinked
+ * or whose passport lookup errored without data.
+ */
+export function resolveEffectiveProfileTab({
+    activeTab,
+    hasExplicitTabSelection,
+    isOwnProfile,
+    isPassportLoading,
+    isPassportError = false,
+    rawTargetUserId,
+    passport,
+    profileBadgesEnabled,
+    profileGuestbookEnabled,
+}: ResolveEffectiveProfileTabInput): ProfileTab {
+    const isVisitorConfirmedUnlinked =
+        !isOwnProfile &&
+        !isPassportLoading &&
+        (Boolean(passport && rawTargetUserId && passport.userId === rawTargetUserId && !passport.linked) ||
+            (isPassportError && !passport));
+
+    const shouldAutoFallbackToPosts =
+        isVisitorConfirmedUnlinked && !hasExplicitTabSelection && activeTab === "games";
+
+    if (shouldAutoFallbackToPosts) {
+        return "posts";
+    }
+
+    if (
+        (!profileBadgesEnabled && activeTab === "achievements") ||
+        (!profileGuestbookEnabled && activeTab === "guestbook") ||
+        (!isOwnProfile && activeTab === "communities")
+    ) {
+        return isVisitorConfirmedUnlinked ? "posts" : "games";
+    }
+
+    return activeTab;
+}
+
 export function getDisplayNameError(rawName: string): "empty" | "too_short" | "too_long" | "invalid_chars" | null {
     const trimmed = rawName.trim();
     if (!trimmed) return "empty";

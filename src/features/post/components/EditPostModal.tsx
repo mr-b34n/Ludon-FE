@@ -10,7 +10,9 @@ import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useHotkeys } from "@/shared/hooks/useHotkeys";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { toast } from "@/shared/store/useToastStore";
-import { AppModal, RichTextEditor, SettingRow, Switch } from "@/shared/components/ui";
+import { SettingRow, Switch } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
+import { RichTextEditor } from "@/shared/components/ui/RichTextEditor";
 
 export interface EditPostModalProps {
     postType?: PostType;

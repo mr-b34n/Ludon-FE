@@ -12,10 +12,14 @@ import {
     PushPin as faThumbtack,
     Warning as faTriangleExclamation,
     CaretUp as faChevronUp,
+    ShieldWarning,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { DropdownMenu, type DropdownMenuItem, Lightbox, Spinner, UserAvatar } from "@/shared/components/ui";
+import { DropdownMenu, type DropdownMenuItem, Spinner, UserAvatar } from "@/shared/components/ui";
+import { Lightbox } from "@/shared/components/ui/Lightbox";
+import { AvatarLevelRing } from "@/features/profile/components/AvatarLevelRing";
+import { CREDIBILITY_RANKS, getDttProgress, getRankByLevel } from "@/shared/constants/credibilityRanks";
 import { useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { toast } from "@/shared/store/useToastStore";
 import { useAuthStore } from "@/features/auth";
@@ -29,8 +33,9 @@ import {
     loadCommentDraft,
     clearCommentDraft,
 } from "../../helpers/draftStorage";
-import { useInfiniteReplyCommentsQuery } from "@/shared/api/useQueries";
+import { useInfiniteReplyCommentsQuery, useMyCredibilityQuery } from "@/shared/api/useQueries";
 import { votesApi } from "@/shared/api";
+import { getVoteErrorMessage, isDownvoteFrictionExempt } from "../../helpers/voteFeedback";
 import { formatTimeAgo } from "@/shared/utils/formatTimeAgo";
 import type { CommentData, CommentItemProps } from "./types";
 import {
@@ -84,7 +89,7 @@ export const CommentItem = ({
     );
     const replyImage = useCommentImageAttachment();
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, language } = useTranslation();
 
     const [showMenu, setShowMenu] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -148,6 +153,10 @@ export const CommentItem = ({
     }, [comment.replies, remoteRepliesData, depth, commentPatches]);
 
     const user = useAuthStore((state) => state.user);
+    const { data: myCredibility } = useMyCredibilityQuery({ enabled: Boolean(isLoggedIn && user) });
+    const showDownvoteFrictionWarning = Boolean(
+        isLoggedIn && myCredibility && !isDownvoteFrictionExempt(myCredibility)
+    );
     const currentAuthor = getCurrentAuthor();
     const isAuthor = Boolean(
         (user?.id && comment.authorId && String(user.id) === String(comment.authorId)) ||
@@ -237,8 +246,7 @@ export const CommentItem = ({
             }
         } catch (err) {
             setVoteOverride(prevState);
-            const message = err instanceof Error && err.message ? err.message : t("comment.voteFailed");
-            toast.error(message);
+            toast.error(getVoteErrorMessage(err, t, "comment.voteFailed"));
         } finally {
             isVotingRef.current = false;
         }
@@ -349,6 +357,38 @@ export const CommentItem = ({
         setShowMenu(false);
     };
 
+    const resolvedDttBalance =
+        typeof comment.authorDttBalance === "number" && Number.isFinite(comment.authorDttBalance)
+            ? Math.max(0, Math.floor(comment.authorDttBalance))
+            : undefined;
+    const resolvedRankLevel =
+        typeof comment.authorRankLevel === "number" && Number.isFinite(comment.authorRankLevel)
+            ? comment.authorRankLevel
+            : undefined;
+    const hasRankInfo =
+        resolvedRankLevel !== undefined || resolvedDttBalance !== undefined;
+    const dttProgress = getDttProgress(resolvedDttBalance ?? 0);
+    const resolvedRankConfig =
+        resolvedRankLevel !== undefined
+            ? getRankByLevel(resolvedRankLevel)
+            : dttProgress.currentRank;
+    const isMaxRank =
+        resolvedRankConfig.rank >= CREDIBILITY_RANKS.length || !dttProgress.nextRank;
+    const ringProgressPercent =
+        resolvedDttBalance !== undefined
+            ? dttProgress.progressPercent
+            : isMaxRank
+              ? 100
+              : 0;
+    const rankTitle = t(`profile.credibility.ranks.${resolvedRankConfig.slug}`, {
+        defaultValue:
+            language === "vi" ? resolvedRankConfig.nameVi : resolvedRankConfig.nameEn,
+    });
+    const rankTooltip = `${t("profile.credibility.rankLabel", {
+        rank: resolvedRankConfig.rank,
+        defaultValue: `Rank ${resolvedRankConfig.rank}`,
+    })}: ${rankTitle}`;
+
     const avatarSize = depth === 0 ? "w-9 h-9" : depth === 1 ? "w-7 h-7" : "w-6 h-6";
     const nameSize = depth === 0 ? "text-[14px]" : depth === 1 ? "text-[13px]" : "text-[12.5px]";
     const contentSize = depth === 0 ? "text-[14px]" : depth === 1 ? "text-[13.5px]" : "text-[13px]";
@@ -360,23 +400,25 @@ export const CommentItem = ({
         ? "left-[17px]"
         : depth === 1
         ? "left-[13px]"
+        : hasRankInfo
+        ? "left-[13px]"
         : "left-[11px]";
 
     const parentTrunkTopClass = depth === 0
-        ? "top-[42px]"
+        ? (hasRankInfo ? "top-[48px]" : "top-[42px]")
         : depth === 1
-        ? "top-[34px]"
-        : "top-[30px]";
+        ? (hasRankInfo ? "top-[39px]" : "top-[34px]")
+        : (hasRankInfo ? "top-[39px]" : "top-[30px]");
 
     const parentMinHeightClass = depth === 0
-        ? "min-h-[46px]"
+        ? (hasRankInfo ? "min-h-[52px]" : "min-h-[46px]")
         : depth === 1
-        ? "min-h-[38px]"
-        : "min-h-[34px]";
+        ? (hasRankInfo ? "min-h-[43px]" : "min-h-[38px]")
+        : (hasRankInfo ? "min-h-[43px]" : "min-h-[34px]");
 
     return (
         <div className={`flex flex-col w-full animate-fade-in group ${showMenu ? "relative z-[100]" : "relative has-[.menu-dropdown]:z-[100]"}`}>
-            <div className={`relative flex flex-row items-start gap-2.5 sm:gap-3 w-full ${hasNestedBranch ? parentMinHeightClass : ""}`}>
+            <div className={`relative flex flex-row items-start gap-3 sm:gap-3.5 w-full ${hasNestedBranch ? parentMinHeightClass : ""}`}>
                 {hasNestedBranch && (
                     <span
                         aria-hidden="true"
@@ -389,12 +431,31 @@ export const CommentItem = ({
                     aria-label={comment.author}
                     className="block shrink-0 mt-0.5 cursor-pointer hover:opacity-90 transition-opacity rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 >
-                    <UserAvatar
-                        src={comment.authorAvatar}
-                        name={comment.author}
-                        className={avatarSize}
-                        textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
-                    />
+                    {hasRankInfo ? (
+                        <AvatarLevelRing
+                            size={depth === 0 ? "sm" : "xs"}
+                            containerClassName={depth === 0 ? "w-9 h-9" : undefined}
+                            rank={resolvedRankConfig.rank}
+                            rankColor={resolvedRankConfig.color}
+                            progressPercent={ringProgressPercent}
+                            isMaxRank={isMaxRank}
+                            title={rankTooltip}
+                        >
+                            <UserAvatar
+                                src={comment.authorAvatar}
+                                name={comment.author}
+                                className="w-full h-full"
+                                textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
+                            />
+                        </AvatarLevelRing>
+                    ) : (
+                        <UserAvatar
+                            src={comment.authorAvatar}
+                            name={comment.author}
+                            className={avatarSize}
+                            textClassName={depth === 0 ? "text-xs" : "text-[10px]"}
+                        />
+                    )}
                 </button>
 
                 <div className="flex flex-col flex-1 gap-1 min-w-0">
@@ -566,6 +627,23 @@ export const CommentItem = ({
                                     : renderCommentContent(comment.content)}
                             </p>
                         )}
+                        {comment.isShielded && !isTombstone && (
+                            <div
+                                role="status"
+                                className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-700 dark:text-amber-300 w-fit"
+                            >
+                                <FontAwesomeIcon
+                                    icon={ShieldWarning}
+                                    className="text-xs text-amber-600 dark:text-amber-400 shrink-0"
+                                />
+                                <span>
+                                    <strong className="mr-1 font-bold text-amber-800 dark:text-amber-200">
+                                        {t("profile.credibility.shield.shieldedNoticeTitle")}:
+                                    </strong>
+                                    {t("profile.credibility.shield.shieldedCommentNotice")}
+                                </span>
+                            </div>
+                        )}
                         {comment.image && !isTombstone && (
                             <button
                                 type="button"
@@ -608,7 +686,13 @@ export const CommentItem = ({
                                     onClick={() => void toggleVote(-1)}
                                     aria-pressed={downvoted}
                                     className={`p-1 rounded-full hover:text-rose-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${downvoted ? "text-rose-500 font-bold scale-110" : ""}`}
-                                    title={downvoted ? t("post.downvoted") : t("post.downvote")}
+                                    title={
+                                        downvoted
+                                            ? t("post.downvoted")
+                                            : showDownvoteFrictionWarning
+                                            ? t("profile.credibility.voting.downvoteFrictionWarning")
+                                            : t("post.downvote")
+                                    }
                                     aria-label={t("post.downvote")}
                                 >
                                     <FontAwesomeIcon icon={faCaretDown} className="text-xs sm:text-sm" />

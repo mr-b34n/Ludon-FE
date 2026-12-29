@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PostHeader } from "./post/PostHeader";
 import { PostTitle } from "./post/PostTitle";
+import { PostContent } from "./post/PostContent";
+import { PostTags } from "./post/PostTags";
 import { PostMedia } from "./post/PostMedia";
 import { PostActions } from "./post/PostActions";
 import { PostPoll } from "./post/PostPoll";
@@ -14,6 +16,11 @@ import { COMMENT_MIN_LENGTH, CommentComposer } from "./comments/CommentComposer"
 import { CommentItem } from "./comments/CommentItem";
 import { CommentSection } from "./CommentSection";
 import { usePostsStore } from "../store/usePostsStore";
+import {
+    getVoteErrorMessage,
+    isDownvoteFrictionExempt,
+} from "../helpers/voteFeedback";
+import { ApiError } from "@/shared/api/client";
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => vi.fn(),
@@ -66,6 +73,7 @@ vi.mock("@/shared/api/useQueries", async (importOriginal) => {
         useCreateCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
         useDeleteCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
         useUpdateCommentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+        useMyCredibilityQuery: () => ({ data: undefined, isLoading: false }),
     };
 });
 
@@ -174,6 +182,27 @@ describe("Post & Comment UI Components", () => {
 
         expect(html).toContain('aria-pressed="true"');
         expect(html).toContain('aria-pressed="false"');
+        expect(html).toContain('data-vote-state="up"');
+    });
+
+    it("renders muted inline PostTags and 3-line truncated PostContent with natural See more trigger", () => {
+        const tagsHtml = renderToStaticMarkup(<PostTags tags={["pantheon-5", "charms"]} />);
+        expect(tagsHtml).toContain('data-post-tags="true"');
+        expect(tagsHtml).toContain("text-text-muted/85 hover:text-primary");
+        expect(tagsHtml).toContain("#pantheon-5");
+
+        const longBody =
+            "First line of the Hallownest run breakdown describing charm synergies.\n" +
+            "Second line explaining why Steady Body makes Markoth much easier to control.\n" +
+            "Third line covering the Absolute Radiance climb timing.\n" +
+            "Fourth line that should trigger truncation.";
+        const contentHtml = renderToStaticMarkup(
+            <PostContent content={longBody} isExpanded={false} onExpand={vi.fn()} />
+        );
+        expect(contentHtml).toContain("leading-[1.58]");
+        expect(contentHtml).toContain("…");
+        expect(contentHtml).toContain(">See more</button>");
+        expect(contentHtml).not.toContain("... See more");
     });
 
     it("aligns CommentComposer minimum length to 1 and exposes main composer attributes", () => {
@@ -264,6 +293,7 @@ describe("Post & Comment UI Components", () => {
     it("renders PostSkeleton and FeedListSkeleton matching Post card surface, footer alignment, and staggered pulse", () => {
         const postSkelHtml = renderToStaticMarkup(<PostSkeleton />);
         expect(postSkelHtml).toContain("bg-surface border border-border/80 rounded-2xl dark:bg-transparent");
+        expect(postSkelHtml).toContain("dark:shadow-none");
         expect(postSkelHtml).toContain("ml-auto");
         expect(postSkelHtml).toContain("animation-delay:-450ms");
         expect(postSkelHtml).toContain("animation-delay:-900ms");
@@ -312,12 +342,12 @@ describe("Post & Comment UI Components", () => {
             </QueryClientProvider>
         );
         expect(votedHtml).toContain("<h2");
-        expect(votedHtml).toContain("text-center");
+        expect(votedHtml).toContain("text-left");
         expect(votedHtml).toContain("Best Ranked Mode?");
         expect(votedHtml).not.toContain("border-border/75 bg-surface-hover/25");
-        expect(votedHtml).toContain("mx-auto flex w-fit min-w-[50%] max-w-full");
+        expect(votedHtml).toContain("flex w-full flex-col");
         expect(votedHtml).toContain("rounded-full");
-        expect(votedHtml).not.toContain("w-4 h-4");
+        expect(votedHtml).toContain("w-4 h-4");
         expect(votedHtml).not.toContain("bg-primary/[0.14]");
         expect(votedHtml).toContain("bg-primary/[0.15]");
         expect(votedHtml).toContain("bg-surface-inner/85");
@@ -449,5 +479,251 @@ describe("Post & Comment UI Components", () => {
             />
         );
         expect(pollHtml).toContain("disabled");
+    });
+
+    it("renders AvatarLevelRing on PostHeader author avatar and Brigade Shield banner when provided", () => {
+        const baseProps = {
+            authorName: "VeteranPlayer",
+            authorUsername: "veteran",
+            authorRankLevel: 7,
+            authorDttBalance: 64200,
+            isShielded: true,
+            timeAgo: "1h",
+            onAuthorClick: vi.fn(),
+            isOwner: false,
+            showActionMenu: false,
+            setShowActionMenu: vi.fn(),
+            setShowShareMenu: vi.fn(),
+            handleEdit: vi.fn(),
+            handleDelete: vi.fn(),
+            handleReport: vi.fn(),
+            t: mockT,
+        };
+
+        const html = renderToStaticMarkup(<PostHeader {...baseProps} />);
+        expect(html).toContain('role="progressbar"');
+        expect(html).toContain('data-hud-tier="4"');
+        expect(html).toContain('aria-valuenow="10"');
+        expect(html).toContain('title="Rank 7: Authority"');
+        expect(html).toContain(">7<");
+        expect(html).not.toContain(">Authority<");
+        expect(html).toContain("profile.credibility.shield.shieldedNoticeTitle");
+        expect(html).toContain("profile.credibility.shield.shieldedPostNotice");
+
+        const maxRankHtml = renderToStaticMarkup(
+            <PostHeader
+                {...baseProps}
+                isShielded={false}
+                authorRankLevel={10}
+                authorDttBalance={undefined}
+            />
+        );
+        expect(maxRankHtml).toContain('data-hud-tier="5"');
+        expect(maxRankHtml).toContain('aria-valuenow="100"');
+        expect(maxRankHtml).toContain(">10<");
+
+        const unshieldedHtml = renderToStaticMarkup(
+            <PostHeader {...baseProps} isShielded={false} authorRankLevel={undefined} authorDttBalance={undefined} />
+        );
+        expect(unshieldedHtml).not.toContain("profile.credibility.shield.shieldedNoticeTitle");
+        expect(unshieldedHtml).not.toContain('role="progressbar"');
+        expect(unshieldedHtml).not.toContain("Rank 7: Authority");
+    });
+
+    it("renders AvatarLevelRing on CommentItem author avatar and shielded notice when provided", () => {
+        const html = renderToStaticMarkup(
+            <CommentItem
+                postId="post-1"
+                depth={0}
+                isLoggedIn
+                comment={{
+                    id: "c-rank-1",
+                    postId: "post-1",
+                    author: "AnalystUser",
+                    authorAvatar: "",
+                    authorRankLevel: 6,
+                    authorDttBalance: 33500,
+                    isShielded: true,
+                    content: "Well reasoned analysis.",
+                    timeAgo: "10m",
+                    upvotes: 5,
+                    downvotes: 0,
+                    likes: 5,
+                    userVote: 0,
+                    replyCount: 0,
+                }}
+                onAddReply={vi.fn()}
+            />
+        );
+
+        expect(html).toContain('role="progressbar"');
+        expect(html).toContain('data-hud-tier="3"');
+        expect(html).toContain('title="Rank 6: Analyst"');
+        expect(html).toContain(">6<");
+        expect(html).toContain("w-9 h-9");
+        expect(html).not.toContain(">Analyst<");
+        expect(html).toContain('role="status"');
+        expect(html).toContain("Brigade Shield");
+
+        const replyHtml = renderToStaticMarkup(
+            <CommentItem
+                postId="post-1"
+                depth={1}
+                isLoggedIn
+                comment={{
+                    id: "c-rank-2",
+                    postId: "post-1",
+                    author: "MasterUser",
+                    authorAvatar: "",
+                    authorRankLevel: 10,
+                    content: "Top reply.",
+                    timeAgo: "5m",
+                    upvotes: 2,
+                    downvotes: 0,
+                    likes: 2,
+                    userVote: 0,
+                    replyCount: 0,
+                }}
+                onAddReply={vi.fn()}
+            />
+        );
+
+        expect(replyHtml).toContain("w-7 h-7");
+        expect(replyHtml).toContain('data-hud-tier="5"');
+        expect(replyHtml).toContain(">10<");
+        expect(replyHtml).toContain('aria-valuenow="100"');
+
+        const plainHtml = renderToStaticMarkup(
+            <CommentItem
+                postId="post-1"
+                depth={0}
+                isLoggedIn
+                comment={{
+                    id: "c-plain-1",
+                    postId: "post-1",
+                    author: "PlainUser",
+                    authorAvatar: "",
+                    content: "Plain comment.",
+                    timeAgo: "1m",
+                    upvotes: 0,
+                    downvotes: 0,
+                    likes: 0,
+                    userVote: 0,
+                    replyCount: 0,
+                }}
+                onAddReply={vi.fn()}
+            />
+        );
+
+        expect(plainHtml).not.toContain('role="progressbar"');
+    });
+
+    it("keeps downvote friction warning in button title without rendering visible -1 DTT tag on PostActions", () => {
+        const warnedHtml = renderToStaticMarkup(
+            <PostActions
+                score={5}
+                isLiked={false}
+                isDownvoted={false}
+                onLike={vi.fn()}
+                onDownvote={vi.fn()}
+                commentsCount={2}
+                onCommentClick={vi.fn()}
+                showShareMenu={false}
+                setShowShareMenu={vi.fn()}
+                handleCopyLink={vi.fn()}
+                handleShareX={vi.fn()}
+                handleShareFacebook={vi.fn()}
+                linkCopied={false}
+                bookmarked={false}
+                onToggleBookmark={vi.fn()}
+                showDownvoteFrictionWarning
+                isDetailView
+                t={mockT}
+            />
+        );
+        expect(warnedHtml).toContain("profile.credibility.voting.downvoteFrictionWarning");
+        expect(warnedHtml).not.toContain("profile.credibility.voting.downvoteFrictionConfirm");
+
+        const exemptHtml = renderToStaticMarkup(
+            <PostActions
+                score={5}
+                isLiked={false}
+                isDownvoted={false}
+                onLike={vi.fn()}
+                onDownvote={vi.fn()}
+                commentsCount={2}
+                onCommentClick={vi.fn()}
+                showShareMenu={false}
+                setShowShareMenu={vi.fn()}
+                handleCopyLink={vi.fn()}
+                handleShareX={vi.fn()}
+                handleShareFacebook={vi.fn()}
+                linkCopied={false}
+                bookmarked={false}
+                onToggleBookmark={vi.fn()}
+                showDownvoteFrictionWarning={false}
+                isDetailView
+                t={mockT}
+            />
+        );
+        expect(exemptHtml).not.toContain("profile.credibility.voting.downvoteFrictionWarning");
+        expect(exemptHtml).not.toContain("profile.credibility.voting.downvoteFrictionConfirm");
+    });
+
+    it("maps 403/429 downvote gating error codes and checks Rank 7 / moderator friction exemption", () => {
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Need 500 DTT", 403, { errorCode: "DOWNVOTE_RANK_REQUIRED" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DOWNVOTE_RANK_REQUIRED");
+
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Too new", 403, { errorCode: "DOWNVOTE_ACCOUNT_TOO_NEW" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DOWNVOTE_ACCOUNT_TOO_NEW");
+
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Verify email", 403, { errorCode: "DOWNVOTE_EMAIL_UNVERIFIED" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DOWNVOTE_EMAIL_UNVERIFIED");
+
+        expect(
+            getVoteErrorMessage(
+                new ApiError("Daily limit", 429, { errorCode: "DAILY_DOWNVOTE_LIMIT_REACHED" }),
+                mockT
+            )
+        ).toBe("profile.credibility.voting.errors.DAILY_DOWNVOTE_LIMIT_REACHED");
+
+        expect(
+            getVoteErrorMessage(new ApiError("Too many requests", 429), mockT)
+        ).toBe("profile.credibility.voting.errors.RATE_LIMIT_429");
+
+        expect(
+            isDownvoteFrictionExempt({
+                currentRank: { rank: 6, slug: "analyst", nameEn: "Analyst", nameVi: "Nhà Phân Tích", minDtt: 32000, color: "#818CF8", bgColor: "", borderColor: "" },
+                downvoteEligibility: {
+                    hasMinDtt: true,
+                    hasMinAccountAge: true,
+                    hasVerifiedEmail: true,
+                    eligible: true,
+                    isFrictionExempt: false,
+                    minDttRequired: 500,
+                    minAccountAgeDays: 7,
+                },
+            })
+        ).toBe(false);
+
+        expect(
+            isDownvoteFrictionExempt({
+                currentRank: { rank: 7, slug: "authority", nameEn: "Authority", nameVi: "Thẩm Quyền", minDtt: 60000, color: "#A855F7", bgColor: "", borderColor: "" },
+            })
+        ).toBe(true);
+
+        expect(isDownvoteFrictionExempt(null, true)).toBe(true);
     });
 });

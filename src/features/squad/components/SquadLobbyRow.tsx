@@ -96,7 +96,7 @@ const SquadDeleteControl: React.FC<SquadDeleteControlProps> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={handleCancelConfirm}
-                    className="h-7 px-2.5 rounded-full bg-slate-200/80 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/16 dark:text-white/80 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="h-7 px-2.5 rounded-full bg-surface-inner hover:bg-surface-hover text-text/80 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                     {cancelLabel}
                 </button>
@@ -158,7 +158,7 @@ const SquadKickControl: React.FC<SquadKickControlProps> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={() => setConfirming(false)}
-                    className="h-5 px-2 rounded-full bg-slate-200/85 hover:bg-slate-200 text-slate-700 dark:bg-white/12 dark:hover:bg-white/20 dark:text-white/85 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    className="h-5 px-2 rounded-full bg-surface-inner hover:bg-surface-hover text-text/85 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
                     {cancelLabel}
                 </button>
@@ -245,9 +245,9 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                     {/* Focus Zone 1: Room Title (Primary) + Soft Game Name & Key Requirements */}
                     <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5 min-w-0">
-                            <h3 className="text-[15px] font-bold text-slate-900 dark:text-white truncate leading-snug">
+                            <h2 className="text-[15px] font-bold text-text truncate leading-snug">
                                 {squad.title}
-                            </h3>
+                            </h2>
                             {isLeader && (
                                 <Crown
                                     className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0"
@@ -257,12 +257,12 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                             )}
                         </div>
 
-                        <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap text-xs text-slate-700/85 dark:text-white/60 font-medium">
-                            <span className="font-semibold text-slate-900/90 dark:text-white/75 truncate max-w-[180px]">
+                        <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap text-xs text-text-muted font-medium">
+                            <span className="font-semibold text-text/90 truncate max-w-[180px]">
                                 {squad.gameName}
                             </span>
 
-                            <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
+                            <span className="text-text-faint/60" aria-hidden="true">•</span>
 
                             <span className="inline-flex items-center gap-1 shrink-0">
                                 <Globe className="size-3.5 text-sky-700 dark:text-sky-300" />
@@ -271,7 +271,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
 
                             {voiceMeta.label && (
                                 <>
-                                    <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
+                                    <span className="text-text-faint/60" aria-hidden="true">•</span>
                                     <span
                                         className={cn(
                                             "inline-flex items-center gap-1 shrink-0 font-semibold",
@@ -292,7 +292,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
 
                             {squad.rankRequirement && (
                                 <>
-                                    <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
+                                    <span className="text-text-faint/60" aria-hidden="true">•</span>
                                     <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300 shrink-0 font-semibold">
                                         <Trophy className="size-3.5" weight="fill" />
                                         <span className="max-w-[120px] truncate">{squad.rankRequirement}</span>
@@ -302,8 +302,8 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
 
                             {slots.isClosed && (
                                 <>
-                                    <span className="text-slate-900/25 dark:text-white/30" aria-hidden="true">•</span>
-                                    <span className="text-slate-600 dark:text-white/45">{t("squad.row.closed")}</span>
+                                    <span className="text-text-faint/60" aria-hidden="true">•</span>
+                                    <span className="text-text-muted">{t("squad.row.closed")}</span>
                                 </>
                             )}
                         </div>
@@ -317,7 +317,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                         <span
                             className={cn(
                                 "text-sm font-extrabold tabular-nums leading-none",
-                                slots.isFull ? "text-amber-700 dark:text-amber-300" : "text-slate-900 dark:text-white"
+                                slots.isFull ? "text-amber-700 dark:text-amber-300" : "text-text"
                             )}
                         >
                             {slots.filled}/{slots.total}
@@ -336,17 +336,17 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                                                     ? slots.isFull
                                                         ? "bg-amber-600 dark:bg-amber-400"
                                                         : "bg-primary"
-                                                    : "bg-slate-900/15 dark:bg-white/20"
+                                                    : "bg-text/15 dark:bg-white/20"
                                             )}
                                         />
                                     );
                                 })}
                             </div>
                         ) : (
-                            <div className="hidden sm:block w-12 h-1 rounded-full bg-slate-900/15 dark:bg-white/20 overflow-hidden" aria-hidden="true">
+                            <div className="hidden sm:block w-12 h-1 rounded-full bg-text/15 dark:bg-white/20 overflow-hidden" aria-hidden="true">
                                 <div
                                     className={cn(
-                                        "h-full rounded-full transition-all",
+                                        "h-full rounded-full transition-[width,background-color]",
                                         slots.isFull ? "bg-amber-600 dark:bg-amber-400" : "bg-primary"
                                     )}
                                     style={{ width: `${slots.fillPercent}%` }}
@@ -363,7 +363,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                             type="button"
                             disabled={isBusy}
                             onClick={handlePrimaryAction}
-                            className="h-8 px-3.5 rounded-full bg-slate-900/6 hover:bg-rose-600 text-slate-700 hover:text-white dark:bg-white/12 dark:hover:bg-rose-500/85 dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                            className="h-8 px-3.5 rounded-full bg-text/[0.06] hover:bg-rose-600 text-text/80 hover:text-white dark:bg-white/12 dark:hover:bg-rose-500/85 dark:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                         >
                             {isBusy ? (
                                 <Spinner size="xs" />
@@ -387,7 +387,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                             <span>{t("squad.row.join")}</span>
                         </button>
                     ) : (
-                        <span className="h-8 px-3 rounded-full bg-slate-900/8 text-slate-600 dark:bg-white/8 dark:text-white/45 text-xs font-bold inline-flex items-center">
+                        <span className="h-8 px-3 rounded-full bg-text/[0.08] text-text-muted text-xs font-bold inline-flex items-center">
                             {slots.isClosed ? t("squad.row.closed") : t("squad.row.full")}
                         </span>
                     )}
@@ -398,8 +398,8 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                         aria-label={squad.title}
                         onClick={() => onToggleExpand(squad.id)}
                         className={cn(
-                            "size-7 rounded-full flex items-center justify-center text-slate-600/70 hover:text-slate-900 dark:text-white/45 dark:hover:text-white transition-transform duration-200 cursor-pointer",
-                            isExpanded && "rotate-180 text-slate-900 dark:text-white"
+                            "size-7 rounded-full flex items-center justify-center text-text-muted hover:text-text transition-transform duration-200 cursor-pointer",
+                            isExpanded && "rotate-180 text-text"
                         )}
                     >
                         <CaretDown weight="bold" className="size-3.5" />
@@ -411,7 +411,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
             {isExpanded && (
                 <div
                     onClick={(e) => e.stopPropagation()}
-                    className="relative z-10 bg-slate-900/[0.045] dark:bg-black/30 px-4 sm:px-5 py-3.5 space-y-3"
+                    className="relative z-10 bg-text/[0.045] dark:bg-black/30 px-4 sm:px-5 py-3.5 space-y-3"
                 >
                     {/* Private Discord Link / Room Code Panel */}
                     <SquadAccessPanel
@@ -422,14 +422,14 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                     />
 
                     {voiceMeta.cleanDescription && (
-                        <p className="text-xs text-slate-700 dark:text-white/80 leading-relaxed max-w-2xl">
+                        <p className="text-xs text-text/80 leading-relaxed max-w-2xl">
                             {voiceMeta.cleanDescription}
                         </p>
                     )}
 
                     {/* Clean Inline Member List */}
                     <div className="space-y-2">
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-white/50 font-medium">
+                        <div className="flex items-center justify-between text-[11px] text-text-muted font-medium">
                             <span>
                                 {t("squad.row.currentMembers", {
                                     count: squad.memberCount,
@@ -461,12 +461,12 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                                             <button
                                                 type="button"
                                                 onClick={() => onOpenProfile(member.username)}
-                                                className="font-semibold text-slate-900 hover:text-primary dark:text-white/90 dark:hover:text-sky-300 transition-colors cursor-pointer"
+                                                className="font-semibold text-text hover:text-primary dark:hover:text-sky-300 transition-colors cursor-pointer"
                                             >
                                                 {member.name}
                                             </button>
                                         ) : (
-                                            <span className="font-semibold text-slate-700 dark:text-white/75">
+                                            <span className="font-semibold text-text/80">
                                                 {member.name}
                                             </span>
                                         )}
@@ -498,7 +498,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => onMessageLeader(squad.leaderId)}
-                                    className="h-7 px-3 rounded-full bg-slate-200/75 hover:bg-slate-200 text-slate-800 dark:bg-white/10 dark:hover:bg-white/16 text-xs font-semibold dark:text-white/85 dark:hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    className="h-7 px-3 rounded-full bg-surface-inner hover:bg-surface-hover text-text/85 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
                                     <ChatCircleDots className="size-3.5 text-primary dark:text-sky-300" />
                                     <span>{t("squad.row.messageLeader")}</span>
@@ -513,7 +513,7 @@ const SquadLobbyRowComponent: React.FC<SquadLobbyRowProps> = ({
                                         type="button"
                                         disabled={isBusy}
                                         onClick={() => onToggleStatus(squad)}
-                                        className="h-7 px-3 rounded-full bg-slate-200/75 hover:bg-slate-200 text-slate-800 dark:bg-white/10 dark:hover:bg-white/16 text-xs font-semibold dark:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                        className="h-7 px-3 rounded-full bg-surface-inner hover:bg-surface-hover text-text/85 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                                     >
                                         {squad.status === "closed" ? (
                                             <>

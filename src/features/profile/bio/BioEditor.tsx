@@ -539,7 +539,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
     return (
         <div
             ref={containerRef}
-            className="relative overflow-visible z-10 w-full bg-surface-inner p-3.5 rounded-xl ring-1 ring-primary/35 group focus-within:ring-2 focus-within:ring-primary/60 transition-all"
+            className="relative overflow-visible z-10 w-full bg-surface-inner p-3.5 rounded-xl ring-1 ring-primary/35 group focus-within:ring-2 focus-within:ring-primary/60 transition-[background-color,color,border-color]"
         >
             {/* ── SELECTION-BASED CONTEXTUAL FLOATING TOOLBAR (Rendered into document.body to prevent clipping by any parent div) ── */}
             {isToolbarOpen && typeof document !== "undefined" && createPortal(
@@ -562,7 +562,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                         type="button"
                         onClick={handleToggleBold}
                         title={t("profile.bio.boldTooltip")}
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-[background-color,color,border-color] cursor-pointer ${
                             isBoldActive
                                 ? "bg-primary text-white shadow-sm"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover"
@@ -576,7 +576,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                         type="button"
                         onClick={handleToggleItalic}
                         title={t("profile.bio.italicTooltip")}
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-[background-color,color,border-color] cursor-pointer ${
                             isItalicActive
                                 ? "bg-primary text-white shadow-sm"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover"
@@ -590,7 +590,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                         type="button"
                         onClick={handleToggleStrike}
                         title={t("profile.bio.strikeTooltip")}
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-[background-color,color,border-color] cursor-pointer ${
                             isStrikeActive
                                 ? "bg-primary text-white shadow-sm"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover"
@@ -611,7 +611,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                                 setAlignMenuOpen(false);
                             }}
                             title={t("profile.bio.fontTooltip")}
-                            className={`h-7 px-2 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                            className={`h-7 px-2 rounded-lg flex items-center gap-1.5 transition-[background-color,color,border-color] cursor-pointer ${
                                 fontMenuOpen
                                     ? "bg-surface-hover text-text"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover"
@@ -655,7 +655,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                                 setAlignMenuOpen(false);
                             }}
                             title={t("profile.bio.colorTooltip")}
-                            className={`h-7 px-2 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                            className={`h-7 px-2 rounded-lg flex items-center gap-1.5 transition-[background-color,color,border-color] cursor-pointer ${
                                 colorMenuOpen
                                     ? "bg-surface-hover text-text"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover"
@@ -702,7 +702,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                                 setColorMenuOpen(false);
                             }}
                             title={t("profile.bio.alignTooltip")}
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-[background-color,color,border-color] cursor-pointer ${
                                 alignMenuOpen
                                     ? "bg-surface-hover text-text"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover"
@@ -772,7 +772,7 @@ export const BioEditor: React.FC<BioEditorProps> = ({
                     <button
                         type="button"
                         onClick={() => setPresetMenuOpen((prev) => !prev)}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-hover text-text-muted hover:text-text transition-all cursor-pointer text-[11px] font-semibold"
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-hover text-text-muted hover:text-text transition-[background-color,color,border-color] cursor-pointer text-[11px] font-semibold"
                     >
                         <FontAwesomeIcon icon={faWandMagicSparkles} className="text-primary text-[10px]" />
                         <span>{t("profile.bio.presetsBtn")}</span>

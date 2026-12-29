@@ -51,6 +51,12 @@ export function isCommunityJoinedMatch(
     });
 }
 
+function stripLeadingRuleNumber(text: string): string {
+    const trimmed = text.trim();
+    const stripped = trimmed.replace(/^\s*(?:rule\s*)?\d{1,2}\s*[.):\-–]\s*/i, "").trim();
+    return stripped || trimmed;
+}
+
 /**
  * Parses community rules from a JSON string, plain multiline text, or array into normalized items.
  */
@@ -71,7 +77,7 @@ export function parseCommunityRules(rawRules?: unknown): ParsedRuleItem[] | null
             if (lines.length === 0) return null;
             return lines.map((line, idx) => ({
                 id: `rule-${idx + 1}`,
-                title: line,
+                title: stripLeadingRuleNumber(line),
                 description: "",
             }));
         }
@@ -84,15 +90,16 @@ export function parseCommunityRules(rawRules?: unknown): ParsedRuleItem[] | null
         if (typeof item === "string") {
             const text = item.trim();
             if (text) {
-                normalized.push({ id: `rule-${idx + 1}`, title: text, description: "" });
+                normalized.push({ id: `rule-${idx + 1}`, title: stripLeadingRuleNumber(text), description: "" });
             }
             return;
         }
         if (item && typeof item === "object") {
             const rec = item as Record<string, unknown>;
-            const title = String(
+            const rawTitle = String(
                 rec.title || rec.titleVi || rec.titleEn || rec.text || translate("hub.ruleNumber", { num: idx + 1 })
             ).trim();
+            const title = stripLeadingRuleNumber(rawTitle);
             const description = String(
                 rec.description || rec.desc || rec.descVi || rec.descEn || (rec.title ? rec.text || "" : "")
             ).trim();

@@ -134,6 +134,7 @@ export function SettingsPage() {
             onlineStatus: boolean;
             allowMessages: boolean;
             allowMentions: boolean;
+            showSteamProfileLink: boolean;
         }>
     >({});
 
@@ -145,6 +146,8 @@ export function SettingsPage() {
         onlineStatus: localPrivacyOverrides.onlineStatus ?? (userSettings?.privacy?.onlineStatus ?? true),
         allowMessages: localPrivacyOverrides.allowMessages ?? (userSettings?.privacy?.allowMessages ?? true),
         allowMentions: localPrivacyOverrides.allowMentions ?? (userSettings?.privacy?.allowMentions ?? true),
+        showSteamProfileLink:
+            localPrivacyOverrides.showSteamProfileLink ?? (userSettings?.privacy?.showSteamProfileLink ?? false),
     };
 
     const [localNotificationOverrides, setLocalNotificationOverrides] = useState<
@@ -256,6 +259,7 @@ export function SettingsPage() {
         onlineStatus: boolean;
         allowMessages?: boolean;
         allowMentions?: boolean;
+        showSteamProfileLink?: boolean;
     }) => {
         if (!isLoggedIn) return;
         const merged = {
@@ -263,12 +267,14 @@ export function SettingsPage() {
             onlineStatus: newPrivacy.onlineStatus,
             allowMessages: newPrivacy.allowMessages ?? privacy.allowMessages,
             allowMentions: newPrivacy.allowMentions ?? privacy.allowMentions,
+            showSteamProfileLink: newPrivacy.showSteamProfileLink ?? privacy.showSteamProfileLink,
         };
         if (
             merged.profileVisibility === privacy.profileVisibility &&
             merged.onlineStatus === privacy.onlineStatus &&
             merged.allowMessages === privacy.allowMessages &&
-            merged.allowMentions === privacy.allowMentions
+            merged.allowMentions === privacy.allowMentions &&
+            merged.showSteamProfileLink === privacy.showSteamProfileLink
         ) {
             return;
         }
@@ -285,6 +291,7 @@ export function SettingsPage() {
                     onlineStatus: merged.onlineStatus,
                     allowMessages: merged.allowMessages,
                     allowMentions: merged.allowMentions,
+                    showSteamProfileLink: merged.showSteamProfileLink,
                 },
             },
             {
@@ -506,7 +513,7 @@ export function SettingsPage() {
             <div className="flex flex-col lg:flex-row gap-6 items-start w-full min-w-0">
                 <SettingsSidebar tabs={navTabs} activeTab={activeTab} onTabChange={handleTabChange} />
 
-                <main className="flex-1 w-full min-w-0 bg-surface rounded-2xl p-5 sm:p-7 shadow-xl min-h-[520px]">
+                <section className="flex-1 w-full min-w-0 bg-surface rounded-2xl p-5 sm:p-7 shadow-xl min-h-[520px]">
                     {activeTab === "general" && (
                         <GeneralSettingsTab
                             theme={theme}
@@ -640,7 +647,7 @@ export function SettingsPage() {
                             feedbackHistoryError={feedbackSettings.feedbackHistoryError}
                         />
                     )}
-                </main>
+                </section>
             </div>
         </div>
     );

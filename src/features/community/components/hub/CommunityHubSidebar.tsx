@@ -155,7 +155,7 @@ export const CommunityHubSidebar = ({
                                                 type="button"
                                                 onClick={() => navigate({ to: `/game/${gameSlug}` as string })}
                                                 title={t("hub.ludonGamePageWithName", { name: gameName || gameSlug })}
-                                                className="h-8 rounded-[6px] bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 flex items-center justify-center transition-all cursor-pointer group"
+                                                className="h-8 rounded-[6px] bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer group"
                                             >
                                                 <FontAwesomeIcon icon={faGamepad} className="text-xs group-hover:scale-110 transition-transform" />
                                             </button>
@@ -173,7 +173,7 @@ export const CommunityHubSidebar = ({
                                             target="_blank"
                                             rel="noreferrer"
                                             title={t("hub.discordServer")}
-                                            className="h-8 rounded-[6px] bg-[#5865F2]/10 hover:bg-[#5865F2]/20 text-[#5865F2] flex items-center justify-center transition-all cursor-pointer group"
+                                            className="h-8 rounded-[6px] bg-[#5865F2]/10 hover:bg-[#5865F2]/20 text-[#5865F2] flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer group"
                                         >
                                             <FontAwesomeIcon icon={faDiscord} className="text-xs group-hover:scale-110 transition-transform" />
                                         </a>
@@ -183,7 +183,7 @@ export const CommunityHubSidebar = ({
                                             target="_blank"
                                             rel="noreferrer"
                                             title={t("hub.steamCommunity")}
-                                            className="h-8 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover text-text flex items-center justify-center transition-all cursor-pointer group"
+                                            className="h-8 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover text-text flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer group"
                                         >
                                             <FontAwesomeIcon icon={faSteam} className="text-xs group-hover:scale-110 transition-transform" />
                                         </a>
@@ -193,7 +193,7 @@ export const CommunityHubSidebar = ({
                                             target="_blank"
                                             rel="noreferrer"
                                             title={t("hub.facebookGroup")}
-                                            className="h-8 rounded-[6px] bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] flex items-center justify-center transition-all cursor-pointer group"
+                                            className="h-8 rounded-[6px] bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer group"
                                         >
                                             <FontAwesomeIcon icon={faFacebook} className="text-xs group-hover:scale-110 transition-transform" />
                                         </a>
@@ -204,7 +204,7 @@ export const CommunityHubSidebar = ({
                                             type="button"
                                             onClick={() => navigate({ to: `/game/${gameSlug}` as string })}
                                             title={t("hub.ludonGamePageWithName", { name: gameName || gameSlug })}
-                                            className="w-full h-8.5 px-2.5 rounded-[6px] bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 flex items-center gap-2 text-xs font-semibold transition-all cursor-pointer group"
+                                            className="w-full h-8.5 px-2.5 rounded-[6px] bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 flex items-center gap-2 text-xs font-semibold transition-[background-color,color,border-color,transform] cursor-pointer group"
                                         >
                                             <FontAwesomeIcon icon={faGamepad} className="text-xs shrink-0 group-hover:scale-110 transition-transform" />
                                             <span className="truncate">{gameName || t("hub.ludonGamePage")}</span>
@@ -219,7 +219,7 @@ export const CommunityHubSidebar = ({
                                         type="button"
                                         onClick={() => navigate({ to: `/game/${gameSlug}` as string })}
                                         title={t("hub.ludonGamePage")}
-                                        className="w-8 h-8 rounded-[6px] bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 flex items-center justify-center transition-all cursor-pointer"
+                                        className="w-8 h-8 rounded-[6px] bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer"
                                     >
                                         <FontAwesomeIcon icon={faGamepad} className="text-xs" />
                                     </button>
@@ -231,7 +231,7 @@ export const CommunityHubSidebar = ({
                                             target="_blank"
                                             rel="noreferrer"
                                             title={t("hub.discordServer")}
-                                            className="w-8 h-8 rounded-[6px] bg-[#5865F2]/10 hover:bg-[#5865F2]/20 text-[#5865F2] flex items-center justify-center transition-all cursor-pointer"
+                                            className="w-8 h-8 rounded-[6px] bg-[#5865F2]/10 hover:bg-[#5865F2]/20 text-[#5865F2] flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faDiscord} className="text-xs" />
                                         </a>
@@ -240,7 +240,7 @@ export const CommunityHubSidebar = ({
                                             target="_blank"
                                             rel="noreferrer"
                                             title={t("hub.steamCommunity")}
-                                            className="w-8 h-8 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover text-text flex items-center justify-center transition-all cursor-pointer"
+                                            className="w-8 h-8 rounded-[6px] bg-surface-inner/60 hover:bg-surface-hover text-text flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faSteam} className="text-xs" />
                                         </a>
@@ -249,7 +249,7 @@ export const CommunityHubSidebar = ({
                                             target="_blank"
                                             rel="noreferrer"
                                             title={t("hub.facebookGroup")}
-                                            className="w-8 h-8 rounded-[6px] bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] flex items-center justify-center transition-all cursor-pointer"
+                                            className="w-8 h-8 rounded-[6px] bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] flex items-center justify-center transition-[background-color,color,border-color,transform] cursor-pointer"
                                         >
                                             <FontAwesomeIcon icon={faFacebook} className="text-xs" />
                                         </a>

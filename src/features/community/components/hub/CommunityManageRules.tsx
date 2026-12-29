@@ -1,7 +1,8 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useState, useCallback } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { ConfirmDialog, Spinner, Badge } from "@/shared/components/ui";
+import { Spinner, Badge } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { ArrowUp as faArrowUp, ArrowDown as faArrowDown, NotePencil as faPenToSquare, Trash as faTrashCan, Plus as faPlus, Check as faCheck, X as faXmark, CheckCircle as faCircleCheck, Info as faCircleInfo, FloppyDisk as faFloppyDisk, Warning as faTriangleExclamation } from "@phosphor-icons/react";
 import { useUpdateCommunityMutation } from "@/shared/api/useQueries";
 import { parseCommunityRules, useTimedToast } from "../../utils/communityHelpers";

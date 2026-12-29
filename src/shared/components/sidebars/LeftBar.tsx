@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useCommunitiesStore } from "@/features/community/store/useCommunitiesStore";
 import { useAuthStore } from "@/features/auth";
+import { useShortcutsStore } from "@/shared/store/useShortcutsStore";
 import { useGameStore } from "@/features/game/store/useGameStore";
 import { extractGamesList, resolveLeftBarShortcutGames } from "@/features/game/utils/gameHubHelpers";
 import { type GameData } from "@/features/game/types";
@@ -20,6 +21,7 @@ import { useReportsQuery, useGamesQuery, useMyLibraryGamesQuery, useMySteamStatu
 import { extractReportList, isApiEnabled } from "@/shared/api";
 import { mapGameDtoToGameData } from "@/shared/api/types";
 import { cn } from "@/shared/utils/cn";
+import { getAdminAppUrl, isMainProductionHost } from "@/shared/config/adminHost";
 import { type LegalDocType } from "@/shared/constants/legal";
 
 const LazyLegalModal = lazy(() =>
@@ -32,7 +34,10 @@ export const LeftBar = () => {
     const { t } = useTranslation();
 
     const isLoggedIn = useAuthStore((state) => Boolean(state.user));
-    const isAdmin = useAuthStore((state) => state.user?.role === "admin");
+    const userRole = useAuthStore((state) => state.user?.role?.toLowerCase());
+    const isAdmin = userRole === "admin";
+    const isModerator = userRole === "moderator";
+    const canAccessStaffModeration = isAdmin || isModerator;
     const [legalModalOpen, setLegalModalOpen] = useState(false);
     const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType>("terms");
 
@@ -51,19 +56,22 @@ export const LeftBar = () => {
         return Array.isArray(quickAccessSlugs) ? quickAccessSlugs : [];
     }, [isLoggedIn, quickAccessSlugs]);
 
-    // Fetch live games from API only if the user actually has shortcuts to resolve
-    const { data: rawGamesData } = useGamesQuery(
-        userGameSlugs.length > 0 ? { limit: 50 } : undefined,
-        { enabled: userGameSlugs.length > 0 && isApiEnabled() }
-    );
-
-    const { data: myLibraryGames = [] } = useMyLibraryGamesQuery({
-        enabled: isLoggedIn && userGameSlugs.length > 0,
-    });
-
+    // Fetch Steam link status first so pinned shortcuts only resolve when Steam is linked
     const { data: steamStatus } = useMySteamStatusQuery({
         enabled: isLoggedIn && userGameSlugs.length > 0,
         includeGames: true,
+    });
+
+    const isSteamLinked = Boolean(steamStatus?.linked);
+
+    // Fetch live games from API only if the user has shortcuts to resolve and Steam is linked
+    const { data: rawGamesData } = useGamesQuery(
+        userGameSlugs.length > 0 ? { limit: 50 } : undefined,
+        { enabled: userGameSlugs.length > 0 && isSteamLinked && isApiEnabled() }
+    );
+
+    const { data: myLibraryGames = [] } = useMyLibraryGamesQuery({
+        enabled: isLoggedIn && userGameSlugs.length > 0 && isSteamLinked,
     });
 
     const serverGames = useMemo<GameData[]>(() => {
@@ -73,13 +81,14 @@ export const LeftBar = () => {
         return items.map((item) => mapGameDtoToGameData(item));
     }, [rawGamesData, userGameSlugs]);
 
-    // Favorite / Pinned games list - resolved across catalog, user's Steam library, personal library, and slug fallback
+    // Favorite / Pinned games list - only shown when Steam is linked
     const displayedGames = useMemo<GameData[]>(() => {
+        if (!steamStatus?.linked) return [];
         return resolveLeftBarShortcutGames(
             userGameSlugs,
             serverGames,
             Array.isArray(myLibraryGames) ? myLibraryGames : [],
-            steamStatus?.linked ? steamStatus.games : []
+            steamStatus.games ?? []
         );
     }, [userGameSlugs, serverGames, myLibraryGames, steamStatus]);
 
@@ -125,9 +134,10 @@ export const LeftBar = () => {
                     {/* HOME TAB */}
                     <button
                         type="button"
+                        aria-current={isHomeActive ? "page" : undefined}
                         onClick={() => navigate({ to: "/" })}
                         className={cn(
-                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                             isHomeActive
                                 ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -151,11 +161,12 @@ export const LeftBar = () => {
                                 {/* Click on Game Label -> Navigates to /game */}
                                 <button
                                     type="button"
+                                    aria-current={isGameHubActive ? "page" : undefined}
                                     onClick={() => {
                                         navigate({ to: "/game" });
                                         if (!isGamesExpanded) setIsGamesExpanded(true);
                                     }}
-                                    className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                                    className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 >
                                     <Gamepad2 className={cn("w-4 h-4 shrink-0", isGameActive ? "text-primary dark:text-text" : "text-text-muted")} />
                                     <span className="truncate">{t("common.game", { defaultValue: "Trò chơi" })}</span>
@@ -168,7 +179,7 @@ export const LeftBar = () => {
                                         e.stopPropagation();
                                         setIsGamesExpanded((prev) => !prev);
                                     }}
-                                    className="p-1 rounded-md hover:bg-surface-hover text-text-muted hover:text-text transition-colors cursor-pointer shrink-0 ml-1"
+                                    className="p-1 rounded-md hover:bg-surface-hover text-text-muted hover:text-text transition-colors cursor-pointer shrink-0 ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                     title={isGamesExpanded ? t("common.collapseFavoriteGames") : t("common.expandFavoriteGames")}
                                 >
                                     <ChevronDown weight="bold"
@@ -198,9 +209,10 @@ export const LeftBar = () => {
                                                 <button
                                                     key={game.slug}
                                                     type="button"
+                                                    aria-current={isThisGameActive ? "page" : undefined}
                                                     onClick={() => navigate({ to: "/game/$gameSlug", params: { gameSlug: game.slug } })}
                                                     className={cn(
-                                                        "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer select-none",
+                                                        "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                                         isThisGameActive
                                                             ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                                             : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -229,9 +241,10 @@ export const LeftBar = () => {
                     ) : (
                         <button
                             type="button"
+                            aria-current={isGameActive ? "page" : undefined}
                             onClick={() => navigate({ to: "/game" })}
                             className={cn(
-                                "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                                "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                 isGameActive
                                     ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -245,9 +258,10 @@ export const LeftBar = () => {
                     {/* COMMUNITY TAB */}
                     <button
                         type="button"
+                        aria-current={isCommunityActive ? "page" : undefined}
                         onClick={() => navigate({ to: "/community" })}
                         className={cn(
-                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                             isCommunityActive
                                 ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -260,9 +274,10 @@ export const LeftBar = () => {
                     {/* SQUAD / LFG TAB */}
                     <button
                         type="button"
+                        aria-current={isSquadActive ? "page" : undefined}
                         onClick={() => navigate({ to: "/squad" })}
                         className={cn(
-                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none",
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                             isSquadActive
                                 ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                 : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -273,11 +288,11 @@ export const LeftBar = () => {
                     </button>
                 </div>
 
-                {/* 2. YOUR SHORTCUTS (LỐI TẮT CỦA BẠN - NO ICON IN HEADER) */}
+                {/* 2. YOUR SHORTCUTS */}
                 <div className="border-t border-border/80 pt-3 mt-1">
-                    <div className="px-3 pb-2">
+                    <div className="px-4 pb-2">
                         <p className="text-xs font-semibold text-text-muted">
-                            {t("common.yourShortcuts", { defaultValue: "Lối tắt của bạn" })}
+                            {t("common.yourShortcuts", { defaultValue: "Your Shortcuts" })}
                         </p>
                     </div>
 
@@ -290,9 +305,10 @@ export const LeftBar = () => {
                                         <button
                                             key={`${c.id}-${idx}`}
                                             type="button"
+                                            aria-current={isThisCommActive ? "page" : undefined}
                                             onClick={() => navigate({ to: "/community/$communityId", params: { communityId: String(c.id) } })}
                                             className={cn(
-                                                "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer",
+                                                "w-full flex items-center gap-2.5 py-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                                 isThisCommActive
                                                     ? "bg-surface dark:bg-surface-active text-primary dark:text-text font-semibold shadow-xs"
                                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -320,23 +336,32 @@ export const LeftBar = () => {
                                     <button
                                         type="button"
                                         onClick={() => navigate({ to: "/community" })}
-                                        className="w-full text-left px-3 py-1.5 text-[11px] font-bold text-primary hover:underline cursor-pointer transition-colors flex items-center gap-1"
+                                        className="w-full text-left px-3 py-1.5 text-[11px] font-bold text-primary hover:underline cursor-pointer transition-colors flex items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                     >
                                         <span>{t("common.seeAllCommunities", { defaultValue: "Xem tất cả" })} ({joinedCommunities.length})</span>
                                         <ChevronRight weight="bold" className="w-3 h-3" />
                                     </button>
                                 )}
                             </>
-                        ) : (
-                            <div className="px-3 py-2 text-xs text-text-faint">
-                                {t("common.noCommunitiesJoined", { defaultValue: "Chưa tham gia cộng đồng nào" })}
+                        ) : isLoggedIn ? (
+                            <div className="px-4 py-2 text-xs text-text-faint">
+                                {t("common.noCommunitiesJoined", { defaultValue: "No communities joined yet" })}
                             </div>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => navigate({ to: "/community" })}
+                                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-primary hover:bg-surface-hover/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
+                                <span>{t("common.exploreCommunities", { defaultValue: "Explore communities" })}</span>
+                                <ChevronRight weight="bold" className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
                         )}
                     </div>
                 </div>
 
-                {/* 3. ADMIN / MODERATION (Chỉ hiển thị với Admin) */}
-                {isAdmin && (
+                {/* 3. ADMIN / MODERATION (Chỉ hiển thị với Admin & Moderator) */}
+                {canAccessStaffModeration && (
                     <div className="border-t border-border/80 pt-3 mt-2 px-1 flex flex-col gap-0.5">
                         <div className="px-3 pb-1.5">
                             <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
@@ -345,33 +370,55 @@ export const LeftBar = () => {
                             </p>
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={() => navigate({ to: "/admin", search: { tab: "reports" } as Record<string, unknown> })}
-                            className={cn(
-                                "w-full flex items-center justify-between py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer",
-                                isAdminReportsActive
-                                    ? "bg-rose-500/15 text-rose-400 shadow-xs"
-                                    : "text-text-muted hover:text-text hover:bg-surface-hover/70"
-                            )}
-                            title={t("common.manageReports", { defaultValue: "Xem các báo cáo vi phạm cần xử lý" })}
-                        >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <Flag className="w-4 h-4 shrink-0 text-rose-400" />
-                                <span className="truncate">{t("common.reports", { defaultValue: "Báo cáo vi phạm" })}</span>
-                            </div>
-                            {pendingReportsCount > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono font-bold">
-                                    {pendingReportsCount}
-                                </span>
-                            )}
-                        </button>
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                aria-current={isAdminReportsActive ? "page" : undefined}
+                                onClick={() => {
+                                    if (isMainProductionHost()) {
+                                        window.location.assign(getAdminAppUrl("reports"));
+                                        return;
+                                    }
+                                    navigate({ to: "/admin", search: { tab: "reports" } as Record<string, unknown> });
+                                }}
+                                className={cn(
+                                    "w-full flex items-center justify-between py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                                    isAdminReportsActive
+                                        ? "bg-rose-500/15 text-rose-400 shadow-xs"
+                                        : "text-text-muted hover:text-text hover:bg-surface-hover/70"
+                                )}
+                                title={t("common.manageReports", { defaultValue: "Xem các báo cáo vi phạm cần xử lý" })}
+                            >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <Flag className="w-4 h-4 shrink-0 text-rose-400" />
+                                    <span className="truncate">{t("common.reports", { defaultValue: "Báo cáo vi phạm" })}</span>
+                                </div>
+                                {pendingReportsCount > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono font-bold">
+                                        {pendingReportsCount}
+                                    </span>
+                                )}
+                            </button>
+                        )}
 
                         <button
                             type="button"
-                            onClick={() => navigate({ to: "/admin" })}
+                            aria-current={isAdminDashboardActive ? "page" : undefined}
+                            onClick={() => {
+                                if (isMainProductionHost()) {
+                                    window.location.assign(
+                                        getAdminAppUrl(isAdmin ? undefined : "credibility")
+                                    );
+                                    return;
+                                }
+                                navigate(
+                                    isAdmin
+                                        ? { to: "/admin" }
+                                        : { to: "/admin", search: { tab: "credibility" } as Record<string, unknown> }
+                                );
+                            }}
                             className={cn(
-                                "w-full flex items-center gap-2.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer",
+                                "w-full flex items-center gap-2.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                 isAdminDashboardActive
                                     ? "bg-surface-active text-text shadow-xs"
                                     : "text-text-muted hover:text-text hover:bg-surface-hover/70"
@@ -394,7 +441,7 @@ export const LeftBar = () => {
                             setActiveLegalDoc("privacy");
                             setLegalModalOpen(true);
                         }}
-                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors"
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("common.privacyPolicy", { defaultValue: "Privacy Policy" })}
                     </button>
@@ -405,7 +452,7 @@ export const LeftBar = () => {
                             setActiveLegalDoc("terms");
                             setLegalModalOpen(true);
                         }}
-                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors"
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("common.termsOfService", { defaultValue: "Terms of Service" })}
                     </button>
@@ -416,9 +463,17 @@ export const LeftBar = () => {
                             setActiveLegalDoc("cookies");
                             setLegalModalOpen(true);
                         }}
-                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors"
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                     >
                         {t("common.cookiePolicy", { defaultValue: "Cookie Policy" })}
+                    </button>
+                    <span className="text-text-faint/60">·</span>
+                    <button
+                        type="button"
+                        onClick={() => useShortcutsStore.getState().openCheatsheet()}
+                        className="hover:underline text-text-muted hover:text-text cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                    >
+                        {t("common.shortcuts", { defaultValue: "Shortcuts" })} (?)
                     </button>
                 </div>
                 <div className="text-[11px] text-text-faint mt-1 font-sans leading-tight">

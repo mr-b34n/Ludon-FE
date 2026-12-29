@@ -163,13 +163,13 @@ export function CommunityTopBar({
                 )}
             </div>
 
-            <div className="flex items-center gap-2.5 self-end sm:self-auto">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <SearchInput
                     value={searchQuery}
                     onChange={onSearchChange}
                     placeholder={t("hub.searchInCommunity", { name: community.name })}
                     ariaLabel={t("hub.searchInCommunity", { name: community.name })}
-                    className="w-36 sm:w-56"
+                    className="w-full sm:w-56"
                     inputClassName="py-1 text-xs"
                 />
             </div>

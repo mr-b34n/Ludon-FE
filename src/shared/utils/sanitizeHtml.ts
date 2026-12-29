@@ -210,7 +210,11 @@ function sanitizeDomNode(node: Node, outDoc: Document): Node | null {
         if (!cleanEl.getAttribute("src")) {
             return null;
         }
+        if (!cleanEl.hasAttribute("alt")) {
+            cleanEl.setAttribute("alt", "");
+        }
         cleanEl.setAttribute("loading", "lazy");
+        cleanEl.setAttribute("decoding", "async");
     }
 
     Array.from(el.childNodes).forEach((child) => {
@@ -277,7 +281,7 @@ function sanitizeHtmlFallback(html: string): string {
                     continue;
                 }
 
-                if (attrName !== "rel" && attrName !== "loading") {
+                if (attrName !== "rel" && attrName !== "loading" && attrName !== "decoding") {
                     safeAttrs.push(`${attrName}="${escapeHtml(attrVal)}"`);
                 }
             }
@@ -294,7 +298,11 @@ function sanitizeHtmlFallback(html: string): string {
             if (!safeAttrs.some((a) => a.startsWith("src="))) {
                 return "";
             }
+            if (!safeAttrs.some((a) => a.startsWith("alt="))) {
+                safeAttrs.push('alt=""');
+            }
             safeAttrs.push('loading="lazy"');
+            safeAttrs.push('decoding="async"');
         }
 
         const attrStr = safeAttrs.length > 0 ? ` ${safeAttrs.join(" ")}` : "";

@@ -1,6 +1,7 @@
 import { ShieldWarning as ShieldAlert } from "@phosphor-icons/react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { Button, ConfirmDialog, SectionHeader } from "@/shared/components/ui";
+import { Button, SectionHeader } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { isDangerConfirmationValid, getExpectedConfirmationPhrase } from "../../../utils/danger-modal-utils";
 
 export interface DangerModalState {
@@ -37,6 +38,7 @@ export function DangerZoneSection({
         <>
             <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
                 <SectionHeader
+                    headingAs="h2"
                     tone="danger"
                     title={t("settings.danger.title", { defaultValue: "Vùng nguy hiểm" })}
                 />

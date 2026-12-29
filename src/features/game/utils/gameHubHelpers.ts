@@ -5,7 +5,7 @@ import { buildSteamArtworkCandidates, getSteamGameIconUrl, isLowResSteamIconUrl 
 import { GAME_APPID_MAP, getGameBySlug as fallbackGetGameBySlug } from "../constants";
 import type { GameData } from "../types";
 
-export type MyGamesTabType = "library" | "following";
+export type MyGamesTabType = "discover" | "library" | "following";
 export type LibraryFilterType = "all" | "playing" | "unplayed" | "completed" | "has_community";
 export type LibrarySortType = "hours_desc" | "name_asc" | "completion_desc";
 export type CatalogFilterType = "all" | "pinned" | "followed" | "has_community";
@@ -653,6 +653,40 @@ export function findMatchingCommunityForGame(
             return false;
         }) || null
     );
+}
+
+export type MetascoreLabelKey =
+    | "game.metascoreUniversalAcclaim"
+    | "game.metascoreGenerallyFavorable"
+    | "game.metascoreMixed"
+    | "game.metascoreUnfavorable";
+
+export function getMetascoreDisplayMeta(score: number): {
+    textColor: string;
+    labelKey: MetascoreLabelKey;
+} {
+    if (score >= 90) {
+        return {
+            textColor: "text-emerald-700 dark:text-emerald-300",
+            labelKey: "game.metascoreUniversalAcclaim",
+        };
+    }
+    if (score >= 75) {
+        return {
+            textColor: "text-emerald-700 dark:text-emerald-300",
+            labelKey: "game.metascoreGenerallyFavorable",
+        };
+    }
+    if (score >= 50) {
+        return {
+            textColor: "text-amber-700 dark:text-amber-300",
+            labelKey: "game.metascoreMixed",
+        };
+    }
+    return {
+        textColor: "text-rose-700 dark:text-rose-300",
+        labelKey: "game.metascoreUnfavorable",
+    };
 }
 
 export function filterRelatedGamePosts(

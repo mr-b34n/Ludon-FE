@@ -1,4 +1,4 @@
-import { ConfirmDialog } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 
 export interface DeletePostConfirmModalProps {
     overlayId?: string;

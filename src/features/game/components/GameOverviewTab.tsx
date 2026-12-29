@@ -13,11 +13,17 @@ interface GameOverviewTabProps {
     relatedGames?: GameData[];
     onViewCommunity?: () => void;
     onNavigateToTab?: (tab: GameTabType) => void;
+    hideGallery?: boolean;
+    hideShortDescription?: boolean;
+    afterAboutSlot?: React.ReactNode;
 }
 
 export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
     game,
     relatedGames = [],
+    hideGallery = false,
+    hideShortDescription = false,
+    afterAboutSlot,
 }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -28,6 +34,9 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
     const [isDescOverflowing, setIsDescOverflowing] = useState(false);
     const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
     const descRef = useRef<HTMLDivElement>(null);
+    const thumbStripRef = useRef<HTMLDivElement>(null);
+    const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const prevMediaIndexRef = useRef(0);
 
     const markUrlFailed = (url?: string) => {
         if (!url) return;
@@ -73,6 +82,16 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
         });
     };
 
+    useEffect(() => {
+        if (prevMediaIndexRef.current === safeMediaIndex) return;
+        prevMediaIndexRef.current = safeMediaIndex;
+        const strip = thumbStripRef.current;
+        const activeThumb = thumbRefs.current[safeMediaIndex];
+        if (!strip || !activeThumb) return;
+        const targetLeft = activeThumb.offsetLeft - strip.clientWidth / 2 + activeThumb.clientWidth / 2;
+        strip.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+    }, [safeMediaIndex]);
+
     // Clean and sanitize HTML string for aboutTheGame
     const rawAboutText = game.aboutTheGame || game.shortDescription || game.description || "";
     const sanitizedAboutHtml = useMemo(() => sanitizeHtml(rawAboutText), [rawAboutText]);
@@ -87,7 +106,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
             return;
         }
         const checkOverflow = () => {
-            setIsDescOverflowing(el.scrollHeight > 310);
+            setIsDescOverflowing(el.scrollHeight > 380);
         };
         checkOverflow();
         if (typeof ResizeObserver !== "undefined") {
@@ -99,35 +118,33 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
 
     return (
         <div className="flex flex-col gap-10 text-text">
-            {/* 1. GAME INTRODUCTION (Redesigned with quote mark in top-right corner) */}
-            <section className="flex flex-col relative">
+            {/* 1. GAME INTRODUCTION */}
+            <section id="game-about-details" className="flex flex-col relative scroll-mt-20">
                 <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-bold tracking-tight text-text">
-                        {t("game.aboutTitle")}
+                    <h2 data-game-section-heading="true" className="text-xl font-bold tracking-tight text-text">
+                        {hideShortDescription ? t("game.fullOverviewTitle") : t("game.aboutTitle")}
                     </h2>
-                    <span className="text-3xl sm:text-4xl font-serif text-text-muted/30 select-none leading-none pointer-events-none">
-                        “
-                    </span>
                 </div>
 
                 <div className="relative text-[15px] sm:text-base text-text-muted leading-relaxed">
-                    {shortDescText && (
-                        <p className="text-sm sm:text-base text-text/90 font-normal leading-relaxed mb-4 italic">
+                    {!hideShortDescription && shortDescText && (
+                        <p className="max-w-[68ch] text-[15px] sm:text-base text-text/95 font-normal leading-relaxed mb-5">
                             {shortDescText}
                         </p>
                     )}
 
                     <div
                         ref={descRef}
-                        className={`prose prose-invert max-w-none text-text-muted font-normal leading-relaxed break-words [&_img]:max-w-full [&_img]:h-auto [&_h2]:text-text [&_h2]:text-base [&_h2]:font-bold [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h3]:text-text [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ul]:space-y-1.5 [&_li]:my-1 [&_p]:my-3 [&_strong]:text-text [&_strong]:font-semibold [&_br]:leading-relaxed ${
-                            !showFullDesc && isDescOverflowing ? "max-h-[300px] overflow-hidden" : ""
+                        data-game-about-body="true"
+                        className={`text-text-muted font-normal leading-relaxed break-words [&_p:not(:has(img))]:max-w-[68ch] [&_li]:max-w-[68ch] [&_img]:block [&_img]:w-full [&_img]:h-auto [&_img]:rounded-md [&_img]:mb-2.5 [&_h2]:font-sans [&_h2]:text-text [&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:tracking-normal [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h3]:text-text [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ul]:space-y-1.5 [&_li]:my-1 [&_p]:my-3 [&_strong]:text-text [&_strong]:font-semibold [&_br]:leading-relaxed ${
+                            !showFullDesc && isDescOverflowing ? "max-h-[360px] overflow-hidden" : ""
                         }`}
                         dangerouslySetInnerHTML={{
                             __html: sanitizedAboutHtml || t("game.noDescription"),
                         }}
                     />
                     {!showFullDesc && isDescOverflowing && (
-                        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+                        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background via-background/85 to-transparent pointer-events-none" />
                     )}
                 </div>
 
@@ -136,7 +153,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                         <button
                             type="button"
                             onClick={() => setShowFullDesc(!showFullDesc)}
-                            className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors cursor-pointer"
+                            className="min-h-[36px] px-2.5 py-1.5 -ml-2.5 inline-flex items-center rounded-lg text-xs font-semibold text-primary hover:text-primary-hover hover:bg-surface-hover/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                         >
                             {showFullDesc ? t("game.showLess") : t("game.readMore")}
                         </button>
@@ -144,53 +161,47 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                 )}
             </section>
 
-            {/* 2. SCREENSHOTS & GAMEPLAY GALLERY (Restrained radius & effect, outline on focus) */}
-            {hasMedia && activeMedia && (
+            {afterAboutSlot}
+
+            {/* 2. SCREENSHOTS & GAMEPLAY GALLERY */}
+            {!hideGallery && hasMedia && activeMedia && (
                 <section className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-xl font-bold tracking-tight text-text">
-                            {t("game.screenshotsGameplayTitle")}
-                        </h2>
-                        <span className="text-xs font-mono text-text-muted font-medium bg-surface/60 px-2 py-0.5 rounded border border-border/20">
-                            {safeMediaIndex + 1} / {screenshotItems.length}
-                        </span>
-                    </div>
+                    <h2 data-game-section-heading="true" className="text-xl font-bold tracking-tight text-text">
+                        {t("game.screenshotsGameplayTitle")}
+                    </h2>
 
-                    {/* Image Viewport (Restrained radius, keyboard-accessible) */}
-                    <div
-                        role="button"
-                        tabIndex={0}
-                        aria-label={t("game.viewFullSize")}
-                        className="w-full aspect-video bg-black rounded overflow-hidden cursor-pointer relative group border border-border/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        onClick={() => setLightboxIndex(safeMediaIndex)}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setLightboxIndex(safeMediaIndex);
-                            }
-                        }}
-                    >
-                        {!failedUrls[activeMedia.full] ? (
-                            <img
-                                src={activeMedia.full}
-                                alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
-                                onError={() => markUrlFailed(activeMedia.full)}
-                                className="w-full h-full object-cover"
-                            />
-                        ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-muted bg-surface/40">
-                                <FontAwesomeIcon icon={faImageBroken} className="text-2xl opacity-50" />
-                                <span className="text-xs">{t("game.screenshotAlt", { index: safeMediaIndex + 1 })}</span>
-                            </div>
-                        )}
+                    {/* Image Viewport */}
+                    <div className="w-full aspect-video bg-surface/60 rounded-xl overflow-hidden relative group ring-1 ring-border/25">
+                        <button
+                            type="button"
+                            aria-label={t("game.viewFullSize")}
+                            onClick={() => setLightboxIndex(safeMediaIndex)}
+                            className="block w-full h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                        >
+                            {!failedUrls[activeMedia.full] ? (
+                                <img
+                                    key={activeMedia.full}
+                                    src={activeMedia.full}
+                                    alt={t("game.screenshotAlt", { index: safeMediaIndex + 1 })}
+                                    width={1280}
+                                    height={720}
+                                    decoding="async"
+                                    onError={() => markUrlFailed(activeMedia.full)}
+                                    className="w-full h-full object-cover animate-fade-in"
+                                />
+                            ) : (
+                                <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-text-muted bg-surface/40">
+                                    <FontAwesomeIcon icon={faImageBroken} className="text-2xl opacity-50" />
+                                    <span className="text-xs">{t("game.screenshotAlt", { index: safeMediaIndex + 1 })}</span>
+                                </div>
+                            )}
+                        </button>
 
-                        {/* Top-Left Image Counter Overlay */}
-                        <div className="absolute top-3 left-3 bg-black/60 text-white text-[11px] px-2 py-0.5 rounded font-mono pointer-events-none">
-                            {safeMediaIndex + 1} / {screenshotItems.length}
-                        </div>
+                        {/* Subtle bottom gradient for hover controls */}
+                        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 pointer-events-none" />
 
                         {/* Expand Button Overlay */}
-                        <div className="absolute bottom-3 right-3 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100 transition-opacity bg-black/75 hover:bg-black text-white text-xs px-2.5 py-1 rounded flex items-center gap-1.5 pointer-events-none">
+                        <div className="absolute bottom-3 right-3 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100 transition-opacity duration-200 bg-black/55 backdrop-blur-md text-white text-xs font-medium px-2.5 py-1.5 rounded-full border border-white/15 flex items-center gap-1.5 pointer-events-none">
                             <FontAwesomeIcon icon={faExpand} className="text-xs" />
                             <span>{t("game.viewFullSize")}</span>
                         </div>
@@ -203,62 +214,81 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                     aria-label={t("game.previousImage")}
                                     onClick={handlePrevMedia}
                                     onKeyDown={(e) => e.stopPropagation()}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black/65 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/90 cursor-pointer"
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-200 hover:bg-black/75 hover:scale-105 active:scale-95 cursor-pointer"
                                     title={t("game.previousImage")}
                                 >
-                                    <FontAwesomeIcon weight="bold" icon={faChevronLeft} className="text-xs" />
+                                    <FontAwesomeIcon weight="bold" icon={faChevronLeft} className="text-sm" />
                                 </button>
                                 <button
                                     type="button"
                                     aria-label={t("game.nextImage")}
                                     onClick={handleNextMedia}
                                     onKeyDown={(e) => e.stopPropagation()}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black/65 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/90 cursor-pointer"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-200 hover:bg-black/75 hover:scale-105 active:scale-95 cursor-pointer"
                                     title={t("game.nextImage")}
                                 >
-                                    <FontAwesomeIcon weight="bold" icon={faChevronRight} className="text-xs" />
+                                    <FontAwesomeIcon weight="bold" icon={faChevronRight} className="text-sm" />
                                 </button>
                             </>
                         )}
                     </div>
 
-                    {/* Horizontal Thumbnail Strip (Outline when selected/focused, restrained radius) */}
-                    <div className="flex gap-2.5 overflow-x-auto pb-2 pt-1 scrollbar-thin snap-x">
-                        {screenshotItems.map((item, idx) => (
-                            <button
-                                key={`${item.id ?? "thumb"}-${idx}`}
-                                type="button"
-                                onClick={() => setSelectedMediaIndex(idx)}
-                                className={`relative w-28 sm:w-36 aspect-video shrink-0 rounded overflow-hidden snap-start cursor-pointer transition-all bg-surface ${
-                                    safeMediaIndex === idx
-                                        ? "outline outline-2 outline-primary outline-offset-1 opacity-100"
-                                        : "opacity-60 hover:opacity-100"
-                                }`}
-                            >
-                                {!failedUrls[item.thumbnail] ? (
-                                    <img
-                                        src={item.thumbnail}
-                                        className="w-full h-full object-cover"
-                                        alt={t("game.thumbnailAlt", { index: idx + 1 })}
-                                        loading="lazy"
-                                        onError={() => markUrlFailed(item.thumbnail)}
-                                    />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-text-muted/50">
-                                        <FontAwesomeIcon icon={faImageBroken} className="text-sm" />
-                                    </div>
-                                )}
-                            </button>
-                        ))}
-                    </div>
+                    {/* Horizontal Thumbnail Strip
+                        Outline geometry: selected = 2px outline + 2px offset = 4px outer extent;
+                        unselected = 1px outline + 2px offset = 3px outer extent.
+                        Container uses px-1.5/pt-1.5 (6px > 4px), pb-3 (12px clearance above 6px scrollbar),
+                        gap-3 (12px > 4px + 3px = 7px), and scroll-px-1.5 so outlines never clip or overlap. */}
+                    {screenshotItems.length > 1 && (
+                        <div
+                            ref={thumbStripRef}
+                            className="flex gap-3 overflow-x-auto pt-1.5 pb-3 px-1.5 scroll-px-1.5 scrollbar-gallery snap-x"
+                        >
+                            {screenshotItems.map((item, idx) => {
+                                const isActive = safeMediaIndex === idx;
+                                return (
+                                    <button
+                                        key={`${item.id ?? "thumb"}-${idx}`}
+                                        ref={(el) => {
+                                            thumbRefs.current[idx] = el;
+                                        }}
+                                        type="button"
+                                        aria-current={isActive ? "true" : undefined}
+                                        onClick={() => setSelectedMediaIndex(idx)}
+                                        className={`relative w-24 sm:w-32 aspect-video shrink-0 rounded-lg overflow-hidden snap-start cursor-pointer transition-[opacity,outline-color] duration-200 bg-surface outline-offset-2 focus-visible:z-10 ${
+                                            isActive
+                                                ? "z-10 outline outline-2 outline-primary opacity-100"
+                                                : "z-0 outline outline-1 outline-border/60 opacity-60 hover:opacity-100 hover:outline-text-muted/80 focus-visible:outline-2 focus-visible:outline-primary"
+                                        }`}
+                                    >
+                                        {!failedUrls[item.thumbnail] ? (
+                                            <img
+                                                src={item.thumbnail}
+                                                width={160}
+                                                height={90}
+                                                className="w-full h-full object-cover"
+                                                alt={t("game.thumbnailAlt", { index: idx + 1 })}
+                                                loading="lazy"
+                                                decoding="async"
+                                                onError={() => markUrlFailed(item.thumbnail)}
+                                            />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center text-text-muted/50">
+                                                <FontAwesomeIcon icon={faImageBroken} className="text-sm" />
+                                            </div>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
                 </section>
             )}
 
             {/* 3. SYSTEM REQUIREMENTS (if available) */}
             {game.systemReqs && (game.systemReqs.minimum || game.systemReqs.recommended) && (
-                <section className="flex flex-col gap-3 pt-2">
+                <section id="game-stage-requirements" className="flex flex-col gap-3 pt-2 scroll-mt-20">
                     <div>
-                        <h2 className="text-xl font-bold tracking-tight text-text">
+                        <h2 data-game-section-heading="true" className="text-xl font-bold tracking-tight text-text">
                             {t("game.systemReqsTitle")}
                         </h2>
                     </div>
@@ -381,9 +411,9 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
 
             {/* 4. RELATED GAMES (only when available) */}
             {relatedGames && relatedGames.length > 0 && (
-                <section className="flex flex-col gap-3 pt-2">
+                <section id="game-stage-related" className="flex flex-col gap-3 pt-2 scroll-mt-20">
                     <div>
-                        <h2 className="text-xl font-bold tracking-tight text-text">
+                        <h2 data-game-section-heading="true" className="text-xl font-bold tracking-tight text-text">
                             {t("game.relatedGamesTitle")}
                         </h2>
                     </div>
@@ -409,9 +439,12 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                             <img
                                                 src={thumbUrl}
                                                 alt={rg.name}
+                                                width={460}
+                                                height={215}
                                                 onError={() => markUrlFailed(thumbUrl)}
                                                 className="w-full h-full object-cover"
                                                 loading="lazy"
+                                                decoding="async"
                                             />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center text-text-muted/40">
@@ -426,9 +459,9 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
                                     </div>
 
                                     <div className="flex flex-col gap-0.5 px-0.5">
-                                        <h4 className="text-sm font-semibold text-text group-hover:text-primary transition-colors line-clamp-1">
+                                        <h3 className="text-sm font-semibold text-text group-hover:text-primary transition-colors line-clamp-1">
                                             {rg.name}
-                                        </h4>
+                                        </h3>
                                         {rg.genres && rg.genres.length > 0 && (
                                             <span className="text-[11px] text-text-muted line-clamp-1">
                                                 {rg.genres.slice(0, 2).join(" · ")}
@@ -443,7 +476,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
             )}
 
             {/* Lightbox for Full-Size Screenshot Viewing */}
-            {lightboxIndex !== null && fullImagesList.length > 0 && (
+            {!hideGallery && lightboxIndex !== null && fullImagesList.length > 0 && (
                 <Lightbox
                     images={fullImagesList}
                     initialIndex={lightboxIndex}

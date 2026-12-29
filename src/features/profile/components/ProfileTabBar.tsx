@@ -2,7 +2,7 @@ import type { ProfileTab } from "../types";
 import type { TranslateFn } from "@/shared/hooks/useTranslate";
 import { AppIcon } from "@/shared/components/ui/Icon";
 import { DropdownMenu, TabBar, type DropdownMenuItem } from "@/shared/components/ui";
-import { ShareNetwork, Link as LinkIcon, Flag, Prohibit } from "@phosphor-icons/react";
+import { Link as LinkIcon, Flag, Prohibit } from "@phosphor-icons/react";
 import { toast } from "@/shared/store/useToastStore";
 
 interface ProfileTabBarProps {
@@ -33,8 +33,8 @@ export const ProfileTabBar = ({
     t,
 }: ProfileTabBarProps) => {
     const tabs: { id: ProfileTab; label: string }[] = [
+        { id: "games", label: t("profile.tabs.passport", { defaultValue: "Passport" }) },
         { id: "posts", label: t("profile.tabs.posts") },
-        { id: "games", label: t("profile.tabs.library") },
         ...(showCommunities ? [{ id: "communities" as ProfileTab, label: t("profile.tabs.communities") }] : []),
         { id: "friends", label: t("profile.friendsWidgetTitle") },
         ...(showAchievements ? [{ id: "achievements" as ProfileTab, label: t("profile.tabs.achievements") }] : []),
@@ -103,7 +103,7 @@ export const ProfileTabBar = ({
     ];
 
     return (
-        <div className="sticky top-0 z-30 bg-bg/95 backdrop-blur-md pt-3 pb-2 -mt-3 -mb-2 flex items-center justify-between gap-2 w-full">
+        <div className="sticky -top-3 z-30 bg-bg/98 backdrop-blur-md pt-3 pb-2.5 border-b border-border/30 flex items-center justify-between gap-2 w-full">
             <TabBar
                 items={tabs}
                 value={activeTab}
@@ -114,19 +114,8 @@ export const ProfileTabBar = ({
                 elevated
             />
 
-            {/* Single Utility Button */}
-            <div className="shrink-0">
-                {isOwnProfile ? (
-                    <button
-                        type="button"
-                        onClick={handleShare}
-                        className="w-9 h-9 rounded-full bg-surface/95 backdrop-blur-md shadow-md flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
-                        title={t("profile.shareProfile")}
-                        aria-label={t("profile.shareProfile")}
-                    >
-                        <AppIcon icon={ShareNetwork} className="text-sm" />
-                    </button>
-                ) : (
+            {!isOwnProfile && (
+                <div className="shrink-0">
                     <DropdownMenu
                         items={overflowMenuItems}
                         triggerVariant="vertical"
@@ -134,8 +123,8 @@ export const ProfileTabBar = ({
                         triggerClassName="w-9 h-9 bg-surface/95 backdrop-blur-md shadow-md"
                         menuClassName="w-48"
                     />
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 };

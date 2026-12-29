@@ -7,6 +7,7 @@ export interface SectionHeaderProps {
     icon?: React.ReactNode;
     action?: React.ReactNode;
     tone?: "default" | "danger";
+    headingAs?: "h2" | "h3" | "h4";
     className?: string;
 }
 
@@ -19,12 +20,14 @@ export function SectionHeader({
     icon,
     action,
     tone = "default",
+    headingAs = "h3",
     className,
 }: SectionHeaderProps) {
+    const HeadingTag = headingAs;
     return (
         <div className={cn("flex items-center justify-between gap-3", className)}>
             <div className="min-w-0">
-                <h3
+                <HeadingTag
                     className={cn(
                         "flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider",
                         tone === "danger" ? "text-rose-500" : "text-text-muted"
@@ -32,7 +35,7 @@ export function SectionHeader({
                 >
                     {icon && <span className="shrink-0 flex items-center">{icon}</span>}
                     <span className="truncate">{title}</span>
-                </h3>
+                </HeadingTag>
                 {subtitle && (
                     <p className="text-xs text-text-muted mt-0.5 leading-relaxed">{subtitle}</p>
                 )}

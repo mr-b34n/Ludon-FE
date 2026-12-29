@@ -1,7 +1,8 @@
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useState, useMemo } from "react";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
-import { UserAvatar, TabBar, ConfirmDialog, EmptyState, Badge } from "@/shared/components/ui";
+import { UserAvatar, TabBar, EmptyState, Badge } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { Check as faCheck, X as faXmark, UserPlus as faUserPlus, CheckCircle as faCircleCheck } from "@phosphor-icons/react";
 import {
     useCommunityMembersQuery,

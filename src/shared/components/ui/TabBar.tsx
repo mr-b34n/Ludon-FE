@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/shared/utils/cn";
 import { getNextTabIndex, type TabBarItem } from "./tabBarUtils";
 
@@ -70,6 +70,33 @@ export function TabBar<T extends string>({
     tabClassName,
 }: TabBarProps<T>) {
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const listRef = useRef<HTMLDivElement | null>(null);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+
+    useEffect(() => {
+        if (layout !== "scroll") {
+            return;
+        }
+        const el = listRef.current;
+        if (!el) return;
+
+        const updateOverflow = () => {
+            setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+        };
+
+        const rafId = requestAnimationFrame(updateOverflow);
+        el.addEventListener("scroll", updateOverflow, { passive: true });
+        window.addEventListener("resize", updateOverflow, { passive: true });
+        const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateOverflow) : null;
+        ro?.observe(el);
+
+        return () => {
+            cancelAnimationFrame(rafId);
+            el.removeEventListener("scroll", updateOverflow);
+            window.removeEventListener("resize", updateOverflow);
+            ro?.disconnect();
+        };
+    }, [layout, items.length]);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
         const nextIndex = getNextTabIndex(e.key, index, items);
@@ -84,6 +111,7 @@ export function TabBar<T extends string>({
 
     return (
         <div
+            ref={listRef}
             role="tablist"
             aria-orientation="horizontal"
             aria-label={ariaLabel}
@@ -93,6 +121,7 @@ export function TabBar<T extends string>({
                     (elevated ? "bg-surface-hover/95 backdrop-blur-md shadow-md" : "bg-surface-hover"),
                 CONTAINER_VARIANT_CLASSES[variant],
                 LAYOUT_CLASSES[layout],
+                layout === "scroll" && canScrollRight && "scroll-fade-mask",
                 className
             )}
         >

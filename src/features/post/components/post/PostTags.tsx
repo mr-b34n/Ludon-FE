@@ -16,7 +16,7 @@ export const PostTags = memo(({ tags, onTagClick }: PostTagsProps) => {
     if (displayTags.length === 0) return null;
 
     return (
-        <div className="flex flex-row gap-2 flex-wrap mb-4">
+        <div data-post-tags="true" className="flex flex-row items-center gap-x-2.5 gap-y-1 flex-wrap mb-3.5">
             {displayTags.map((tag, idx) => (
                 <button
                     key={`${tag}-${idx}`}
@@ -25,7 +25,7 @@ export const PostTags = memo(({ tags, onTagClick }: PostTagsProps) => {
                         e.stopPropagation();
                         onTagClick?.(tag, e);
                     }}
-                    className="text-xs text-primary font-medium hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                    className="min-h-[24px] py-0.5 px-1 -mx-1 inline-flex items-center text-xs text-text-muted/85 hover:text-primary font-medium transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                 >
                     #{tag.replace(/^#/, '')}
                 </button>

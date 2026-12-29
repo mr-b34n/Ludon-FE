@@ -20,6 +20,9 @@ export interface CommunityFeedPost {
     authorHandle: string;
     authorAvatar: string;
     authorRank?: string;
+    authorRankLevel?: number;
+    authorDttBalance?: number;
+    isShielded?: boolean;
     isPinned?: boolean;
     allowComments?: boolean;
     locked?: boolean;
@@ -78,6 +81,8 @@ function mapFeedPostToPostData(
             username: p.authorHandle ? p.authorHandle.replace(/^@/, "") : p.authorName,
             avatar: p.authorAvatar,
             avatarUrl: p.authorAvatar,
+            ...(typeof p.authorRankLevel === "number" ? { currentRank: p.authorRankLevel } : {}),
+            ...(typeof p.authorDttBalance === "number" ? { dttBalance: p.authorDttBalance } : {}),
         },
         authorAvatar: p.authorAvatar,
         title: p.title,
@@ -100,6 +105,7 @@ function mapFeedPostToPostData(
         privacy: "public",
         isSpoiler: p.isSpoiler,
         isNsfw: p.isNsfw,
+        isShielded: p.isShielded,
         currentUserVoteType: p.currentUserVoteType ?? (p.isLiked ? 1 : 0),
         timeAgo: p.createdAt,
         communityId: communityId,

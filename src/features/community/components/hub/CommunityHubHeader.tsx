@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback } from "react";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useClickOutside } from "@/shared/hooks/useClickOutside";
-import { ConfirmDialog, DropdownMenu, type DropdownMenuItem } from "@/shared/components/ui";
+import { DropdownMenu, type DropdownMenuItem } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { Plus as faPlus, Check as faCheck, Star as faStar, Megaphone as faBullhorn, GameController as faGamepad, Globe as faGlobe, Bell as faBell, BellSlash as faBellSlash, CaretDown as faChevronDown, SignOut as faRightFromBracket, ShareNetwork as faShareNodes, Link as faLink, Lock as faLock, Clock as faClock } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
@@ -244,7 +245,7 @@ export const CommunityHubHeader = ({
                 {/* Left: Community Title, Badges & Meta Stats */}
                 <div className="flex flex-col min-w-0 flex-1">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-text uppercase leading-tight truncate">
+                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-normal sm:tracking-tight text-text uppercase leading-tight truncate">
                             {name}
                         </h1>
 
@@ -259,14 +260,18 @@ export const CommunityHubHeader = ({
                     {/* Meta Stats: Members + Online count */}
                     <div className="flex items-center gap-2 sm:gap-2.5 text-xs text-text-muted mt-1.5 flex-wrap font-medium">
                         <span>{formatCompactNumber(membersCount)} {t("community.membersCount")}</span>
-                        <span className="text-border-strong">•</span>
-                        <span className="flex items-center gap-1.5 text-emerald-500 font-semibold">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            {formatCompactNumber(onlineCount)} {t("hub.onlineStatus")}
-                        </span>
+                        {onlineCount > 0 && (
+                            <>
+                                <span className="text-border-strong" aria-hidden="true">·</span>
+                                <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                                    {formatCompactNumber(onlineCount)} {t("hub.onlineStatus")}
+                                </span>
+                            </>
+                        )}
                         {gameName && (
                             <>
-                                <span className="text-border-strong hidden sm:inline">•</span>
+                                <span className="text-border-strong hidden sm:inline" aria-hidden="true">·</span>
                                 <span className="hidden sm:inline-flex items-center gap-1 text-text-faint">
                                     <FontAwesomeIcon icon={faGamepad} className="text-[10px]" />
                                     <span>{gameName}</span>
@@ -275,9 +280,9 @@ export const CommunityHubHeader = ({
                         )}
                     </div>
 
-                    {/* Optional Tagline / Description */}
+                    {/* Optional Tagline / Description (shown here below xl; desktop xl renders About in right rail) */}
                     {description && (
-                        <p className="text-xs text-text-muted/90 mt-1 line-clamp-2 max-w-3xl leading-relaxed">
+                        <p className="xl:hidden text-xs text-text-muted/90 mt-1 line-clamp-2 max-w-3xl leading-relaxed">
                             {description}
                         </p>
                     )}
@@ -290,7 +295,7 @@ export const CommunityHubHeader = ({
                         <button
                             type="button"
                             onClick={() => navigate({ to: `/game/${gameSlug}` as string })}
-                            className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover text-text border border-border/80 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                            className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover text-text border border-border/80 transition-[background-color,color,border-color,box-shadow] cursor-pointer flex items-center gap-1.5 shadow-xs"
                             title={t("hub.goToGamePage", { game: gameName || "" })}
                         >
                             <FontAwesomeIcon icon={faGamepad} className="text-xs text-primary" />
@@ -304,7 +309,7 @@ export const CommunityHubHeader = ({
                                 type="button"
                                 disabled={isJoining}
                                 onClick={() => setIsJoinedMenuOpen((prev) => !prev)}
-                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover disabled:opacity-60 text-text border border-border/80 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-surface-inner hover:bg-surface-hover disabled:opacity-60 text-text border border-border/80 transition-[background-color,color,border-color,box-shadow] cursor-pointer flex items-center gap-1.5 shadow-xs"
                             >
                                 <FontAwesomeIcon icon={faCheck} className="text-xs text-emerald-400" />
                                 <span>{t("hub.communityhubheader_25")}</span>
@@ -322,7 +327,7 @@ export const CommunityHubHeader = ({
                                 onClick={() => {
                                     if (onCancelPending) setPendingConfirm("cancelPending");
                                 }}
-                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 text-amber-300 border border-amber-500/40 transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                                className="h-9 px-3.5 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 text-amber-300 border border-amber-500/40 transition-[background-color,color,border-color,box-shadow] cursor-pointer flex items-center gap-1.5 shadow-xs"
                                 title={t("hub.cancelPendingTooltip", { defaultValue: "Nhấn để hủy yêu cầu tham gia" })}
                             >
                                 <FontAwesomeIcon icon={faClock} className="text-xs" />

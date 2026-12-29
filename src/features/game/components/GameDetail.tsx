@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, GameController } from "@phosphor-icons/react";
 import { ErrorState, Spinner } from "@/shared/components/ui";
@@ -15,21 +15,17 @@ import {
     useGameDetailBySlugQuery,
     useUnifiedGameDetailQuery,
     useGamesQuery,
-    useMyLibraryGamesQuery,
     useCommunityDetailQuery,
     usePostsQuery,
 } from "@/shared/api/useQueries";
 import { mapCommunityDtoToCommunityData, mapGameDtoToGameData, mapPostDtoToPostData } from "@/shared/api/types";
 import { toast } from "@/shared/store/useToastStore";
 import { GAME_APPID_MAP, getGameBySlug as fallbackGetGameBySlug } from "../constants";
-import { useUpsertLibraryGame } from "../hooks/useUpsertLibraryGame";
 import {
     buildGameAliases,
-    buildLibraryGameDto,
     extractGamesList,
     filterRelatedGamePosts,
     findMatchingCommunityForGame,
-    isLibraryGameOwned,
     isValidPositiveAppid,
 } from "../utils/gameHubHelpers";
 import { type GameData, type GameTabType } from "../types";
@@ -40,7 +36,7 @@ import { GamePatchNotesTab } from "./GamePatchNotesTab";
 import { GameDiscussionsTab } from "./GameDiscussionsTab";
 import { GameSidebar } from "./GameSidebar";
 import { GameDetailSkeleton } from "./GameCardSkeleton";
-import { LibraryGameModal } from "./LibraryGameModal";
+import { ExtensionSlot, useGameExtension } from "../extensions";
 
 interface GameDetailProps {
     slug: string;
@@ -50,7 +46,7 @@ interface GameDetailProps {
 const VALID_TABS = new Set<GameTabType>(["overview", "updates", "discussions"]);
 
 export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
     const navigate = useNavigate();
 
     const cleanSlug = (slug || "").trim().toLowerCase();
@@ -119,6 +115,17 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
         return localFallback;
     }, [unifiedData, slugGameDto, effectiveAppid, cleanSlug, localFallback]);
 
+    const {
+        extension: gameExtension,
+        theme: resolvedTheme,
+        themeStyle: gameExtensionStyle,
+    } = useGameExtension({
+        slug: cleanSlug,
+        canonicalSlug: game.slug,
+        appid: effectiveAppid,
+        aliases: game.aliases,
+    });
+
     const isResolvingInitial =
         !isInvalidNumericSlug &&
         !hasServerData &&
@@ -165,45 +172,12 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
         }
         const canonicalSlug = (game?.slug || cleanSlug).trim().toLowerCase();
         if (!canonicalSlug) return;
+        const wasFollowing = isFollowing;
         toggleFollowGame(canonicalSlug, followAliases);
-    };
-
-    // Personal Library two-way sync
-    const {
-        data: myLibraryGames = [],
-        isLoading: isLibraryLoading,
-    } = useMyLibraryGamesQuery({ enabled: Boolean(currentUser) });
-    const { saveLibraryGame, isSaving: isSavingLibrary } = useUpsertLibraryGame();
-    const [isLibraryModalOpen, setIsLibraryModalOpen] = useState(false);
-
-    const ownedLibraryEntry = useMemo(() => {
-        return isLibraryGameOwned(
-            game,
-            Array.isArray(myLibraryGames) ? myLibraryGames : []
-        );
-    }, [game, myLibraryGames]);
-    const isInLibrary = Boolean(ownedLibraryEntry);
-
-    const handleLibraryAction = async () => {
-        if (!currentUser) {
-            toast.info(t("game.myGames.loginRequiredAction"));
-            navigate({ to: "/auth" });
-            return;
-        }
-        if (isResolvingInitial || isLibraryLoading) {
-            return;
-        }
-        if (isInLibrary && ownedLibraryEntry) {
-            setIsLibraryModalOpen(true);
-            return;
-        }
-        if (isSavingLibrary) return;
-        try {
-            await saveLibraryGame({ dto: buildLibraryGameDto(game, effectiveAppid) });
-            toast.success(t("game.myGames.addedToLibraryToast", { name: game.name }));
-        } catch (err: unknown) {
-            const msg = (err as { message?: string })?.message || t("game.myGames.saveError");
-            toast.error(msg);
+        if (wasFollowing) {
+            toast.info(t("game.notificationsDisabledToast", { name: game.name }));
+        } else {
+            toast.success(t("game.notificationsEnabledToast", { name: game.name }));
         }
     };
 
@@ -270,18 +244,6 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
             return;
         }
         navigate({ to: "/community/$communityId", params: { communityId: String(resolvedCommunityId) } });
-    };
-
-    const handleCommunityAction = () => {
-        if (!resolvedCommunityId) {
-            navigate({ to: "/community" });
-            return;
-        }
-        if (isCommunityJoined) {
-            handleOpenCommunityHub();
-        } else {
-            void handleToggleJoinCommunity();
-        }
     };
 
     // Related discussions: fetch from API and merge with local store posts (deduped)
@@ -369,8 +331,30 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
         setActiveTab(resolvedInitialTab);
     }
 
+    const tabsAnchorRef = useRef<HTMLDivElement>(null);
+
     const handleTabChange = (nextTab: GameTabType) => {
         setActiveTab(nextTab);
+        const anchor = tabsAnchorRef.current;
+        if (anchor) {
+            let scroller: HTMLElement | null = anchor.parentElement;
+            while (scroller) {
+                const st = getComputedStyle(scroller);
+                if (st.overflowY === "auto" || st.overflowY === "scroll") break;
+                scroller = scroller.parentElement;
+            }
+            const scrollerTop = scroller ? scroller.getBoundingClientRect().top : 0;
+            const delta = anchor.getBoundingClientRect().top - scrollerTop;
+            if (delta < 0) {
+                const currentScrollTop = scroller ? scroller.scrollTop : window.scrollY;
+                const targetTop = Math.max(0, currentScrollTop + delta);
+                if (scroller) {
+                    scroller.scrollTo({ top: targetTop, behavior: "auto" });
+                } else {
+                    window.scrollTo({ top: targetTop, behavior: "auto" });
+                }
+            }
+        }
         navigate({
             to: "/game/$gameSlug",
             params: { gameSlug: slug || cleanSlug },
@@ -423,9 +407,18 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
     }
 
     const isSyncingUnified = !unifiedData && isUnifiedLoading;
+    const hasOverviewMedia = Boolean(
+        (game.screenshotItems && game.screenshotItems.length > 0) ||
+        (game.screenshots && game.screenshots.length > 0)
+    );
 
     return (
-        <div className="w-full pb-24 animate-fade-in bg-background min-h-screen text-text">
+        <div
+            data-game-extension={gameExtension?.id}
+            data-game-lang={lang}
+            style={gameExtensionStyle}
+            className="w-full pb-24 animate-fade-in bg-background min-h-screen text-text"
+        >
             {/* Syncing Indicator when partial DB data is ready and Steam detail is loading */}
             {isSyncingUnified && (
                 <div className="w-full py-1.5 bg-primary/10 text-primary text-xs font-medium text-center flex items-center justify-center gap-2">
@@ -434,36 +427,39 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
                 </div>
             )}
 
-            {/* Back to Games Navigation */}
-            <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
-                <button
-                    type="button"
-                    onClick={() => navigate({ to: "/game" })}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-text-muted hover:text-text hover:bg-surface-hover transition-colors cursor-pointer"
-                >
-                    <ArrowLeft weight="bold" className="w-3.5 h-3.5" />
-                    <span>{t("game.backToHub", { defaultValue: "Back to Games" })}</span>
-                </button>
-            </div>
-
             {/* 1. GAME HERO */}
             <GameHero
                 game={game}
                 isFollowing={isFollowing}
                 onToggleFollow={handleToggleFollow}
-                isInLibrary={isInLibrary}
-                isAddingToLibrary={isSavingLibrary}
-                onLibraryAction={handleLibraryAction}
+                community={sidebarCommunity}
                 isCommunityJoined={isCommunityJoined}
                 isTogglingCommunity={isTogglingCommunity}
-                onCommunityAction={handleCommunityAction}
+                onCommunityAction={handleToggleJoinCommunity}
+                onOpenCommunity={resolvedCommunityId ? handleOpenCommunityHub : undefined}
+                extension={gameExtension}
+                theme={resolvedTheme}
             />
 
             {/* 2. SUB-TABS NAVIGATION */}
+            <div ref={tabsAnchorRef} aria-hidden="true" />
             <GameTabs
                 activeTab={activeTab}
                 onTabChange={handleTabChange}
             />
+
+            {/* Optional Full-Width Overview Lead Band (extension structural override) */}
+            {activeTab === "overview" && gameExtension?.slots?.OverviewLead && (
+                <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+                    <ExtensionSlot
+                        slot={gameExtension.slots.OverviewLead}
+                        slotName="OverviewLead"
+                        extensionId={gameExtension.id}
+                        game={game}
+                        theme={resolvedTheme}
+                    />
+                </div>
+            )}
 
             {/* 3. MAIN CONTENT: TWO-COLUMN LAYOUT (~70% Main, ~30% Sidebar) */}
             <div className="flex flex-col lg:flex-row gap-10 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -481,6 +477,21 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
                             relatedGames={relatedGames}
                             onViewCommunity={resolvedCommunityId ? handleOpenCommunityHub : undefined}
                             onNavigateToTab={handleTabChange}
+                            hideGallery={Boolean(gameExtension?.layout?.hideOverviewGallery)}
+                            hideShortDescription={Boolean(
+                                gameExtension?.layout?.hideOverviewShortDescription && hasOverviewMedia
+                            )}
+                            afterAboutSlot={
+                                gameExtension?.slots?.OverviewAfterAbout ? (
+                                    <ExtensionSlot
+                                        slot={gameExtension.slots.OverviewAfterAbout}
+                                        slotName="OverviewAfterAbout"
+                                        extensionId={gameExtension.id}
+                                        game={game}
+                                        theme={resolvedTheme}
+                                    />
+                                ) : undefined
+                            }
                         />
                     )}
 
@@ -502,33 +513,13 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
                     )}
                 </div>
 
-                {/* Right Column: Game Info & Community Widget Sidebar */}
+                {/* Right Column: Game Info Sidebar */}
                 <GameSidebar
                     game={game}
-                    community={sidebarCommunity}
-                    isCommunityJoined={isCommunityJoined}
-                    isTogglingCommunity={isTogglingCommunity}
-                    onCommunityAction={handleToggleJoinCommunity}
-                    onOpenCommunity={resolvedCommunityId ? handleOpenCommunityHub : undefined}
+                    extension={gameExtension}
+                    theme={resolvedTheme}
                 />
             </div>
-
-            {isLibraryModalOpen && ownedLibraryEntry && (
-                <LibraryGameModal
-                    isOpen={isLibraryModalOpen}
-                    onClose={() => {
-                        if (!isSavingLibrary) setIsLibraryModalOpen(false);
-                    }}
-                    editingEntry={ownedLibraryEntry}
-                    catalogGames={[game]}
-                    existingLibraryGames={Array.isArray(myLibraryGames) ? myLibraryGames : []}
-                    isSubmitting={isSavingLibrary}
-                    onSave={async ({ id, dto }) => {
-                        await saveLibraryGame({ id, dto });
-                        toast.success(t("game.myGames.updatedSuccess"));
-                    }}
-                />
-            )}
         </div>
     );
 };

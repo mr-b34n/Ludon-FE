@@ -1,4 +1,4 @@
-import { Check, Plus } from "@phosphor-icons/react";
+import { ArrowRight, Plus } from "@phosphor-icons/react";
 import { DEFAULT_GAME_LOGO } from "@/shared/constants/images";
 import { formatCompactNumber } from "@/features/community/constants";
 import type { CommunityData } from "@/features/community/types";
@@ -44,26 +44,27 @@ export function SearchCommunitiesSection({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {communities.map((comm) => {
-                    const joinLabel = comm.joined ? t("community.joinedButton") : t("community.join");
+                    const memberCount = comm.membersCount ?? comm.members ?? 0;
+                    const memberLabel = t(memberCount === 1 ? "search.memberSingular" : "search.members", {
+                        count: formatCompactNumber(memberCount),
+                    });
+                    const actionLabel = comm.joined ? t("community.accessButton") : t("community.join");
                     return (
                     <div
                         key={comm.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => onOpenCommunity(String(comm.id))}
-                        onKeyDown={(e) => {
-                            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                                e.preventDefault();
-                                onOpenCommunity(String(comm.id));
-                            }
-                        }}
-                        className="group flex items-center justify-between p-3 rounded-xl bg-surface hover:bg-surface-hover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                        className="group flex items-center justify-between gap-2 p-3 rounded-xl bg-surface hover:bg-surface-hover transition-colors"
                     >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => onOpenCommunity(String(comm.id))}
+                            className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                        >
                             <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-surface-inner">
                                 <img
                                     src={comm.avatarUrl || comm.logo || comm.backdrop || comm.bannerUrl || DEFAULT_GAME_LOGO}
                                     alt={comm.name}
+                                    width={40}
+                                    height={40}
                                     referrerPolicy="no-referrer"
                                     className="w-full h-full object-cover group-hover:scale-102 transition-transform"
                                     loading="lazy"
@@ -79,36 +80,36 @@ export function SearchCommunitiesSection({
                             <div className="flex flex-col min-w-0">
                                 <h3 className="text-xs sm:text-sm font-semibold text-text truncate">{comm.name}</h3>
                                 <div className="flex items-center gap-1.5 text-[11px] text-text-faint truncate">
-                                    <span>
-                                        {t("search.members", {
-                                            count: formatCompactNumber(comm.membersCount ?? comm.members),
-                                        })}
-                                    </span>
+                                    <span>{memberLabel}</span>
                                     {comm.category && <span>·</span>}
                                     {comm.category && <span>{comm.category}</span>}
                                 </div>
                             </div>
-                        </div>
-
-                        <button
-                            type="button"
-                            aria-label={joinLabel}
-                            title={joinLabel}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleJoin(comm.id);
-                            }}
-                            className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                                comm.joined
-                                    ? "bg-surface-inner text-text-muted hover:text-rose-400"
-                                    : "bg-surface-inner hover:bg-surface-hover text-text"
-                            }`}
-                        >
-                            {comm.joined ? <Check weight="bold" className="w-3 h-3" /> : <Plus weight="bold" className="w-3 h-3" />}
-                            <span className="hidden sm:inline">
-                                {joinLabel}
-                            </span>
                         </button>
+
+                        {comm.joined ? (
+                            <button
+                                type="button"
+                                aria-label={actionLabel}
+                                title={t("community.joinedBadge")}
+                                onClick={() => onOpenCommunity(String(comm.id))}
+                                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60"
+                            >
+                                <span className="hidden sm:inline">{actionLabel}</span>
+                                <ArrowRight weight="bold" className="w-3 h-3" aria-hidden="true" />
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                aria-label={actionLabel}
+                                title={actionLabel}
+                                onClick={() => onToggleJoin(comm.id)}
+                                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer bg-surface-inner hover:bg-surface-hover text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                            >
+                                <Plus weight="bold" className="w-3 h-3" aria-hidden="true" />
+                                <span className="hidden sm:inline">{actionLabel}</span>
+                            </button>
+                        )}
                     </div>
                     );
                 })}

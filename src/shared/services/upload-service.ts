@@ -340,7 +340,7 @@ export async function uploadImageToR2({
         ...confirmData,
         avatarUrl: type === 'avatar' ? resolvedPublicUrl : (confirmData.avatarUrl as string),
         coverUrl: type === 'cover' ? resolvedPublicUrl : (confirmData.coverUrl as string),
-        imageUrl: (type === 'post' || type === 'comment' || type === 'community-logo' || type === 'community-cover') ? publicUrl : (confirmData.imageUrl as string),
+        imageUrl: (type === 'post' || type === 'comment' || type === 'direct-message' || type === 'community-logo' || type === 'community-cover') ? publicUrl : (confirmData.imageUrl as string),
         url: resolvedPublicUrl,
         fileKey: presigned.fileKey,
         width: processed.width,

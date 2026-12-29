@@ -36,6 +36,7 @@ export function useRefreshSteamStatusMutation() {
             queryClient.setQueryData([...QUERY_KEYS.steamStatus, "with-games"], data);
             void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.steamStatus });
             void queryClient.invalidateQueries({ queryKey: ["users", "steam-library"] });
+            void queryClient.invalidateQueries({ queryKey: ["profiles", "passport"] });
         },
     });
 }

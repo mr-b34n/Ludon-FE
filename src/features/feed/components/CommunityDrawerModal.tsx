@@ -3,7 +3,8 @@ import { Users, ClockCounterClockwise as History, ArrowRight, Check } from "@pho
 import { useNavigate } from "@tanstack/react-router";
 import { type CommunityData } from "@/features/community";
 import { useTranslation } from "@/shared/hooks/useTranslate";
-import { AppModal, SearchInput } from "@/shared/components/ui";
+import { SearchInput } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 
 interface CommunityDrawerModalProps {
     isOpen: boolean;

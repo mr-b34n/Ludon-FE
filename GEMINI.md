@@ -1,12 +1,9 @@
 # GEMINI WORKSPACE INSTRUCTIONS
 
-See [AGENTS.md](./AGENTS.md) and [.ag_workflow/CONSTITUTION.md](./.ag_workflow/CONSTITUTION.md) for complete project architectural guidelines, rules, constitution, and customization map.
+See [AGENTS.md](./AGENTS.md) for frontend architecture, UI, and testing rules, and [../AGENTS.md](../AGENTS.md) for project-wide rules and [../.agents/skills/](../.agents/skills/).
 
 ## Core Directives
-* Follow `.ag_workflow/CONSTITUTION.md` for all architecture, typing, and verification rules.
-* Follow `.agent/rules/` for all coding, security, and UI decisions.
-* Use `@/shared/utils/cn` for class merging.
-* Use `pnpm dlx shadcn@latest add <component>` for standard UI primitives.
-* Prefer `lucide-react` for clean semantic iconography.
-* Verify work with `pnpm tsc --noEmit && pnpm test && pnpm build`.
-
+- Follow `./AGENTS.md` and `../AGENTS.md` for all architecture, typing, UI, and verification rules.
+- Reuse shared primitives in `src/shared/components/ui/` and `@/shared/utils/cn` for class merging.
+- Use `@phosphor-icons/react` via `AppIcon` (`src/shared/components/ui/Icon.tsx`) and custom SVGs in `src/shared/components/ui/BrandIcons.tsx`.
+- Verify work with `pnpm tsc --noEmit && pnpm test && pnpm build`.

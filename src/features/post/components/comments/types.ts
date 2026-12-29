@@ -7,6 +7,9 @@ export interface CommentData {
     authorAvatar: string;
     authorBio?: string;
     authorStatus?: string;
+    authorRankLevel?: number;
+    authorDttBalance?: number;
+    isShielded?: boolean;
     content: string;
     timeAgo: string;
     createdAt?: string;

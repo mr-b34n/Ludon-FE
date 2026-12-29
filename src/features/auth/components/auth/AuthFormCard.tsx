@@ -100,21 +100,21 @@ export function AuthFormCard({
                                 </svg>
                                 <span>
                                     {isGoogleLoading
-                                        ? t("auth.btnProcessing", { defaultValue: "Đang xử lý..." })
-                                        : t("auth.continueWithGoogle", { defaultValue: "Tiếp tục với Google" })}
+                                        ? t("auth.btnProcessing", { defaultValue: "Processing…" })
+                                        : t("auth.continueWithGoogle", { defaultValue: "Continue with Google" })}
                                 </span>
                             </button>
 
                             {mode === "register" && (
                                 <p className="text-[11px] leading-relaxed text-text-muted text-center px-1">
-                                    {t("auth.termsNotice", { defaultValue: "Bằng việc tiếp tục, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của Ludon." })}
+                                    {t("auth.termsNotice", { defaultValue: "By continuing, you agree to Ludon's Terms of Service and Privacy Policy." })}
                                 </p>
                             )}
 
                             <div className="relative flex items-center justify-center my-0.5">
                                 <div className="w-full border-t border-border/60" />
-                                <span className="absolute bg-surface px-2 text-[10px] uppercase font-bold text-text-faint tracking-wider">
-                                    {t("common.or", { defaultValue: "hoặc" })}
+                                <span className="absolute bg-surface px-2 text-[11px] uppercase font-bold text-text-faint tracking-wider">
+                                    {t("common.or", { defaultValue: "or" })}
                                 </span>
                             </div>
                         </>
@@ -122,8 +122,8 @@ export function AuthFormCard({
 
                     <TabBar<"login" | "register">
                         items={[
-                            { id: "login", label: t("auth.tabLogin", { defaultValue: "Đăng nhập" }) },
-                            { id: "register", label: t("auth.tabRegister", { defaultValue: "Tạo tài khoản" }) },
+                            { id: "login", label: t("auth.tabLogin", { defaultValue: "Sign in" }) },
+                            { id: "register", label: t("auth.tabRegister", { defaultValue: "Create account" }) },
                         ]}
                         value={mode}
                         onChange={onSwitchMode}
@@ -200,12 +200,12 @@ export function AuthFormCard({
                                 type="email"
                                 value={formData.email}
                                 onChange={onInputChange}
-                                placeholder={t("auth.emailPlaceholder", { defaultValue: "gamer@ludon.com" })}
+                                placeholder={t("auth.emailPlaceholder", { defaultValue: "gamer@ludon.games" })}
                                 disabled={isLoading}
                                 autoComplete="email"
                                 spellCheck={false}
                                 required
-                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-sm text-text placeholder:text-text-faint transition-colors"
+                                className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus-visible:border-primary outline-none focus-visible:ring-2 focus-visible:ring-primary/60 text-sm text-text placeholder:text-text-faint transition-colors"
                             />
                         </div>
                     </div>
@@ -229,7 +229,7 @@ export function AuthFormCard({
                                 disabled={isLoading}
                                 autoComplete="one-time-code"
                                 required
-                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-colors"
+                                className="w-full h-12 rounded-xl bg-surface-inner border border-border/60 focus-visible:border-primary outline-none focus-visible:ring-2 focus-visible:ring-primary/60 text-center font-mono tracking-[0.4em] text-lg font-bold text-text transition-colors"
                             />
                         ) : (
                             <div className="relative flex items-center">
@@ -243,7 +243,7 @@ export function AuthFormCard({
                                     disabled={isLoading}
                                     autoComplete="one-time-code"
                                     required
-                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus:border-primary outline-none focus:outline-none focus-visible:outline-none focus:ring-0 text-sm font-mono text-text placeholder:text-text-faint transition-colors"
+                                    className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-inner border border-border/60 focus-visible:border-primary outline-none focus-visible:ring-2 focus-visible:ring-primary/60 text-sm font-mono text-text placeholder:text-text-faint transition-colors"
                                 />
                             </div>
                         )}
@@ -262,7 +262,7 @@ export function AuthFormCard({
                                 <button
                                     type="button"
                                     onClick={() => onSwitchMode("forgot-password")}
-                                    className="text-xs text-text-muted hover:text-primary transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                                    className="min-h-[28px] px-1.5 py-1 -mr-1.5 inline-flex items-center text-xs text-text-muted hover:text-primary transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
                                 >
                                     {t("auth.forgotPasswordLink", { defaultValue: "Quên mật khẩu?" })}
                                 </button>
@@ -379,7 +379,7 @@ export function AuthFormCard({
                     {isLoading ? (
                         <div className="relative w-full h-full flex items-center justify-center gap-2 overflow-hidden px-3">
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent animate-button-shimmer" />
-                            <Gamepad2 className="w-4 h-4 animate-bounce text-white shrink-0" />
+                            <Gamepad2 className="w-4 h-4 animate-pulse text-white shrink-0" />
                             <span className="text-xs font-semibold tracking-wide animate-fade-in truncate">
                                 {t("auth.btnProcessing")}
                             </span>
@@ -413,39 +413,17 @@ export function AuthFormCard({
                 </button>
             </form>
 
-            <div className="text-center pt-1 text-xs text-text-muted">
-                {mode === "login" ? (
-                    <span>
-                        {t("auth.noAccountPrompt", { defaultValue: "Chưa có tài khoản?" })}{" "}
-                        <button
-                            type="button"
-                            onClick={() => onSwitchMode("register")}
-                            className="text-primary hover:underline font-semibold cursor-pointer"
-                        >
-                            {t("auth.tabRegister", { defaultValue: "Tạo tài khoản" })}
-                        </button>
-                    </span>
-                ) : mode === "register" ? (
-                    <span>
-                        {t("auth.hasAccountPrompt", { defaultValue: "Đã có tài khoản?" })}{" "}
-                        <button
-                            type="button"
-                            onClick={() => onSwitchMode("login")}
-                            className="text-primary hover:underline font-semibold cursor-pointer"
-                        >
-                            {t("auth.tabLogin", { defaultValue: "Đăng nhập" })}
-                        </button>
-                    </span>
-                ) : (
+            {mode !== "login" && mode !== "register" && (
+                <div className="text-center pt-1 text-xs text-text-muted">
                     <button
                         type="button"
                         onClick={() => onSwitchMode("login")}
-                        className="text-primary hover:underline font-semibold cursor-pointer"
+                        className="text-primary hover:underline font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 rounded"
                     >
-                        {t("auth.backToLogin", { defaultValue: "Quay lại đăng nhập" })}
+                        {t("auth.backToLogin", { defaultValue: "Back to sign in" })}
                     </button>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 }

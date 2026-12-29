@@ -52,7 +52,7 @@ export const CommunityNavigator = ({
     };
 
     return (
-        <div className="w-full flex items-center justify-between gap-3 pt-1 pb-2 select-none">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pt-1 pb-2 select-none">
             {/* Left: 2 Tabs (All / Joined) */}
             <TabBar<CommunityTabKey>
                 items={[
@@ -69,14 +69,14 @@ export const CommunityNavigator = ({
             />
 
             {/* Right: Search + Create Button + Category Filter Chip + View Mode Switcher */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center flex-wrap sm:flex-nowrap gap-2 flex-1 sm:flex-initial justify-end min-w-0">
                 {onSearchChange && (
                     <SearchInput
                         value={searchQuery}
                         onChange={onSearchChange}
                         placeholder={t("community.searchDrawerPlaceholder", { defaultValue: "Tìm kiếm cộng đồng..." })}
                         ariaLabel={t("community.searchDrawerPlaceholder", { defaultValue: "Tìm kiếm cộng đồng..." })}
-                        className="w-52"
+                        className="flex-1 min-w-[140px] sm:flex-none sm:w-52"
                         inputClassName="py-1.5 text-xs"
                     />
                 )}

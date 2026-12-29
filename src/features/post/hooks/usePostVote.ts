@@ -5,6 +5,7 @@ import { translate } from "@/shared/hooks/useTranslate";
 import { toast } from "@/shared/store/useToastStore";
 import { usePostsStore } from "../store/usePostsStore";
 import { usePostVoteInteraction } from "../api/interaction-api";
+import { getVoteErrorMessage } from "../helpers/voteFeedback";
 import { type PostData } from "../types";
 
 export interface UsePostVoteOptions {
@@ -106,8 +107,7 @@ export function usePostVote({ post }: UsePostVoteOptions) {
                 score: prevState.upvotes - prevState.downvotes,
                 currentUserVoteType: prevState.voteType,
             });
-            const message = err instanceof Error && err.message ? err.message : translate("post.voteFailed");
-            toast.error(message);
+            toast.error(getVoteErrorMessage(err, translate, "post.voteFailed"));
         } finally {
             isVotingRef.current = false;
         }

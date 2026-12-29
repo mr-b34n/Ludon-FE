@@ -11,8 +11,8 @@ import { usePostsStore } from "@/features/post/store/usePostsStore";
 import { overlayManager, useRegisterOverlay } from "@/shared/utils/overlayManager";
 import { formatKeyCap, useHotkeys } from "@/shared/hooks/useHotkeys";
 import { RichTextEditor } from "@/shared/components/ui/RichTextEditor";
+import { AttachmentPicker } from "@/features/post/components/AttachmentPicker";
 import {
-    AttachmentPicker,
     type EditableAttachment,
     createAttachmentFromFile,
     prepareAttachmentsForSave,
@@ -553,7 +553,7 @@ export const CreatePostModal = ({
                 aria-modal="true"
                 aria-labelledby={titleId}
                 tabIndex={-1}
-                className="relative w-full max-w-[800px] h-full sm:h-auto sm:max-h-[88vh] sm:rounded-2xl bg-surface text-text border-0 sm:border sm:border-border shadow-2xl shadow-black/25 dark:shadow-black/90 flex flex-col overflow-hidden z-10 select-text animate-modal outline-none"
+                className="relative w-full max-w-[800px] h-full sm:h-auto sm:max-h-[88vh] sm:rounded-2xl bg-surface text-text border-0 sm:border sm:border-border shadow-2xl shadow-black/25 dark:shadow-black/90 flex flex-col overflow-hidden z-10 select-text animate-zoom-in outline-none"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* ================= MINIMAL TOP HEADER ================= */}

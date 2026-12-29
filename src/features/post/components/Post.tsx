@@ -1,12 +1,21 @@
-import React, { useState, useEffect, useCallback, useRef, memo } from "react";
+import React, { useState, useEffect, useCallback, useRef, memo, lazy, Suspense } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { Lightbox } from "@/shared/components/ui/Lightbox";
-import { ReportModal } from "@/features/report";
 import { useBookmarksStore } from "@/features/bookmark";
-import { EditPostModal } from "./EditPostModal";
-import { DeletePostConfirmModal } from "./post/DeletePostConfirmModal";
 import { useCommunitiesStore } from "@/features/community";
+
+const LazyLightbox = lazy(() =>
+    import("@/shared/components/ui/Lightbox").then((m) => ({ default: m.Lightbox }))
+);
+const LazyReportModal = lazy(() =>
+    import("@/features/report/components/ReportModal").then((m) => ({ default: m.ReportModal }))
+);
+const LazyEditPostModal = lazy(() =>
+    import("./EditPostModal").then((m) => ({ default: m.EditPostModal }))
+);
+const LazyDeletePostConfirmModal = lazy(() =>
+    import("./post/DeletePostConfirmModal").then((m) => ({ default: m.DeletePostConfirmModal }))
+);
 import { getCurrentAuthor } from "../helpers/getCurrentAuthor";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { type PostData } from "../types";
@@ -15,6 +24,8 @@ import { useFeedNavigationStore } from "../store/useFeedNavigationStore";
 import { usePostsStore } from "../store/usePostsStore";
 import { usePostVote } from "../hooks/usePostVote";
 import { usePostOperations } from "../hooks/usePostOperations";
+import { useMyCredibilityQuery } from "@/shared/api/useQueries";
+import { isDownvoteFrictionExempt } from "../helpers/voteFeedback";
 import { toast } from "@/shared/store/useToastStore";
 import {
     PostHeader,
@@ -67,6 +78,7 @@ export interface PostProps {
     isDetailView?: boolean;
     hideCommunity?: boolean;
     showPinnedBadge?: boolean;
+    deferOffscreenRendering?: boolean;
 }
 
 /* =========================================================================
@@ -80,6 +92,7 @@ const PostComponent = ({
     isDetailView = false,
     hideCommunity = false,
     showPinnedBadge = false,
+    deferOffscreenRendering = false,
 }: PostProps) => {
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
@@ -122,6 +135,10 @@ const PostComponent = ({
         || (post.gameTag ? { id: post.communityId || "", name: post.gameTag } : null);
 
     const { score, isLiked, isDownvoted, handleLike, handleDownvote } = usePostVote({ post });
+    const { data: myCredibility } = useMyCredibilityQuery({ enabled: isLoggedIn });
+    const showDownvoteFrictionWarning = Boolean(
+        isLoggedIn && myCredibility && !isDownvoteFrictionExempt(myCredibility)
+    );
 
     const {
         handleDelete,
@@ -332,7 +349,7 @@ const PostComponent = ({
             className={`
                 w-full transition-colors duration-150
                 ${(showActionMenu || showShareMenu) ? "!overflow-visible z-[100]" : "z-0"}
-                ${!isDetailView && !showActionMenu && !showShareMenu ? "[content-visibility:auto] [contain-intrinsic-size:auto_360px]" : ""}
+                ${deferOffscreenRendering && !isDetailView && !showActionMenu && !showShareMenu ? "[content-visibility:auto] [contain-intrinsic-size:auto_360px]" : ""}
                 ${isFocused && !isDetailView ? "ring-2 ring-primary/60 shadow-lg rounded-2xl" : ""}
                 ${isDetailView 
                     ? "py-4 pb-5 mb-0 relative border-none" 
@@ -342,7 +359,7 @@ const PostComponent = ({
         >
             {/* Hover Background Layer */}
             {!isDetailView && (
-                <div className="pointer-events-none absolute inset-0 z-0 rounded-2xl bg-slate-900/[0.025] opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 dark:bg-white/[0.08]" />
+                <div className="pointer-events-none absolute inset-0 z-0 rounded-2xl bg-text/[0.025] opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 dark:bg-white/[0.08]" />
             )}
 
             <div className="relative z-10 w-full flex flex-col">
@@ -351,6 +368,9 @@ const PostComponent = ({
                     authorName={authorName}
                     authorUsername={authorUsername}
                     authorAvatar={authorAvatar}
+                    authorRankLevel={authorObj?.currentRank}
+                    authorDttBalance={authorObj?.dttBalance}
+                    isShielded={Boolean(post.isShielded)}
                     postCommunity={hideCommunity ? undefined : postCommunity}
                     gameTag={post.gameTag}
                     timeAgo={post.timeAgo || ""}
@@ -509,57 +529,66 @@ const PostComponent = ({
                     linkCopied={linkCopied}
                     bookmarked={bookmarked}
                     onToggleBookmark={handleToggleBookmark}
+                    showDownvoteFrictionWarning={showDownvoteFrictionWarning && !isOwner}
                     isDetailView={isDetailView}
                     t={t}
                 />
             </div>
 
             {lightboxIndex !== null && post.images && (
-                <Lightbox
-                    images={post.images}
-                    initialIndex={lightboxIndex}
-                    onClose={() => setLightboxIndex(null)}
-                />
+                <Suspense fallback={null}>
+                    <LazyLightbox
+                        images={post.images}
+                        initialIndex={lightboxIndex}
+                        onClose={() => setLightboxIndex(null)}
+                    />
+                </Suspense>
             )}
 
             {showReportModal && (
-                <ReportModal
-                    targetType="post"
-                    targetId={post.id}
-                    author={authorName}
-                    onClose={() => setShowReportModal(false)}
-                />
+                <Suspense fallback={null}>
+                    <LazyReportModal
+                        targetType="post"
+                        targetId={post.id}
+                        author={authorName}
+                        onClose={() => setShowReportModal(false)}
+                    />
+                </Suspense>
             )}
 
             {showDeleteConfirm && (
-                <DeletePostConfirmModal
-                    title={t("post.confirmDeleteTitle")}
-                    description={t("post.confirmDeleteDesc")}
-                    cancelLabel={t("common.cancel")}
-                    confirmLabel={t("post.delete")}
-                    onCancel={() => setShowDeleteConfirm(false)}
-                    onConfirm={() => {
-                        setShowDeleteConfirm(false);
-                        void handleDelete();
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <LazyDeletePostConfirmModal
+                        title={t("post.confirmDeleteTitle")}
+                        description={t("post.confirmDeleteDesc")}
+                        cancelLabel={t("common.cancel")}
+                        confirmLabel={t("post.delete")}
+                        onCancel={() => setShowDeleteConfirm(false)}
+                        onConfirm={() => {
+                            setShowDeleteConfirm(false);
+                            void handleDelete();
+                        }}
+                    />
+                </Suspense>
             )}
 
             {showEditModal && (
-                <EditPostModal
-                    postType={post.type ?? "standard"}
-                    initialTitle={post.title}
-                    initialContent={post.content}
-                    initialLinkUrl={post.linkUrl ?? ""}
-                    initialAttachments={post}
-                    initialPrivacy={post.privacy}
-                    initialAllowComments={post.allowComments !== false}
-                    initialPinned={post.pinned ?? false}
-                    initialSpoiler={post.isSpoiler ?? false}
-                    initialNsfw={post.isNsfw ?? false}
-                    onClose={() => setShowEditModal(false)}
-                    onSave={handleSaveEdit}
-                />
+                <Suspense fallback={null}>
+                    <LazyEditPostModal
+                        postType={post.type ?? "standard"}
+                        initialTitle={post.title}
+                        initialContent={post.content}
+                        initialLinkUrl={post.linkUrl ?? ""}
+                        initialAttachments={post}
+                        initialPrivacy={post.privacy}
+                        initialAllowComments={post.allowComments !== false}
+                        initialPinned={post.pinned ?? false}
+                        initialSpoiler={post.isSpoiler ?? false}
+                        initialNsfw={post.isNsfw ?? false}
+                        onClose={() => setShowEditModal(false)}
+                        onSave={handleSaveEdit}
+                    />
+                </Suspense>
             )}
         </article>
     );

@@ -5,6 +5,17 @@ import type { CommunityDto } from "./community.types";
 import type { GameDto, GamePatchNoteDto, UnifiedGameDetailDto } from "./game.types";
 import type { PostDto } from "./post.types";
 
+function formatShortCalendarDate(raw: unknown): string | null {
+    if (raw === undefined || raw === null || raw === "") return null;
+    const parsed = new Date(raw as string | number | Date);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return parsed.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    });
+}
+
 /**
  * Adapter Mappers: Safely convert backend DTOs into frontend UI models
  * handling all optional / missing fields gracefully without runtime errors.
@@ -25,6 +36,8 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
         avatarUrl?: string;
         avatar_url?: string;
         handle?: string;
+        currentRank?: number;
+        dttBalance?: number;
     } | null;
 
     const resolvedName = userObj?.name || userObj?.displayName || userObj?.username || (typeof rawAuthor === "string" ? rawAuthor : authorName) || "Gamer";
@@ -55,6 +68,8 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
             username: resolvedUsername,
             avatar: resolvedAvatar,
             avatarUrl: resolvedAvatar,
+            ...(typeof userObj?.currentRank === "number" ? { currentRank: userObj.currentRank } : {}),
+            ...(typeof userObj?.dttBalance === "number" ? { dttBalance: userObj.dttBalance } : {}),
         },
         authorAvatar: resolvedAvatar,
         title: dto.title || "",
@@ -78,8 +93,9 @@ export function mapPostDtoToPostData(rawInput: PostDto, authorName = "Gamer", au
         allowComments: dto.locked ? false : (dto.allowComments ?? true),
         isSpoiler,
         isNsfw,
+        isShielded: Boolean(dto.isShielded ?? dto.user?.isShielded),
         currentUserVoteType: typeof dto.currentUserVoteType === "number" ? dto.currentUserVoteType : 0,
-        timeAgo: dto.createdAt ? new Date(dto.createdAt).toLocaleDateString("en-US") : translate("time.justNow"),
+        timeAgo: formatShortCalendarDate(dto.createdAt) ?? translate("time.justNow"),
         timestamp: dto.createdAt ? new Date(dto.createdAt).getTime() : Date.now(),
         createdAt: dto.createdAt,
         isBookmarked: typeof dto.isBookmarked === "boolean" ? dto.isBookmarked : undefined,
@@ -94,7 +110,7 @@ export function mapCommunityDtoToCommunityData(dto: CommunityDto) {
     const resolvedBackdrop = dto.backdrop || (raw.bannerUrl as string) || (raw.coverUrl as string) || (raw.banner as string) || (raw.headerImg as string) || (raw.header as string) || DEFAULT_BG;
     // Fallback avatar/logo to header image / backdrop if logo/avatar is not specified
     const resolvedLogo = dto.logo || (raw.avatarUrl as string) || (raw.avatar as string) || (raw.icon as string) || (raw.logoUrl as string) || (raw.headerImg as string) || (raw.header as string) || resolvedBackdrop || DEFAULT_GAME_LOGO;
-    const resolvedMembers = dto.membersCount ?? dto.members ?? 1;
+    const resolvedMembers = dto.membersCount ?? dto.members ?? 0;
 
     const resolvedGameSlug = dto.gameSlug || (raw.gameSlug as string) || (typeof dto.game === "object" ? dto.game?.slug : undefined);
     const resolvedGameName = dto.gameName || (raw.gameName as string) || (typeof dto.game === "object" ? dto.game?.name : typeof dto.game === "string" ? dto.game : undefined);
@@ -112,7 +128,7 @@ export function mapCommunityDtoToCommunityData(dto: CommunityDto) {
         description: dto.description || "",
         members: resolvedMembers,
         membersCount: resolvedMembers,
-        onlineNow: dto.onlineNow ?? 1,
+        onlineNow: dto.onlineNow ?? 0,
         tags: dto.tags || [],
         privacy: dto.privacy || (raw.privacy as string | undefined),
         rules: dto.rules ?? (raw.rules as CommunityDto["rules"]),
@@ -344,14 +360,11 @@ export function mapGamePatchNoteDtoToGamePatchNote(dto: GamePatchNoteDto | Recor
     const raw = dto as Record<string, unknown>;
     let date = translate("common.recently");
     if (raw.createdAt) {
-        const parsed = new Date(raw.createdAt as string);
-        if (!Number.isNaN(parsed.getTime())) {
-            date = parsed.toLocaleDateString();
-        } else {
-            date = String(raw.createdAt);
-        }
+        const formatted = formatShortCalendarDate(raw.createdAt);
+        date = formatted ?? String(raw.createdAt);
     } else if (raw.date) {
-        date = String(raw.date);
+        const formatted = formatShortCalendarDate(raw.date);
+        date = formatted ?? String(raw.date);
     }
 
     const rawVersion = typeof raw.version === "string" ? raw.version.trim().replace(/^v+/i, "") : "";

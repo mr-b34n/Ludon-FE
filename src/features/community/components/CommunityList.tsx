@@ -9,7 +9,8 @@ import { useCommunitiesStore } from "../store/useCommunitiesStore";
 import type { CommunityTabKey } from "../types";
 import { useTranslation } from "@/shared/hooks/useTranslate";
 import { useAuthStore } from "@/features/auth";
-import { Pagination, AppModal, EmptyState, ErrorState, Spinner } from "@/shared/components/ui";
+import { Pagination, EmptyState, ErrorState, Spinner } from "@/shared/components/ui";
+import { AppModal } from "@/shared/components/ui/AppModal";
 import { CommunityNavigator } from "./CommunityNavigator";
 import { CommunityGameTile } from "./CommunityGameTile";
 import { CommunityListRow } from "./CommunityListRow";
@@ -257,6 +258,13 @@ export const CommunityList = () => {
 
     const handlePageChange = (page: number) => {
         setCurrentPage(page);
+        if (typeof document !== "undefined") {
+            const container = document.querySelector<HTMLElement>("[data-scroll-container]");
+            if (container) {
+                container.scrollTo({ top: 0, behavior: "smooth" });
+                return;
+            }
+        }
         if (typeof window !== "undefined") {
             window.scrollTo({ top: 0, behavior: "smooth" });
         }

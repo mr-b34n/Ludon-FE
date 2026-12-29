@@ -4,6 +4,7 @@ import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { UserAvatar } from "@/shared/components/ui";
 import {
     ChartBar as faChartBar,
+    Check as faCheck,
     Clock as faClock,
     Lock as faLock,
 } from "@phosphor-icons/react";
@@ -126,18 +127,17 @@ export const PostPoll = memo(({
 
     return (
         <div className="mb-3">
-            <div className="mx-auto flex w-fit min-w-[50%] max-w-full flex-col">
-                <div className="mb-3 flex flex-col items-center text-center">
+            <div className="flex w-full flex-col">
+                <div className="mb-3 flex flex-col items-start text-left">
                     <PostTitle
                         title={title}
                         isDetailView={isDetailView}
                         isSpoiler={isSpoiler}
                         isNsfw={isNsfw}
-                        centered
                         className="mb-1.5"
                     />
 
-                    <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] font-medium text-text-muted">
+                    <div className="inline-flex flex-wrap items-center justify-start gap-x-2 gap-y-1 text-[11px] font-medium text-text-muted">
                         <span className="inline-flex items-center gap-1 tabular-nums">
                             <FontAwesomeIcon icon={faChartBar} className="text-xs text-text-faint" />
                             <span>
@@ -200,8 +200,10 @@ export const PostPoll = memo(({
                                 disabled={isReadOnly}
                                 aria-pressed={isSelected}
                                 onClick={(e) => handleOptionClick(e, option.id)}
-                                className={`relative w-full text-left rounded-full overflow-hidden transition-[background-color,color] px-4 py-2.5 text-xs sm:text-[13px] bg-surface-inner/85 dark:bg-surface-inner ${
-                                    isSelected ? "text-primary-hover dark:text-sky-300" : "text-text/90"
+                                className={`relative w-full text-left rounded-full overflow-hidden border transition-[background-color,border-color,color] px-4 py-2.5 text-xs sm:text-[13px] bg-surface-inner/85 dark:bg-surface-inner ${
+                                    isSelected
+                                        ? "border-primary/40 text-primary-hover dark:text-sky-300"
+                                        : "border-border/50 text-text/90"
                                 } ${isReadOnly ? "cursor-default" : "cursor-pointer hover:bg-surface-hover"}`}
                             >
                                 {showResults && (
@@ -212,24 +214,43 @@ export const PostPoll = memo(({
                                             isSelected
                                                 ? "bg-primary/[0.15] dark:bg-primary/20"
                                                 : isWinner
-                                                ? "bg-slate-900/[0.10] dark:bg-white/[0.12]"
-                                                : "bg-slate-900/[0.05] dark:bg-white/[0.06]"
+                                                ? "bg-text/[0.10] dark:bg-white/[0.12]"
+                                                : "bg-text/[0.05] dark:bg-white/[0.06]"
                                         }`}
                                     />
                                 )}
 
                                 <div className="relative z-10 flex items-center justify-between gap-3">
-                                    <span
-                                        className={`line-clamp-2 break-words min-w-0 ${
-                                            isSelected
-                                                ? "font-semibold text-primary-hover dark:text-sky-300"
-                                                : isWinner
-                                                ? "font-semibold text-text"
-                                                : "font-medium text-text/90"
-                                        }`}
-                                    >
-                                        {option.label}
-                                    </span>
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <span
+                                            aria-hidden="true"
+                                            className={`shrink-0 w-4 h-4 border-2 flex items-center justify-center transition-colors ${
+                                                pollState.allowMultiple ? "rounded-[4px]" : "rounded-full"
+                                            } ${
+                                                isSelected
+                                                    ? "border-primary bg-primary text-white"
+                                                    : "border-border-strong/80 bg-transparent"
+                                            }`}
+                                        >
+                                            {isSelected &&
+                                                (pollState.allowMultiple ? (
+                                                    <FontAwesomeIcon weight="bold" icon={faCheck} className="w-2.5 h-2.5" />
+                                                ) : (
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                                ))}
+                                        </span>
+                                        <span
+                                            className={`line-clamp-2 break-words min-w-0 ${
+                                                isSelected
+                                                    ? "font-semibold text-primary-hover dark:text-sky-300"
+                                                    : isWinner
+                                                    ? "font-semibold text-text"
+                                                    : "font-medium text-text/90"
+                                            }`}
+                                        >
+                                            {option.label}
+                                        </span>
+                                    </div>
 
                                     {(recentAvatars.length > 0 || showResults) && (
                                         <div className="flex items-center gap-2 shrink-0">

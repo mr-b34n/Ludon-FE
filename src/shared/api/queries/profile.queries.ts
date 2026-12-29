@@ -1,3 +1,4 @@
+import { isApiEnabled } from "../client";
 import { authApi, profilesApi, usersApi } from "../endpoints/auth.api";
 import type { AuthResendVerificationDto, ChangePasswordDto, UpdateProfileDto, UpdateUserSettingsDto } from "../types/auth.types";
 import { QUERY_KEYS } from "./queryKeys";
@@ -21,6 +22,16 @@ export function useUserProfileQuery(username: string) {
         queryKey: QUERY_KEYS.profileByUsername(clean || username),
         queryFn: () => profilesApi.getUserByUsername(username),
         enabled: Boolean(clean) && clean !== "me",
+    });
+}
+
+export function useProfilePassportQuery(targetUserId?: string, enabled = true) {
+    return useQuery({
+        queryKey: QUERY_KEYS.profilePassport(targetUserId || ""),
+        queryFn: () => profilesApi.getPassport(targetUserId!),
+        enabled: Boolean(targetUserId) && enabled && isApiEnabled(),
+        staleTime: 1000 * 60 * 5,
+        retry: false,
     });
 }
 
@@ -119,6 +130,7 @@ export function useUpdateUserSettingsMutation() {
         onSuccess: (updated) => {
             queryClient.setQueryData(QUERY_KEYS.userSettings, updated);
             void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.userSettings });
+            void queryClient.invalidateQueries({ queryKey: ["profiles", "passport"] });
         },
     });
 }

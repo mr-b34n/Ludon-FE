@@ -5,6 +5,7 @@ import {
     UserCheck,
     Chat as MessageSquare,
     At as AtSign,
+    LinkSimple,
 } from '@phosphor-icons/react';
 import { useTranslation } from '@/shared/hooks/useTranslate';
 import {
@@ -25,6 +26,7 @@ interface PrivacySettings {
     onlineStatus: boolean;
     allowMessages?: boolean;
     allowMentions?: boolean;
+    showSteamProfileLink?: boolean;
 }
 
 interface PrivacySettingsTabProps {
@@ -68,6 +70,7 @@ export function PrivacySettingsTab({
             {/* Profile Visibility Cards */}
             <div className="space-y-3.5">
                 <SectionHeader
+                    headingAs="h2"
                     title={t('settings.privacy.profileVisibility', { defaultValue: 'Quyền xem Hồ sơ cá nhân' })}
                     subtitle={t('settings.privacy.profileVisibilityDesc', { defaultValue: 'Ai có quyền truy cập trang thông tin cá nhân của bạn' })}
                 />
@@ -163,11 +166,29 @@ export function PrivacySettingsTab({
                         />
                     }
                 />
+
+                <SettingRow
+                    title={t('settings.privacy.showSteamProfileLink', { defaultValue: 'Hiển thị liên kết hồ sơ Steam công khai' })}
+                    description={t('settings.privacy.showSteamProfileLinkDesc', { defaultValue: 'Cho phép người xem hồ sơ mở trang Steam của bạn từ thẻ Gamer Passport' })}
+                    icon={<LinkSimple weight="bold" className="size-4.5" />}
+                    iconClassName="bg-primary/15 text-primary shadow-xs"
+                    className="bg-surface-inner shadow-sm"
+                    control={
+                        <Switch
+                            checked={privacy.showSteamProfileLink ?? false}
+                            onCheckedChange={(checked) =>
+                                onUpdatePrivacy({ ...privacy, showSteamProfileLink: checked })
+                            }
+                            aria-label={t('settings.privacy.showSteamProfileLink', { defaultValue: 'Hiển thị liên kết hồ sơ Steam công khai' })}
+                        />
+                    }
+                />
             </div>
 
             {/* Blocked Users Section - Seamlessly integrated at the footer of Privacy */}
             <div className="p-5 sm:p-6 rounded-2xl bg-surface-inner space-y-4 shadow-sm">
                 <SectionHeader
+                    headingAs="h2"
                     icon={<UserX className="size-4 text-primary" />}
                     title={t('settings.blocked.title', { defaultValue: 'Danh sách người dùng đã chặn' })}
                     action={

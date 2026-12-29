@@ -40,6 +40,23 @@ describe("parseInlineMarkdown autolinks", () => {
         expect(mdHtml).toContain(">clip</a>");
     });
 
+    it("does not nest anchor tags for hashtags, mentions, or URLs inside markdown links", () => {
+        const tagHtml = render("[#Minecraft](https://wikis.world/tags/Minecraft)");
+        expect((tagHtml.match(/<a /g) ?? []).length).toBe(1);
+        expect(tagHtml).toContain('href="https://wikis.world/tags/Minecraft"');
+        expect(tagHtml).toContain(">#Minecraft</a>");
+
+        const richHtml = render("[**#Minecraft** by @steve](https://wikis.world/tags/Minecraft)");
+        expect((richHtml.match(/<a /g) ?? []).length).toBe(1);
+        expect(richHtml).toContain("<strong");
+        expect(richHtml).toContain(">#Minecraft</strong> by @steve</a>");
+
+        const bareUrlHtml = render("[see https://example.org](https://example.com)");
+        expect((bareUrlHtml.match(/<a /g) ?? []).length).toBe(1);
+        expect(bareUrlHtml).toContain('href="https://example.com"');
+        expect(bareUrlHtml).toContain(">see https://example.org</a>");
+    });
+
     it("ignores incomplete or unsafe URLs", () => {
         expect(render("Broken https:// or http://")).not.toContain("<a ");
         expect(render("Bad javascript:alert(1)")).not.toContain("<a ");

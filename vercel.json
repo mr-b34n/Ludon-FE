@@ -1,11 +1,83 @@
 {
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.ludon.games"
+        }
+      ],
+      "destination": "/api/robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/post/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/post/:id"
+    },
+    {
+      "source": "/game/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/game/:slug"
+    },
+    {
+      "source": "/community/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/community/:id"
+    },
+    {
+      "source": "/profile/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|facebookexternalhit|Facebot|Twitterbot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Googlebot|bingbot|Embedly|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og?path=/profile/:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.ludon.games"
+        }
+      ],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
     {
       "source": "/(settings|messages|admin|auth|reset-password|verify-email|squad)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]

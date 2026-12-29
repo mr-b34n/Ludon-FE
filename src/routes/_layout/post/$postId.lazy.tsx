@@ -2,7 +2,8 @@ import { createLazyFileRoute, useCanGoBack, useNavigate, useRouter, Link } from 
 import { AppIcon as FontAwesomeIcon } from "@/shared/components/ui/Icon";
 import { ArrowLeft as faArrowLeft, WarningCircle } from "@phosphor-icons/react";
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
-import { CommentSection, Post, PostSkeleton, usePostsStore, useFeedNavigationStore } from '@/features/post';
+import { Post, PostSkeleton, usePostsStore, useFeedNavigationStore } from '@/features/post';
+import { CommentSection } from '@/features/post/components/CommentSection';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { usePostDetailQuery } from '@/shared/api/useQueries';
 import { mapPostDtoToPostData } from '@/shared/api';

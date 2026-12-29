@@ -52,6 +52,7 @@ export function useSteamCallbackFeedback({
             toast.success(message);
             void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.steamStatus });
             void queryClient.invalidateQueries({ queryKey: ["users", "steam-library"] });
+            void queryClient.invalidateQueries({ queryKey: ["profiles", "passport"] });
             onLinkedRef.current?.(parsed.steamId);
         } else {
             toast.error(message);

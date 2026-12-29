@@ -128,7 +128,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
     if (!isJoined) {
         if (!hasLockedAccess) return null;
         return (
-            <div className="flex items-center gap-2 rounded-xl bg-white/60 dark:bg-white/8 px-3 py-2 text-xs text-slate-700 dark:text-white/70">
+            <div className="flex items-center gap-2 rounded-xl bg-surface/65 dark:bg-white/8 px-3 py-2 text-xs text-text-muted">
                 <LockKey className="size-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
                 <span>{t("squad.row.lockedAccessHint")}</span>
             </div>
@@ -159,7 +159,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
                             placeholder={t("squad.createModal.discordPlaceholder")}
                             aria-label={t("squad.createModal.discordAria")}
                             className={cn(
-                                "w-full h-8 rounded-lg bg-slate-100 dark:bg-black/35 pl-8 pr-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/40 focus:outline-none focus:ring-1 disabled:opacity-50",
+                                "w-full h-8 rounded-lg bg-surface-inner dark:bg-black/35 pl-8 pr-3 text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-1 disabled:opacity-50",
                                 isDiscordValid
                                     ? "focus:ring-primary"
                                     : "ring-1 ring-rose-500 dark:ring-rose-400 focus:ring-rose-500 dark:focus:ring-rose-400"
@@ -174,7 +174,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
                 </div>
 
                 <div className="relative">
-                    <Hash weight="bold" className="size-3.5 text-slate-400 dark:text-white/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Hash weight="bold" className="size-3.5 text-text-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                         type="text"
                         maxLength={64}
@@ -186,7 +186,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
                         }}
                         placeholder={t("squad.createModal.roomCodePlaceholder")}
                         aria-label={t("squad.createModal.roomCodeAria")}
-                        className="w-full h-8 rounded-lg bg-slate-100 dark:bg-black/35 pl-8 pr-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                        className="w-full h-8 rounded-lg bg-surface-inner dark:bg-black/35 pl-8 pr-3 text-xs text-text placeholder:text-text-faint focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
                     />
                 </div>
 
@@ -198,7 +198,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
                             setEditError(null);
                             setIsEditing(false);
                         }}
-                        className="h-7 px-3 rounded-full bg-slate-200/80 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/16 disabled:opacity-50 text-xs font-semibold dark:text-white/80 cursor-pointer"
+                        className="h-7 px-3 rounded-full bg-surface-inner hover:bg-surface-hover text-text/80 disabled:opacity-50 text-xs font-semibold cursor-pointer"
                     >
                         {t("squad.row.cancel")}
                     </button>
@@ -234,7 +234,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
                         <button
                             type="button"
                             onClick={() => copyText("discord", squad.discordUrl!)}
-                            className="h-7 px-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/16 dark:text-white/85 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="h-7 px-2.5 rounded-full bg-surface-inner hover:bg-surface-hover text-text/85 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         >
                             {copiedField === "discord" ? (
                                 <>
@@ -253,7 +253,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
 
                 {squad.roomCode && (
                     <div className="inline-flex items-center gap-2 text-xs">
-                        <span className="text-slate-500 dark:text-white/55 font-medium">
+                        <span className="text-text-muted font-medium">
                             {t("squad.row.roomCodeLabel")}:
                         </span>
                         <code className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/70 text-emerald-800 dark:bg-black/35 dark:border-transparent dark:text-emerald-300 font-mono font-bold tracking-wide">
@@ -262,7 +262,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
                         <button
                             type="button"
                             onClick={() => copyText("code", squad.roomCode!)}
-                            className="h-7 px-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/16 dark:text-white/85 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="h-7 px-2.5 rounded-full bg-surface-inner hover:bg-surface-hover text-text/85 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         >
                             {copiedField === "code" ? (
                                 <>
@@ -284,7 +284,7 @@ const SquadAccessPanelComponent: React.FC<SquadAccessPanelProps> = ({
                 <button
                     type="button"
                     onClick={handleOpenEdit}
-                    className="h-7 px-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-white/10 dark:hover:bg-white/16 dark:text-white/80 dark:hover:text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ml-auto"
+                    className="h-7 px-2.5 rounded-full bg-surface-inner hover:bg-surface-hover text-text/80 hover:text-text text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ml-auto"
                 >
                     <PencilSimple className="size-3" />
                     <span>{t("squad.row.editAccess")}</span>

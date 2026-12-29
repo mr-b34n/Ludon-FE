@@ -11,9 +11,9 @@ import {
     ErrorState,
     Badge,
     DropdownMenu,
-    ConfirmDialog,
     type DropdownMenuItem,
 } from "@/shared/components/ui";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { UserCheck as faUserCheck, SpeakerSlash as faVolumeXmark, SpeakerHigh as faVolumeHigh, Prohibit as faBan, LockOpen as faUnlock, Crown as faCrown, Shield as faShieldHalved, User as faUser, Warning as faTriangleExclamation, CheckCircle as faCircleCheck, X as faXmark } from "@phosphor-icons/react";
 import {
     useCommunityMembersQuery,
