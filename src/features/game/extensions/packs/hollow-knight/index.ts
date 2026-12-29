@@ -43,7 +43,15 @@ const hollowKnightExtension = defineGameExtension({
     },
     typography: {
         titleFontPreset: "fantasy",
-        titleClassName: "tracking-[0.06em] font-semibold",
+        titleClassName: "tracking-[0.06em] font-bold",
+        loadCustomFont: async () => {
+            await Promise.all([
+                import("@fontsource/merriweather/latin-400.css"),
+                import("@fontsource/merriweather/latin-700.css"),
+                import("@fontsource/merriweather/vietnamese-400.css"),
+                import("@fontsource/merriweather/vietnamese-700.css"),
+            ]);
+        },
     },
     layout: {
         hideOverviewGallery: true,

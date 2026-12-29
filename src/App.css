@@ -372,6 +372,9 @@
     .skeleton-fb {
         animation: none !important;
     }
+    .animate-admin-drawer {
+        animation-name: fade-in;
+    }
 }
 
 @keyframes slide-up {
@@ -479,6 +482,8 @@
 /* Light Mode (default when .dark is NOT present) */
 :root {
     --app-bg: #F4F6F8;
+    --admin-sidebar-bg: #FAFBFD;
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --app-surface: #FFFFFF;
     --app-surface-hover: #E9EEF4;
     --app-surface-inner: #F1F4F8;
@@ -541,6 +546,7 @@
 /* Dark Mode (when html has class .dark) */
 .dark {
     --app-bg: #090B0E;
+    --admin-sidebar-bg: #0C0F14;
     --app-surface: #111419;
     --app-surface-hover: #1C212A;
     --app-surface-inner: #171B22;
@@ -615,15 +621,49 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-.dark .bg-surface,
-.dark .bg-surface\/95,
-.dark .bg-surface\/90,
-.dark .bg-surface\/80 {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+@layer components {
+    .dark .bg-surface:not(.dark\:bg-transparent),
+    .dark .bg-surface\/95:not(.dark\:bg-transparent),
+    .dark .bg-surface\/90:not(.dark\:bg-transparent),
+    .dark .bg-surface\/80:not(.dark\:bg-transparent) {
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+    }
+
+    :root:not(.dark) .bg-surface {
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Admin Console: declare elevation strictly once via 1px hairline borders + surface contrast (no blurry drop shadows) */
+    :root:not(.dark) .admin-console .bg-surface,
+    .dark .admin-console .bg-surface,
+    .dark .admin-console .bg-surface\/95,
+    .dark .admin-console .bg-surface\/90,
+    .dark .admin-console .bg-surface\/80 {
+        box-shadow: none;
+    }
 }
 
-:root:not(.dark) .bg-surface {
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+:root:has(.admin-console) {
+    scrollbar-gutter: stable;
+}
+
+.admin-sidebar {
+    background-color: var(--admin-sidebar-bg);
+}
+
+@keyframes admin-drawer-in {
+    from {
+        opacity: 0;
+        transform: translateX(-16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.animate-admin-drawer {
+    animation: admin-drawer-in 220ms var(--ease-drawer) both;
 }
 
 /* Ludon Signature XP & Action Gradient */

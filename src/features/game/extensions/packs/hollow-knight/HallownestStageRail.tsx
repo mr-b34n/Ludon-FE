@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "@/shared/hooks/useTranslate";
 
 interface ScrollLock {
     targetId: string;
@@ -6,19 +7,29 @@ interface ScrollLock {
     maxTimer: number | null;
 }
 
+const STAGE_LABEL_KEYS = {
+    sanctuary: "game.hollowKnight.stageSanctuary",
+    about: "game.hollowKnight.stageAbout",
+    gallery: "game.hollowKnight.stageGallery",
+    specs: "game.hollowKnight.stageSpecs",
+    related: "game.hollowKnight.stageRelated",
+} as const;
+
+type StageLabelKey = (typeof STAGE_LABEL_KEYS)[keyof typeof STAGE_LABEL_KEYS];
+
 interface StageDef {
     id: string;
-    label: string;
+    labelKey: StageLabelKey;
     charmId: "void-heart" | "wayward-compass" | "soul-catcher" | "kingsoul" | "mark-of-pride";
     charmName: string;
 }
 
 const STAGES: readonly StageDef[] = [
-    { id: "game-stage-hero", label: "Sanctuary", charmId: "void-heart", charmName: "Void Heart" },
-    { id: "game-about-details", label: "About", charmId: "wayward-compass", charmName: "Wayward Compass" },
-    { id: "game-stage-gallery", label: "Gallery", charmId: "soul-catcher", charmName: "Soul Catcher" },
-    { id: "game-stage-requirements", label: "System Specs", charmId: "kingsoul", charmName: "Kingsoul" },
-    { id: "game-stage-related", label: "Related Games", charmId: "mark-of-pride", charmName: "Mark of Pride" },
+    { id: "game-stage-hero", labelKey: STAGE_LABEL_KEYS.sanctuary, charmId: "void-heart", charmName: "Void Heart" },
+    { id: "game-about-details", labelKey: STAGE_LABEL_KEYS.about, charmId: "wayward-compass", charmName: "Wayward Compass" },
+    { id: "game-stage-gallery", labelKey: STAGE_LABEL_KEYS.gallery, charmId: "soul-catcher", charmName: "Soul Catcher" },
+    { id: "game-stage-requirements", labelKey: STAGE_LABEL_KEYS.specs, charmId: "kingsoul", charmName: "Kingsoul" },
+    { id: "game-stage-related", labelKey: STAGE_LABEL_KEYS.related, charmId: "mark-of-pride", charmName: "Mark of Pride" },
 ];
 
 const INITIAL_SSR_STAGE_IDS: readonly string[] = [
@@ -104,6 +115,7 @@ const findScrollContainer = (): HTMLElement | null => {
 };
 
 export const HallownestStageRail = () => {
+    const { t } = useTranslation();
     const [visibleIds, setVisibleIds] = useState<string[]>(() => [...INITIAL_SSR_STAGE_IDS]);
     const [activeStageId, setActiveStageId] = useState<string>("game-stage-hero");
     const scrollLockRef = useRef<ScrollLock | null>(null);
@@ -276,8 +288,8 @@ export const HallownestStageRail = () => {
         <nav
             data-game-slot="hollow-knight-stage-rail"
             data-hk-stage-rail="true"
-            aria-label="Hollow Knight page stages"
-            className="fixed right-3 2xl:right-6 top-1/2 -translate-y-1/2 z-30 hidden xl:flex flex-col items-center"
+            aria-label={t("game.hollowKnight.stageRailAria")}
+            className="fixed right-6 top-1/2 -translate-y-1/2 z-30 hidden 2xl:flex flex-col items-center"
         >
             <div className="relative px-1 py-2.5 flex flex-col items-center gap-2.5">
                 {/* Vertical pale-silk spine */}
@@ -294,13 +306,14 @@ export const HallownestStageRail = () => {
 
                 {visibleStages.map((stage) => {
                     const isActive = activeStageId === stage.id;
+                    const stageLabel = t(stage.labelKey);
                     return (
                         <button
                             key={stage.id}
                             type="button"
                             data-hk-stage-btn={stage.id}
                             aria-current={isActive ? "location" : undefined}
-                            aria-label={`${stage.label} — ${stage.charmName}`}
+                            aria-label={`${stageLabel} — ${stage.charmName}`}
                             onClick={() => handleStageClick(stage.id)}
                             className={`relative group w-8 h-8 rounded-md bg-transparent flex items-center justify-center transition-[opacity,transform,color,background-color] duration-200 cursor-pointer hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
                                 isActive
@@ -317,31 +330,17 @@ export const HallownestStageRail = () => {
                                 />
                             )}
 
-                            {isActive ? (
-                                <span
-                                    aria-hidden="true"
-                                    className="hk-stage-tooltip pointer-events-none absolute right-full mr-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-sm backdrop-blur-md whitespace-nowrap flex flex-col items-end gap-0.5 transition-[opacity,transform,color,background-color] duration-200"
-                                >
-                                    <span className="hk-font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-text leading-none">
-                                        {stage.label}
-                                    </span>
-                                    <span className="text-[10px] font-normal text-text-muted leading-none hidden group-hover:block group-focus-visible:block">
-                                        {stage.charmName}
-                                    </span>
+                            <span
+                                aria-hidden="true"
+                                className="hk-stage-tooltip pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-sm backdrop-blur-md whitespace-nowrap flex flex-col items-end gap-0.5 opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform,color,background-color] duration-200"
+                            >
+                                <span className="hk-font-display text-[10px] font-bold uppercase tracking-[0.16em] text-text leading-none">
+                                    {stageLabel}
                                 </span>
-                            ) : (
-                                <span
-                                    aria-hidden="true"
-                                    className="hk-stage-tooltip pointer-events-none absolute right-full mr-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-sm backdrop-blur-md whitespace-nowrap flex flex-col items-end gap-0.5 opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform,color,background-color] duration-200"
-                                >
-                                    <span className="hk-font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-text leading-none">
-                                        {stage.label}
-                                    </span>
-                                    <span className="text-[10px] font-normal text-text-muted leading-none">
-                                        {stage.charmName}
-                                    </span>
+                                <span className="text-[10px] font-normal text-text-muted leading-none">
+                                    {stage.charmName}
                                 </span>
-                            )}
+                            </span>
                         </button>
                     );
                 })}

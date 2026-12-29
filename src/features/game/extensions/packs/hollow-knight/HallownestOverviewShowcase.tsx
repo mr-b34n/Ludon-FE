@@ -100,7 +100,7 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
                     <h2
                         data-game-section-heading="true"
-                        className="hk-font-display text-lg sm:text-xl font-semibold tracking-[0.04em] text-text truncate"
+                        className="hk-font-display text-lg sm:text-xl font-bold tracking-[0.04em] text-text truncate"
                     >
                         {t("game.screenshotsGameplayTitle")}
                     </h2>
@@ -108,7 +108,7 @@ export const HallownestOverviewShowcase = ({ game }: GameExtensionSlotProps) => 
                         className="hidden sm:inline text-[11px] uppercase tracking-[0.2em] select-none"
                         style={{ color: "var(--hk-gold)" }}
                     >
-                        Memory Fragments
+                        {t("game.hollowKnight.gallerySubtitle")}
                     </span>
                 </div>
             </div>

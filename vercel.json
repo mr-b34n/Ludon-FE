@@ -1,6 +1,16 @@
 {
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.ludon.games"
+        }
+      ],
+      "destination": "/api/robots"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
@@ -54,6 +64,20 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.ludon.games"
+        }
+      ],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
     {
       "source": "/(settings|messages|admin|auth|reset-password|verify-email|squad)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]

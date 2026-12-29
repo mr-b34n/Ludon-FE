@@ -1,5 +1,5 @@
 // src/routes/_layout.tsx
-import { createFileRoute, Outlet, useLocation } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect, useLocation } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Header } from '@/shared/components/header/Header'
 import { LeftBar } from '@/shared/components/sidebars/LeftBar'
@@ -20,7 +20,13 @@ import { useCommunitiesQuery, useUserSettingsQuery } from '@/shared/api/useQueri
 import { useCreatePostModalStore } from '@/features/feed/store/useCreatePostModalStore';
 import { useShortcutsStore } from '@/shared/store/useShortcutsStore';
 import { BackendWakeBanner } from '@/shared/components/ui/BackendWakeBanner';
+import { Spinner } from '@/shared/components/ui';
 import { FEATURE_FLAGS } from '@/shared/config/featureFlags';
+import { isAdminSubdomain } from '@/shared/config/adminHost';
+
+const LazyAdminDashboardPage = lazy(() =>
+    import('@/features/admin/components/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
 
 const LazyCreatePostModal = lazy(() =>
     import('@/features/feed/components/create-post/CreatePostModal').then((m) => ({ default: m.CreatePostModal }))
@@ -49,8 +55,30 @@ function saveScrollPosition(key: string, top: number) {
 }
 
 export const Route = createFileRoute('/_layout')({
-    component: MainLayout,
+    beforeLoad: ({ location }) => {
+        if (isAdminSubdomain() && location.pathname !== '/') {
+            throw redirect({ to: '/', replace: true })
+        }
+    },
+    component: LayoutRouteComponent,
 })
+
+function LayoutRouteComponent() {
+    if (isAdminSubdomain()) {
+        return (
+            <Suspense
+                fallback={
+                    <div className="min-h-screen bg-bg flex items-center justify-center p-8">
+                        <Spinner size="md" className="text-primary" />
+                    </div>
+                }
+            >
+                <LazyAdminDashboardPage />
+            </Suspense>
+        )
+    }
+    return <MainLayout />
+}
 
 function MainLayout() {
     const { t } = useTranslation()
@@ -114,7 +142,6 @@ function MainLayout() {
         pathname.startsWith('/settings') || 
         isFullBleed ||
         isGameDetail ||
-        pathname.startsWith('/admin') ||
         pathname.startsWith('/profile') || 
         (pathname.startsWith('/community') && pathname !== '/community')
 

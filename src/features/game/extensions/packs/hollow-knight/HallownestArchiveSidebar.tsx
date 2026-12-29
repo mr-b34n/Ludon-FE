@@ -123,6 +123,13 @@ export const groupGameFeatures = (categories: readonly GameCategoryItem[]): Feat
     return ordered.filter((g) => g.items.length > 0);
 };
 
+const FEATURE_GROUP_LABEL_KEYS = {
+    play: "game.hollowKnight.featureGroupPlay",
+    platform: "game.hollowKnight.featureGroupPlatform",
+    remote: "game.hollowKnight.featureGroupRemote",
+    other: "game.hollowKnight.featureGroupOther",
+} as const satisfies Record<FeatureGroupId, string>;
+
 export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
     const { t } = useTranslation();
 
@@ -134,11 +141,11 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
     const showGroupLabels = featureGroups.length > 1;
 
     return (
-        <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-7 text-sm">
+        <aside className="w-full lg:w-80 shrink-0 lg:sticky lg:top-20 lg:self-start flex flex-col gap-7 text-sm">
             {/* 1. GAME DETAILS — Hallownest Archive */}
             <section data-game-sidebar-card="details" className="flex flex-col">
                 <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-border/40">
-                    <h3 className="hk-font-display text-[11px] font-semibold uppercase tracking-[0.2em] text-text">
+                    <h3 className="hk-font-display text-[11px] font-bold uppercase tracking-[0.2em] text-text">
                         {t("game.gameDetailsTitle")}
                     </h3>
                     <span
@@ -146,7 +153,7 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
                         className="text-[11px] uppercase tracking-[0.18em] select-none"
                         style={{ color: "var(--hk-gold)" }}
                     >
-                        Archive
+                        {t("game.hollowKnight.archiveLabel")}
                     </span>
                 </div>
 
@@ -259,7 +266,7 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
             {featureGroups.length > 0 && (
                 <section data-game-sidebar-card="features" className="flex flex-col gap-3.5">
                     <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-border/40">
-                        <h3 className="hk-font-display text-[11px] font-semibold uppercase tracking-[0.2em] text-text">
+                        <h3 className="hk-font-display text-[11px] font-bold uppercase tracking-[0.2em] text-text">
                             {t("game.featuresShort")}
                         </h3>
                         <span
@@ -276,7 +283,7 @@ export const HallownestArchiveSidebar = ({ game }: GameExtensionSlotProps) => {
                             <div key={group.id} data-hk-feature-group={group.id} className="flex flex-col gap-1">
                                 {showGroupLabels && (
                                     <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-text-muted mb-1">
-                                        {group.label}
+                                        {t(FEATURE_GROUP_LABEL_KEYS[group.id])}
                                     </h4>
                                 )}
                                 <ul className="flex flex-col gap-0.5">

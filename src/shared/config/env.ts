@@ -14,6 +14,9 @@ export interface AppEnv {
     VITE_SENTRY_RELEASE?: string;
     VITE_SENTRY_TRACES_SAMPLE_RATE: number;
     VITE_ENABLE_VERCEL_OBSERVABILITY: boolean;
+    VITE_ADMIN_HOSTS?: string;
+    VITE_ADMIN_APP_URL?: string;
+    VITE_MAIN_APP_URL?: string;
 }
 
 function parseBool(val: unknown, fallback: boolean): boolean {
@@ -64,4 +67,7 @@ export const env: AppEnv = {
     VITE_SENTRY_RELEASE: parseOptionalString(import.meta.env.VITE_SENTRY_RELEASE),
     VITE_SENTRY_TRACES_SAMPLE_RATE: parseSampleRate(import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE, 0.1),
     VITE_ENABLE_VERCEL_OBSERVABILITY: parseBool(import.meta.env.VITE_ENABLE_VERCEL_OBSERVABILITY, isProd),
+    VITE_ADMIN_HOSTS: parseOptionalString(import.meta.env.VITE_ADMIN_HOSTS),
+    VITE_ADMIN_APP_URL: parseOptionalUrl(import.meta.env.VITE_ADMIN_APP_URL),
+    VITE_MAIN_APP_URL: parseOptionalUrl(import.meta.env.VITE_MAIN_APP_URL),
 };

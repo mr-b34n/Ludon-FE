@@ -72,12 +72,37 @@ export const HallownestHeroLayout = ({
     const scoreMeta = typeof game.metacriticScore === "number"
         ? (() => {
             const meta = getMetascoreDisplayMeta(game.metacriticScore);
-            return { textColor: meta.textColor, label: t(meta.labelKey) };
+            return {
+                tier: game.metacriticScore >= 75 ? "high" : game.metacriticScore >= 50 ? "mid" : "low",
+                label: t(meta.labelKey),
+            };
         })()
         : null;
 
     const titleTypography = resolveExtensionTitleTypography(extension);
     const hasAmbientGlow = Boolean(extension.themes[theme]?.heroAmbientGlow);
+
+    const followBellButton = (
+        <button
+            type="button"
+            data-hk-follow-btn="true"
+            aria-pressed={isFollowing}
+            aria-label={isFollowing ? t("game.notificationsOn") : t("game.receiveNotifications")}
+            title={isFollowing ? t("game.notificationsOnHint") : t("game.receiveNotificationsHint")}
+            onClick={onToggleFollow}
+            className={`hk-hub-btn px-2.5 py-2 rounded-sm text-xs inline-flex items-center justify-center transition-colors duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 shrink-0 ${
+                isFollowing
+                    ? "text-primary hover:text-primary-hover"
+                    : "text-text-muted hover:text-text"
+            }`}
+        >
+            <FontAwesomeIcon
+                icon={isFollowing ? faBellRinging : faBell}
+                weight="fill"
+                className="text-sm"
+            />
+        </button>
+    );
 
     return (
         <>
@@ -97,16 +122,22 @@ export const HallownestHeroLayout = ({
                             height={720}
                             decoding="async"
                             onError={() => setFailedHeroUrl(heroArtwork)}
-                            className="w-full h-full object-cover object-center opacity-50 sm:opacity-60 scale-[1.02]"
+                            className="w-full h-full object-cover object-center opacity-65 sm:opacity-75 scale-[1.02]"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/65 to-background/35" />
+                        <div
+                            className={`absolute inset-0 bg-gradient-to-t ${
+                                theme === "light"
+                                    ? "from-background via-background/55 to-background/25"
+                                    : "from-background via-background/45 to-background/20"
+                            }`}
+                        />
                         <div
                             className="absolute inset-0"
                             style={{
                                 background:
                                     theme === "light"
-                                        ? "radial-gradient(ellipse 74% 72% at 50% 42%, rgba(242,244,248,0.88) 0%, rgba(242,244,248,0.72) 52%, rgba(242,244,248,0.95) 90%, var(--color-background) 100%)"
-                                        : "radial-gradient(ellipse 70% 68% at 50% 40%, rgba(11,18,32,0.44) 0%, rgba(11,18,32,0.34) 52%, rgba(11,18,32,0.82) 92%, var(--color-background) 100%)",
+                                        ? "radial-gradient(ellipse 74% 72% at 50% 42%, rgba(242,244,248,0.82) 0%, rgba(242,244,248,0.58) 52%, rgba(242,244,248,0.88) 90%, var(--color-background) 100%)"
+                                        : "radial-gradient(ellipse 70% 68% at 50% 40%, rgba(11,18,32,0.34) 0%, rgba(11,18,32,0.18) 52%, rgba(11,18,32,0.78) 92%, var(--color-background) 100%)",
                             }}
                         />
                     </div>
@@ -127,35 +158,13 @@ export const HallownestHeroLayout = ({
                 </div>
 
                 {/* 3. Foreground Cinematic Hero Stage */}
-                <div className="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-8 sm:pb-10 flex flex-col">
-                    {/* Top Utility Row: Bare Follow Notifications Bell */}
-                    <div className="flex items-center justify-end">
-                        <button
-                            type="button"
-                            aria-pressed={isFollowing}
-                            aria-label={isFollowing ? t("game.notificationsOn") : t("game.receiveNotifications")}
-                            title={isFollowing ? t("game.notificationsOnHint") : t("game.receiveNotificationsHint")}
-                            onClick={onToggleFollow}
-                            className={`p-1.5 rounded-lg inline-flex items-center justify-center transition-colors duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 shrink-0 ${
-                                isFollowing
-                                    ? "text-primary hover:text-primary-hover"
-                                    : "text-text-muted hover:text-text"
-                            }`}
-                        >
-                            <FontAwesomeIcon
-                                icon={isFollowing ? faBellRinging : faBell}
-                                weight="fill"
-                                className="text-lg"
-                            />
-                        </button>
-                    </div>
-
+                <div className="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-8 sm:pb-10 flex flex-col">
                     {/* Centered Title Stage — Enter Hallownest */}
-                    <div className="mt-8 sm:mt-14 mb-4 sm:mb-6 flex flex-col items-center text-center max-w-2xl mx-auto gap-3.5">
+                    <div className="mt-2 sm:mt-4 mb-2 flex flex-col items-center text-center max-w-2xl mx-auto gap-3.5">
                         <h1
                             style={titleTypography.style}
                             className={[
-                                "text-4xl sm:text-5xl md:text-[62px] font-semibold text-text leading-[1.06] tracking-[0.06em] break-words",
+                                "text-4xl sm:text-5xl md:text-[62px] font-bold text-text leading-[1.06] tracking-[0.06em] break-words",
                                 titleTypography.className,
                             ].filter(Boolean).join(" ")}
                         >
@@ -213,10 +222,10 @@ export const HallownestHeroLayout = ({
                     </div>
 
                     {/* Restrained Horizontal Hairline Meta Strip (Evaluation · Community) */}
-                    {(hasEvaluation || community) && (
+                    {hasEvaluation || community ? (
                         <div
                             data-hk-hero-meta="true"
-                            className="mt-8 sm:mt-12 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 border-y border-border/35 bg-surface-inner/45 backdrop-blur-sm flex flex-col md:flex-row md:items-center gap-5 md:gap-8"
+                            className="mt-16 sm:mt-20 w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 border-y border-border/35 bg-surface-inner/45 backdrop-blur-sm flex flex-col md:flex-row md:items-center gap-5 md:gap-8"
                         >
                             {/* Evaluation Half */}
                             {hasEvaluation && (
@@ -224,7 +233,10 @@ export const HallownestHeroLayout = ({
                                     {typeof game.metacriticScore === "number" && scoreMeta ? (
                                         <div className="flex items-center gap-3 min-w-0">
                                             <div className="flex items-baseline gap-1 shrink-0 tabular-nums">
-                                                <span className={`text-3xl font-semibold tracking-tight leading-none ${scoreMeta.textColor}`}>
+                                                <span
+                                                    data-hk-metascore={scoreMeta.tier}
+                                                    className="text-3xl font-semibold tracking-tight leading-none"
+                                                >
                                                     {game.metacriticScore}
                                                 </span>
                                                 <span className="text-xs font-medium text-text-muted">
@@ -253,6 +265,12 @@ export const HallownestHeroLayout = ({
                                                     count: game.recommendationsCount.toLocaleString(),
                                                 })}
                                             </span>
+                                        </div>
+                                    )}
+
+                                    {!community && (
+                                        <div className="sm:self-center shrink-0">
+                                            {followBellButton}
                                         </div>
                                     )}
                                 </div>
@@ -308,7 +326,7 @@ export const HallownestHeroLayout = ({
                                                 type="button"
                                                 data-hk-open-hub-btn="true"
                                                 onClick={handleOpenHub}
-                                                className="hk-hub-btn w-full sm:w-auto py-2 px-3.5 rounded-sm text-xs font-medium tracking-[0.06em] text-text hover:text-primary transition-colors duration-200 cursor-pointer inline-flex items-center justify-center gap-2 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                                                className="hk-hub-btn flex-1 sm:flex-initial py-2 px-3.5 rounded-sm text-xs font-medium tracking-[0.06em] text-text hover:text-primary transition-colors duration-200 cursor-pointer inline-flex items-center justify-center gap-2 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                                             >
                                                 <span>{t("game.openHub")}</span>
                                                 <FontAwesomeIcon icon={faExternalLinkAlt} className="text-[11px] opacity-75" />
@@ -336,9 +354,14 @@ export const HallownestHeroLayout = ({
                                                 </button>
                                             </>
                                         )}
+                                        {followBellButton}
                                     </div>
                                 </div>
                             )}
+                        </div>
+                    ) : (
+                        <div className="mt-8 flex items-center justify-center">
+                            {followBellButton}
                         </div>
                     )}
                 </div>

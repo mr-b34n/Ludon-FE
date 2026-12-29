@@ -21,6 +21,7 @@ import { useReportsQuery, useGamesQuery, useMyLibraryGamesQuery, useMySteamStatu
 import { extractReportList, isApiEnabled } from "@/shared/api";
 import { mapGameDtoToGameData } from "@/shared/api/types";
 import { cn } from "@/shared/utils/cn";
+import { getAdminAppUrl, isMainProductionHost } from "@/shared/config/adminHost";
 import { type LegalDocType } from "@/shared/constants/legal";
 
 const LazyLegalModal = lazy(() =>
@@ -33,7 +34,10 @@ export const LeftBar = () => {
     const { t } = useTranslation();
 
     const isLoggedIn = useAuthStore((state) => Boolean(state.user));
-    const isAdmin = useAuthStore((state) => state.user?.role === "admin");
+    const userRole = useAuthStore((state) => state.user?.role?.toLowerCase());
+    const isAdmin = userRole === "admin";
+    const isModerator = userRole === "moderator";
+    const canAccessStaffModeration = isAdmin || isModerator;
     const [legalModalOpen, setLegalModalOpen] = useState(false);
     const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType>("terms");
 
@@ -52,19 +56,22 @@ export const LeftBar = () => {
         return Array.isArray(quickAccessSlugs) ? quickAccessSlugs : [];
     }, [isLoggedIn, quickAccessSlugs]);
 
-    // Fetch live games from API only if the user actually has shortcuts to resolve
-    const { data: rawGamesData } = useGamesQuery(
-        userGameSlugs.length > 0 ? { limit: 50 } : undefined,
-        { enabled: userGameSlugs.length > 0 && isApiEnabled() }
-    );
-
-    const { data: myLibraryGames = [] } = useMyLibraryGamesQuery({
-        enabled: isLoggedIn && userGameSlugs.length > 0,
-    });
-
+    // Fetch Steam link status first so pinned shortcuts only resolve when Steam is linked
     const { data: steamStatus } = useMySteamStatusQuery({
         enabled: isLoggedIn && userGameSlugs.length > 0,
         includeGames: true,
+    });
+
+    const isSteamLinked = Boolean(steamStatus?.linked);
+
+    // Fetch live games from API only if the user has shortcuts to resolve and Steam is linked
+    const { data: rawGamesData } = useGamesQuery(
+        userGameSlugs.length > 0 ? { limit: 50 } : undefined,
+        { enabled: userGameSlugs.length > 0 && isSteamLinked && isApiEnabled() }
+    );
+
+    const { data: myLibraryGames = [] } = useMyLibraryGamesQuery({
+        enabled: isLoggedIn && userGameSlugs.length > 0 && isSteamLinked,
     });
 
     const serverGames = useMemo<GameData[]>(() => {
@@ -74,13 +81,14 @@ export const LeftBar = () => {
         return items.map((item) => mapGameDtoToGameData(item));
     }, [rawGamesData, userGameSlugs]);
 
-    // Favorite / Pinned games list - resolved across catalog, user's Steam library, personal library, and slug fallback
+    // Favorite / Pinned games list - only shown when Steam is linked
     const displayedGames = useMemo<GameData[]>(() => {
+        if (!steamStatus?.linked) return [];
         return resolveLeftBarShortcutGames(
             userGameSlugs,
             serverGames,
             Array.isArray(myLibraryGames) ? myLibraryGames : [],
-            steamStatus?.linked ? steamStatus.games : []
+            steamStatus.games ?? []
         );
     }, [userGameSlugs, serverGames, myLibraryGames, steamStatus]);
 
@@ -352,8 +360,8 @@ export const LeftBar = () => {
                     </div>
                 </div>
 
-                {/* 3. ADMIN / MODERATION (Chỉ hiển thị với Admin) */}
-                {isAdmin && (
+                {/* 3. ADMIN / MODERATION (Chỉ hiển thị với Admin & Moderator) */}
+                {canAccessStaffModeration && (
                     <div className="border-t border-border/80 pt-3 mt-2 px-1 flex flex-col gap-0.5">
                         <div className="px-3 pb-1.5">
                             <p className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
@@ -362,33 +370,53 @@ export const LeftBar = () => {
                             </p>
                         </div>
 
-                        <button
-                            type="button"
-                            aria-current={isAdminReportsActive ? "page" : undefined}
-                            onClick={() => navigate({ to: "/admin", search: { tab: "reports" } as Record<string, unknown> })}
-                            className={cn(
-                                "w-full flex items-center justify-between py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
-                                isAdminReportsActive
-                                    ? "bg-rose-500/15 text-rose-400 shadow-xs"
-                                    : "text-text-muted hover:text-text hover:bg-surface-hover/70"
-                            )}
-                            title={t("common.manageReports", { defaultValue: "Xem các báo cáo vi phạm cần xử lý" })}
-                        >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <Flag className="w-4 h-4 shrink-0 text-rose-400" />
-                                <span className="truncate">{t("common.reports", { defaultValue: "Báo cáo vi phạm" })}</span>
-                            </div>
-                            {pendingReportsCount > 0 && (
-                                <span className="px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono font-bold">
-                                    {pendingReportsCount}
-                                </span>
-                            )}
-                        </button>
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                aria-current={isAdminReportsActive ? "page" : undefined}
+                                onClick={() => {
+                                    if (isMainProductionHost()) {
+                                        window.location.assign(getAdminAppUrl("reports"));
+                                        return;
+                                    }
+                                    navigate({ to: "/admin", search: { tab: "reports" } as Record<string, unknown> });
+                                }}
+                                className={cn(
+                                    "w-full flex items-center justify-between py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+                                    isAdminReportsActive
+                                        ? "bg-rose-500/15 text-rose-400 shadow-xs"
+                                        : "text-text-muted hover:text-text hover:bg-surface-hover/70"
+                                )}
+                                title={t("common.manageReports", { defaultValue: "Xem các báo cáo vi phạm cần xử lý" })}
+                            >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <Flag className="w-4 h-4 shrink-0 text-rose-400" />
+                                    <span className="truncate">{t("common.reports", { defaultValue: "Báo cáo vi phạm" })}</span>
+                                </div>
+                                {pendingReportsCount > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-mono font-bold">
+                                        {pendingReportsCount}
+                                    </span>
+                                )}
+                            </button>
+                        )}
 
                         <button
                             type="button"
                             aria-current={isAdminDashboardActive ? "page" : undefined}
-                            onClick={() => navigate({ to: "/admin" })}
+                            onClick={() => {
+                                if (isMainProductionHost()) {
+                                    window.location.assign(
+                                        getAdminAppUrl(isAdmin ? undefined : "credibility")
+                                    );
+                                    return;
+                                }
+                                navigate(
+                                    isAdmin
+                                        ? { to: "/admin" }
+                                        : { to: "/admin", search: { tab: "credibility" } as Record<string, unknown> }
+                                );
+                            }}
                             className={cn(
                                 "w-full flex items-center gap-2.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
                                 isAdminDashboardActive

@@ -163,6 +163,12 @@ export interface BrigadeShieldIncidentDto {
     targetType: BrigadeShieldTargetType;
     targetId: string;
     authorId: string;
+    authorProfile?: {
+        id: string;
+        username: string;
+        name?: string;
+    } | null;
+    targetPreview?: string | null;
     communityId?: string | null;
     status: BrigadeShieldStatus;
     triggerDownvoteCount: number;

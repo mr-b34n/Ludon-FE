@@ -27,6 +27,12 @@ vi.mock("@/shared/api/useQueries", () => ({
                     targetType: "post",
                     targetId: "post-99",
                     authorId: "user-author-1",
+                    authorProfile: {
+                        id: "user-author-1",
+                        username: "sniper_vn",
+                        name: "Sniper VN",
+                    },
+                    targetPreview: "Matchmaking feedback thread",
                     communityId: "comm-1",
                     status: "open",
                     triggerDownvoteCount: 18,
@@ -78,13 +84,16 @@ describe("AdminCredibilityPanel & ViolationSeverity", () => {
         const html = renderToStaticMarkup(<AdminCredibilityPanel isAdmin />);
 
         expect(html).toContain("Brigade Shield Queue");
-        expect(html).toContain("post-99");
+        expect(html).toContain("<table");
+        expect(html).toContain("Matchmaking feedback thread");
+        expect(html).toContain("@sniper_vn");
         expect(html).toContain("18");
-        expect(html).toContain("Confirm Brigade Attack");
-        expect(html).toContain("Confirm Organic Downvotes");
+        expect(html).toContain("Review");
+        expect(html).not.toContain("user-author-1");
 
         expect(html).toContain("Grant Institutional Badge");
         expect(html).toContain("Revoke Institutional Badge");
+        expect(html).toContain("Search by @username");
         expect(html).toContain("verified_creator");
         expect(html).toContain("community_moderator");
         expect(html).toContain("game_developer");
@@ -97,9 +106,10 @@ describe("AdminCredibilityPanel & ViolationSeverity", () => {
 
         for (const html of [modHtml, defaultHtml]) {
             expect(html).toContain("Brigade Shield Queue");
-            expect(html).toContain("post-99");
-            expect(html).toContain("Confirm Brigade Attack");
-            expect(html).toContain("Confirm Organic Downvotes");
+            expect(html).toContain("<table");
+            expect(html).toContain("Matchmaking feedback thread");
+            expect(html).toContain("@sniper_vn");
+            expect(html).toContain("Review");
 
             expect(html).not.toContain("Grant Institutional Badge");
             expect(html).not.toContain("Revoke Institutional Badge");
@@ -111,7 +121,7 @@ describe("AdminCredibilityPanel & ViolationSeverity", () => {
         mockAuthUser = { id: "u-mod", role: "moderator" };
         const modPageHtml = renderToStaticMarkup(<AdminDashboardPage />);
         expect(modPageHtml).toContain("Brigade Shield Queue");
-        expect(modPageHtml).toContain("post-99");
+        expect(modPageHtml).toContain("@sniper_vn");
         expect(modPageHtml).not.toContain("Grant Institutional Badge");
         expect(modPageHtml).not.toContain("System Announcements");
         expect(modPageHtml).not.toContain("Feedback &amp; Bugs");

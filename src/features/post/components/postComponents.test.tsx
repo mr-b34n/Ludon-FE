@@ -293,6 +293,7 @@ describe("Post & Comment UI Components", () => {
     it("renders PostSkeleton and FeedListSkeleton matching Post card surface, footer alignment, and staggered pulse", () => {
         const postSkelHtml = renderToStaticMarkup(<PostSkeleton />);
         expect(postSkelHtml).toContain("bg-surface border border-border/80 rounded-2xl dark:bg-transparent");
+        expect(postSkelHtml).toContain("dark:shadow-none");
         expect(postSkelHtml).toContain("ml-auto");
         expect(postSkelHtml).toContain("animation-delay:-450ms");
         expect(postSkelHtml).toContain("animation-delay:-900ms");

@@ -7,6 +7,9 @@
     --hk-dream: #675494;
     --hk-gold: #665632;
     --hk-amber: #9a6324;
+    --hk-score-high: #1e6b52;
+    --hk-score-mid: #7a5c22;
+    --hk-score-low: #8f3434;
 
     transition: background-color 0.3s ease, border-color 0.3s ease;
     /* Hollow Knight Old Nail cursor (default) */
@@ -27,6 +30,9 @@
     --hk-dream: #c5b4e8;
     --hk-gold: #b9a77a;
     --hk-amber: #d4a36a;
+    --hk-score-high: #74c2a6;
+    --hk-score-mid: #c9b17b;
+    --hk-score-low: #d48585;
 }
 
 [data-game-extension="hollow-knight"] .cursor-default {
@@ -56,13 +62,38 @@
     font-family: "Cinzel", Georgia, serif;
 }
 
+[data-game-extension="hollow-knight"] [data-hk-metascore="high"] {
+    color: var(--hk-score-high);
+}
+
+[data-game-extension="hollow-knight"] [data-hk-metascore="mid"] {
+    color: var(--hk-score-mid);
+}
+
+[data-game-extension="hollow-knight"] [data-hk-metascore="low"] {
+    color: var(--hk-score-low);
+}
+
 /* Serif headings strictly on Hollow Knight editorial sections (never Steam HTML h2, never Related Games) */
 [data-game-extension="hollow-knight"] #game-about-details h2[data-game-section-heading="true"],
 [data-game-extension="hollow-knight"] #game-stage-requirements h2[data-game-section-heading="true"],
 [data-game-extension="hollow-knight"] [data-game-updates-section="true"] > div:first-child h2 {
     font-family: "Cinzel", Georgia, serif;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.04em;
+}
+
+/* Vietnamese diacritics: use Merriweather (with full vietnamese subset) instead of Cinzel latin-only */
+[data-game-extension="hollow-knight"][data-game-lang="vi"] .hk-font-display,
+[data-game-extension="hollow-knight"][data-game-lang="vi"] #game-about-details h2[data-game-section-heading="true"],
+[data-game-extension="hollow-knight"][data-game-lang="vi"] #game-stage-requirements h2[data-game-section-heading="true"],
+[data-game-extension="hollow-knight"][data-game-lang="vi"] [data-game-updates-section="true"] > div:first-child h2 {
+    font-family: "Merriweather", Georgia, serif;
+    letter-spacing: 0.02em;
+}
+
+[data-game-extension="hollow-knight"][data-game-lang="vi"] [data-game-slot="hollow-knight-title-ornament"] .hk-font-display {
+    letter-spacing: 0.14em;
 }
 
 /* ── Editorial About Section ── */
@@ -81,24 +112,11 @@
     margin-bottom: 1.5rem;
 }
 
-[data-game-extension="hollow-knight"] #game-about-details .prose {
+[data-game-extension="hollow-knight"] #game-about-details [data-game-about-body="true"] {
     line-height: 1.78;
 }
 
-[data-game-extension="hollow-knight"] #game-about-details .prose h2 {
-    font-family: "Cinzel", Georgia, serif;
-    font-size: 0.92rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text);
-    margin-top: 2rem;
-    margin-bottom: 0.75rem;
-}
-
-[data-game-extension="hollow-knight"] #game-about-details .prose img {
-    margin: 1.5rem 0;
-    border-radius: 0.375rem;
+[data-game-extension="hollow-knight"] #game-about-details [data-game-about-body="true"] img {
     border: 1px solid color-mix(in oklab, var(--color-border) 45%, transparent);
 }
 

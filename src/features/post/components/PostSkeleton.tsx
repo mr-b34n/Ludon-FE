@@ -7,7 +7,7 @@ export interface PostSkeletonProps {
 
 export const PostSkeleton: React.FC<PostSkeletonProps> = ({ withMedia = true }) => {
     return (
-        <div className="w-full flex flex-col px-4 sm:px-5 py-4 bg-surface border border-border/80 rounded-2xl dark:bg-transparent dark:border-none dark:rounded-none animate-fade-in select-none">
+        <div className="w-full flex flex-col px-4 sm:px-5 py-4 bg-surface border border-border/80 rounded-2xl dark:bg-transparent dark:border-none dark:rounded-none dark:shadow-none animate-fade-in select-none">
             {/* 1. Header: Avatar 40x40, Name & Community, @username & Time, More */}
             <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-3 min-w-0">

@@ -78,7 +78,7 @@ export const HallownestAtmosphere = ({
                 data-hk-architecture="city-of-tears"
                 className={
                     centered
-                        ? "hidden sm:block absolute inset-y-0 left-1/2 -translate-x-1/2 w-[420px] sm:w-[500px] pointer-events-none select-none text-primary"
+                        ? "block absolute top-0 bottom-[268px] sm:bottom-[148px] md:bottom-[104px] left-1/2 -translate-x-1/2 w-[320px] sm:w-[460px] md:w-[520px] pointer-events-none select-none text-primary"
                         : "hidden md:block absolute inset-y-0 left-[51%] -translate-x-1/2 w-[420px] pointer-events-none select-none text-primary"
                 }
             >
@@ -149,13 +149,13 @@ export const HallownestAtmosphere = ({
                     <path
                         d="M90 540V228C90 120 156 54 220 20C284 54 350 120 350 228V540"
                         stroke="currentColor"
-                        strokeOpacity={isLight ? "0.14" : "0.11"}
+                        strokeOpacity={isLight ? "0.18" : "0.15"}
                         strokeWidth="1.2"
                     />
                     <path
                         d="M108 540V234C108 136 164 78 220 46C276 78 332 136 332 234V540"
                         stroke="currentColor"
-                        strokeOpacity={isLight ? "0.1" : "0.08"}
+                        strokeOpacity={isLight ? "0.13" : "0.11"}
                         strokeWidth="0.9"
                     />
 
@@ -163,13 +163,13 @@ export const HallownestAtmosphere = ({
                     <path
                         d="M124 540V268C124 218 148 184 170 164C192 184 216 218 216 268V540"
                         stroke="currentColor"
-                        strokeOpacity={isLight ? "0.18" : "0.14"}
+                        strokeOpacity={isLight ? "0.22" : "0.18"}
                         strokeWidth="1.2"
                     />
                     <path
                         d="M224 540V268C224 218 248 184 270 164C292 184 316 218 316 268V540"
                         stroke="currentColor"
-                        strokeOpacity={isLight ? "0.18" : "0.14"}
+                        strokeOpacity={isLight ? "0.22" : "0.18"}
                         strokeWidth="1.2"
                     />
 
@@ -193,7 +193,7 @@ export const HallownestAtmosphere = ({
                         cy="126"
                         r="30"
                         stroke="currentColor"
-                        strokeOpacity={isLight ? "0.19" : "0.15"}
+                        strokeOpacity={isLight ? "0.22" : "0.18"}
                         strokeWidth="1.1"
                     />
                     <circle
@@ -215,7 +215,7 @@ export const HallownestAtmosphere = ({
                     <path
                         d="M52 504H388"
                         stroke="currentColor"
-                        strokeOpacity={isLight ? "0.18" : "0.15"}
+                        strokeOpacity={isLight ? "0.24" : "0.22"}
                         strokeWidth="1.2"
                     />
                     <path
@@ -226,7 +226,7 @@ export const HallownestAtmosphere = ({
                     />
 
                     {/* Wrought-Iron Curved Streetlamp Post */}
-                    <g opacity={isLight ? "0.2" : "0.18"}>
+                    <g opacity={isLight ? "0.28" : "0.28"}>
                         <path
                             d="M168 504V372C168 342 184 328 206 328C220 328 228 336 228 346"
                             stroke="currentColor"
@@ -278,7 +278,7 @@ export const HallownestAtmosphere = ({
                     </g>
 
                     {/* Iconic Hallownest Ornate Iron Bench Silhouette */}
-                    <g opacity={isLight ? "0.18" : "0.16"}>
+                    <g opacity={isLight ? "0.26" : "0.26"}>
                         {/* Backrest ornate ironwork */}
                         <path
                             d="M224 470C224 452 246 446 270 446C294 446 316 452 316 470"

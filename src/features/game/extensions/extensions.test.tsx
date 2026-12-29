@@ -401,6 +401,9 @@ describe("Game Page Extensions Core", () => {
             expect(heroHtml).toContain('data-hk-hero-layout="hallownest"');
             expect(heroHtml).toContain('data-hk-hero-meta="true"');
             expect(heroHtml).toContain('data-hk-stage-rail="true"');
+            expect(heroHtml).toContain("hidden 2xl:flex");
+            expect(heroHtml).not.toContain("hidden xl:flex");
+            expect(heroHtml).toContain("opacity-0 translate-x-1.5 group-hover:opacity-100");
             expect(heroHtml).toContain('data-hk-stage-btn="game-stage-hero"');
             expect(heroHtml).toContain('data-hk-stage-btn="game-about-details"');
             expect(heroHtml).toContain('data-hk-stage-btn="game-stage-gallery"');
@@ -417,12 +420,16 @@ describe("Game Page Extensions Core", () => {
             expect(heroHtml).toContain("Adventure");
             expect(heroHtml).toContain("Indie");
             expect(heroHtml).toContain("Cinzel");
+            expect(heroHtml).toContain("font-bold");
+            expect(heroHtml).toContain('data-hk-metascore="high"');
             expect(heroHtml).toContain("var(--game-hero-ambient-glow)");
             expect(heroHtml).toContain("Metascore");
             expect(heroHtml).toContain("Join Community");
             expect(heroHtml).toContain('data-hk-open-hub-btn="true"');
             expect(heroHtml).toContain('aria-pressed="false"');
-            expect(heroHtml).toContain("p-1.5 rounded-lg");
+            expect(heroHtml).toContain('data-hk-follow-btn="true"');
+            expect(heroHtml).toContain("rounded-sm");
+            expect(heroHtml).not.toContain("hidden sm:block");
             expect(heroHtml).not.toContain("Follow Game");
             // Ensure fake gameplay HUD & non-functional roleplay buttons are removed
             expect(heroHtml).not.toContain("data-hk-hud");
@@ -523,6 +530,7 @@ describe("Game Page Extensions Core", () => {
                     theme="light"
                 />
             );
+            expect(sidebarHtml).toContain("lg:sticky lg:top-20 lg:self-start");
             expect(sidebarHtml).toContain('data-game-sidebar-card="details"');
             expect(sidebarHtml).toContain('data-game-sidebar-card="features"');
             expect(sidebarHtml).toContain('data-game-detail-row="true"');

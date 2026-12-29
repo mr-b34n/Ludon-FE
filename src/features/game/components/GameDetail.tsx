@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, GameController } from "@phosphor-icons/react";
 import { ErrorState, Spinner } from "@/shared/components/ui";
@@ -46,7 +46,7 @@ interface GameDetailProps {
 const VALID_TABS = new Set<GameTabType>(["overview", "updates", "discussions"]);
 
 export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
     const navigate = useNavigate();
 
     const cleanSlug = (slug || "").trim().toLowerCase();
@@ -331,8 +331,30 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
         setActiveTab(resolvedInitialTab);
     }
 
+    const tabsAnchorRef = useRef<HTMLDivElement>(null);
+
     const handleTabChange = (nextTab: GameTabType) => {
         setActiveTab(nextTab);
+        const anchor = tabsAnchorRef.current;
+        if (anchor) {
+            let scroller: HTMLElement | null = anchor.parentElement;
+            while (scroller) {
+                const st = getComputedStyle(scroller);
+                if (st.overflowY === "auto" || st.overflowY === "scroll") break;
+                scroller = scroller.parentElement;
+            }
+            const scrollerTop = scroller ? scroller.getBoundingClientRect().top : 0;
+            const delta = anchor.getBoundingClientRect().top - scrollerTop;
+            if (delta < 0) {
+                const currentScrollTop = scroller ? scroller.scrollTop : window.scrollY;
+                const targetTop = Math.max(0, currentScrollTop + delta);
+                if (scroller) {
+                    scroller.scrollTo({ top: targetTop, behavior: "auto" });
+                } else {
+                    window.scrollTo({ top: targetTop, behavior: "auto" });
+                }
+            }
+        }
         navigate({
             to: "/game/$gameSlug",
             params: { gameSlug: slug || cleanSlug },
@@ -393,6 +415,7 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
     return (
         <div
             data-game-extension={gameExtension?.id}
+            data-game-lang={lang}
             style={gameExtensionStyle}
             className="w-full pb-24 animate-fade-in bg-background min-h-screen text-text"
         >
@@ -419,6 +442,7 @@ export const GameDetail = ({ slug, initialTab }: GameDetailProps) => {
             />
 
             {/* 2. SUB-TABS NAVIGATION */}
+            <div ref={tabsAnchorRef} aria-hidden="true" />
             <GameTabs
                 activeTab={activeTab}
                 onTabChange={handleTabChange}

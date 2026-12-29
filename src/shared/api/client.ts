@@ -8,6 +8,7 @@ export const isLocalhost = (host?: string | null): boolean => {
     const cleanHost = host.split(":")[0].toLowerCase();
     return (
         cleanHost === "localhost" ||
+        cleanHost.endsWith(".localhost") ||
         cleanHost === "127.0.0.1" ||
         cleanHost === "0.0.0.0" ||
         cleanHost.startsWith("192.168.") ||

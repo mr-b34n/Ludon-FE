@@ -106,7 +106,7 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
             return;
         }
         const checkOverflow = () => {
-            setIsDescOverflowing(el.scrollHeight > 310);
+            setIsDescOverflowing(el.scrollHeight > 380);
         };
         checkOverflow();
         if (typeof ResizeObserver !== "undefined") {
@@ -135,15 +135,16 @@ export const GameOverviewTab: React.FC<GameOverviewTabProps> = ({
 
                     <div
                         ref={descRef}
-                        className={`max-w-[68ch] text-text-muted font-normal leading-relaxed break-words [&_img]:max-w-full [&_img]:h-auto [&_h2]:font-sans [&_h2]:text-text [&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:tracking-normal [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h3]:text-text [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ul]:space-y-1.5 [&_li]:my-1 [&_p]:my-3 [&_strong]:text-text [&_strong]:font-semibold [&_br]:leading-relaxed ${
-                            !showFullDesc && isDescOverflowing ? "max-h-[300px] overflow-hidden" : ""
+                        data-game-about-body="true"
+                        className={`text-text-muted font-normal leading-relaxed break-words [&_p:not(:has(img))]:max-w-[68ch] [&_li]:max-w-[68ch] [&_img]:block [&_img]:w-full [&_img]:h-auto [&_img]:rounded-md [&_img]:mb-2.5 [&_h2]:font-sans [&_h2]:text-text [&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:tracking-normal [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h3]:text-text [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ul]:space-y-1.5 [&_li]:my-1 [&_p]:my-3 [&_strong]:text-text [&_strong]:font-semibold [&_br]:leading-relaxed ${
+                            !showFullDesc && isDescOverflowing ? "max-h-[360px] overflow-hidden" : ""
                         }`}
                         dangerouslySetInnerHTML={{
                             __html: sanitizedAboutHtml || t("game.noDescription"),
                         }}
                     />
                     {!showFullDesc && isDescOverflowing && (
-                        <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+                        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-background via-background/85 to-transparent pointer-events-none" />
                     )}
                 </div>
 

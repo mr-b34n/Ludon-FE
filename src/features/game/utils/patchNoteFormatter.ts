@@ -292,7 +292,6 @@ export function slicePatchNotePreview(
 
             if (block.items.length > remainingItems) {
                 visibleBlocks.push({ type: "list", items: block.items.slice(0, remainingItems) });
-                listItemsCount += remainingItems;
                 isTruncated = true;
                 break;
             }

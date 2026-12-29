@@ -50,7 +50,7 @@ export const GameSidebar: React.FC<GameSidebarProps> = ({
     const categoriesList = game.categories || [];
 
     const defaultSidebar = (
-        <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-6 text-sm">
+        <aside className="w-full lg:w-80 shrink-0 lg:sticky lg:top-20 lg:self-start flex flex-col gap-6 text-sm">
             <ExtensionSlot
                 slot={extension?.slots?.SidebarWidget}
                 slotName="SidebarWidget"

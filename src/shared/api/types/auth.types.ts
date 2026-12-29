@@ -57,6 +57,8 @@ export interface UserProfileDto {
     platformStatus?: number;
     isVerified?: boolean;
     isEmailVerified?: boolean;
+    email?: string;
+    role?: "admin" | "moderator" | "user";
     createdAt?: string;
     updatedAt?: string;
 }

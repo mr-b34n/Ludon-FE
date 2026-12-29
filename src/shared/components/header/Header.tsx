@@ -22,6 +22,7 @@ import { useReportsQuery, useUpdateUserSettingsMutation } from "@/shared/api/use
 import { extractReportList } from "@/shared/api";
 import { LudonLogo } from "@/shared/components/logo/LudonLogo";
 import { TabBar, UserAvatar } from "@/shared/components/ui";
+import { getAdminAppUrl, isMainProductionHost } from "@/shared/config/adminHost";
 
 export const Header = () => {
     const { t } = useTranslation();
@@ -47,7 +48,6 @@ export const Header = () => {
     const hideSidebars = 
         pathname.startsWith('/settings') || 
         pathname.startsWith('/messages') ||
-        pathname.startsWith('/admin') ||
         pathname.startsWith('/profile') || 
         (pathname.startsWith('/game') && pathname !== '/game') ||
         (pathname.startsWith('/community') && pathname !== '/community');
@@ -95,7 +95,9 @@ export const Header = () => {
         (user?.user_metadata?.avatar_url as string | undefined) ||
         "";
 
-    const isAdmin = user?.role === "admin";
+    const normalizedRole = user?.role?.toLowerCase();
+    const isAdmin = normalizedRole === "admin";
+    const canAccessStaffModeration = isAdmin || normalizedRole === "moderator";
 
     const { data: reportsData } = useReportsQuery({ status: "pending", limit: 50 }, { enabled: isAdmin });
     const pendingReportsCount = useMemo(() => {
@@ -336,13 +338,23 @@ export const Header = () => {
                                     </div>
 
                                     <div className="py-1">
-                                        {isAdmin && (
+                                        {canAccessStaffModeration && (
                                             <button
                                                 type="button"
                                                 role="menuitem"
                                                 onClick={() => {
                                                     setShowUserMenu(false);
-                                                    navigate({ to: "/admin" });
+                                                    if (isMainProductionHost()) {
+                                                        window.location.assign(
+                                                            getAdminAppUrl(isAdmin ? undefined : "credibility")
+                                                        );
+                                                        return;
+                                                    }
+                                                    navigate(
+                                                        isAdmin
+                                                            ? { to: "/admin" }
+                                                            : { to: "/admin", search: { tab: "credibility" } as Record<string, unknown> }
+                                                    );
                                                 }}
                                                 className="w-full px-4 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 focus-visible:outline-none focus-visible:bg-rose-500/10 flex items-center justify-between transition-colors cursor-pointer"
                                             >
@@ -350,7 +362,7 @@ export const Header = () => {
                                                     <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 text-rose-400 shrink-0" />
                                                     <span className="truncate">{t('common.adminDashboard', { defaultValue: 'Quản trị hệ thống' })}</span>
                                                 </div>
-                                                {pendingReportsCount > 0 && (
+                                                {isAdmin && pendingReportsCount > 0 && (
                                                     <span className="px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-400 text-[10px] font-mono font-bold">
                                                         {pendingReportsCount}
                                                     </span>

@@ -89,6 +89,30 @@ function extractEmailFromJwt(token?: string | null): string | undefined {
     return undefined;
 }
 
+function normalizeUserRole(role?: unknown): AuthUser["role"] | undefined {
+    if (typeof role !== "string") return undefined;
+    const normalized = role.toLowerCase();
+    if (normalized === "admin" || normalized === "moderator" || normalized === "user") {
+        return normalized;
+    }
+    return undefined;
+}
+
+function extractRoleFromJwt(token?: string | null): AuthUser["role"] | undefined {
+    if (!token) return undefined;
+    try {
+        const parts = token.split(".");
+        if (parts.length === 3) {
+            const payloadStr = atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"));
+            const payload = JSON.parse(payloadStr) as { role?: unknown };
+            return normalizeUserRole(payload?.role);
+        }
+    } catch {
+        // Ignore malformed JWT
+    }
+    return undefined;
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
     user: null,
     accessToken: null,
@@ -215,6 +239,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     // Fetch fresh profile from backend /profiles/me
                     if (activeToken) {
                         const tokenEmail = extractEmailFromJwt(activeToken);
+                        const tokenRole = extractRoleFromJwt(activeToken);
                         try {
                             const profile = await profilesApi.getMyProfile();
                             if (profile && profile.id) {
@@ -226,7 +251,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                                     name: profile.name || profile.username || "Gamer",
                                     avatar_url: profile.avatarUrl || undefined,
                                     avatarUrl: profile.avatarUrl || undefined,
-                                    role: (profile as { role?: "admin" | "moderator" | "user" }).role || "user",
+                                    role: normalizeUserRole((profile as { role?: unknown }).role) ?? tokenRole ?? "user",
                                     isVerified: profile.isVerified === true || profile.isEmailVerified === true,
                                     createdAt: profile.createdAt,
                                 };
@@ -239,6 +264,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                                 if (refreshed) {
                                     activeToken = refreshed;
                                     const refreshedTokenEmail = extractEmailFromJwt(refreshed);
+                                    const refreshedTokenRole = extractRoleFromJwt(refreshed);
                                     try {
                                         const profile = await profilesApi.getMyProfile();
                                         if (profile && profile.id) {
@@ -250,7 +276,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                                                 name: profile.name || profile.username || "Gamer",
                                                 avatar_url: profile.avatarUrl || undefined,
                                                 avatarUrl: profile.avatarUrl || undefined,
-                                                role: (profile as { role?: "admin" | "moderator" | "user" }).role || "user",
+                                                role: normalizeUserRole((profile as { role?: unknown }).role) ?? refreshedTokenRole ?? "user",
                                                 isVerified: profile.isVerified === true || profile.isEmailVerified === true,
                                                 createdAt: profile.createdAt,
                                             };
